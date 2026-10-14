@@ -2,12 +2,12 @@ import {
   colorMode,
   density,
   rampSteps,
-  stockTheme,
   radiusAround,
   stockTokens,
   vars,
   type Intent,
 } from "membrillo-design/theme";
+import { mountEditor } from "./design-system-editor.tsx";
 import { mountComponents } from "./ui-components.tsx";
 import * as css from "./ui.css.ts";
 
@@ -39,10 +39,10 @@ const section = (title: string, note: string, ...children: Node[]) =>
 const sink = document.getElementById("sink") as HTMLElement;
 sink.className = css.page;
 
-const choices = { theme: stockTheme, mode: colorMode.system, density: density.regular };
-// On the root, so the page behind the sink follows the theme and mode too.
+const choices = { mode: colorMode.system, density: density.regular };
+// On the root, so the page behind the sink follows the mode too.
 const apply = () => {
-  document.documentElement.className = [choices.theme, choices.mode, choices.density].join(" ");
+  document.documentElement.className = [choices.mode, choices.density].join(" ");
 };
 
 function choiceGroup(
@@ -70,7 +70,6 @@ const toolbar = element(
   "div",
   css.toolbar,
   element("strong", "", "membrillo"),
-  choiceGroup("Theme", { stock: stockTheme, quince: css.quince }, (v) => (choices.theme = v)),
   choiceGroup(
     "Mode",
     { system: colorMode.system, light: colorMode.light, dark: colorMode.dark },
@@ -157,40 +156,102 @@ const type = Object.keys(stockTokens.font.size).map((key) => {
 const components = element("div");
 mountComponents(components);
 
-sink.append(
-  toolbar,
-  section(
-    "Components",
-    "membrillo-ui: React Aria behaviour under membrillo-design's recipes. Try the keyboard.",
-    components,
-  ),
-  section("Palette", "OKLCH ramps generated from a hue and a chroma per seed.", ...ramps),
-  section(
-    "Intents",
-    "Solid, text, surface and border of each intent.",
-    element("div", css.row, ...intents),
-  ),
-  section(
-    "Surfaces",
-    "Tonal nesting, as Material 3's surface containers, with concentric corners: bordered, then borderless.",
-    element("div", css.row, nested("bordered"), nested("borderless")),
-  ),
-  section(
-    "Shadows",
-    "Layered smooth shadows; in dark mode a top-edge highlight carries elevation.",
-    element("div", css.row, ...shadows),
-  ),
-  section(
-    "Nested radius",
-    "Left: concentric, the inner radius is the outer one less the padding. Right: the same radius inside, which bulges.",
-    element(
-      "div",
-      css.row,
-      element("div", css.radiusOuter, element("div", css.radiusInner, "concentric")),
-      element("div", css.radiusOuter, element("div", css.radiusNaive, "same radius")),
+const pages = {
+  components: [
+    section(
+      "Components",
+      "membrillo-ui: React Aria behaviour under membrillo-design's recipes. Try the keyboard.",
+      components,
     ),
-  ),
-  section("Spacing", "A 4px grid, scaled by density.", ...spacing),
-  section("Type", "The UI type scale.", ...type),
-);
+  ],
+  "design system": [
+    section("Palette", "OKLCH ramps generated from a hue and a chroma per seed.", ...ramps),
+    section(
+      "Intents",
+      "Solid, text, surface and border of each intent.",
+      element("div", css.row, ...intents),
+    ),
+    section(
+      "Surfaces",
+      "Tonal nesting, as Material 3's surface containers, with concentric corners: bordered, then borderless.",
+      element("div", css.row, nested("bordered"), nested("borderless")),
+    ),
+    section(
+      "Shadows",
+      "Layered smooth shadows; in dark mode a top-edge highlight carries elevation.",
+      element("div", css.row, ...shadows),
+    ),
+    section(
+      "Nested radius",
+      "Left: concentric, the inner radius is the outer one less the padding. Right: the same radius inside, which bulges.",
+      element(
+        "div",
+        css.row,
+        element("div", css.radiusOuter, element("div", css.radiusInner, "concentric")),
+        element("div", css.radiusOuter, element("div", css.radiusNaive, "same radius")),
+      ),
+    ),
+    section("Spacing", "A 4px grid, scaled by density.", ...spacing),
+    section("Type", "The UI type scale.", ...type),
+  ],
+};
+type PageName = keyof typeof pages;
+
+/** One tab a page; the open one is kept in the URL's hash, so a reload stays on it. */
+const tabList = element("div", css.choice);
+tabList.setAttribute("role", "tablist");
+tabList.setAttribute("aria-label", "Showcase");
+const panels = Object.entries(pages).map(([name, sections]) => {
+  const panel = element("div", css.tabPanel, ...sections);
+  panel.id = `page-${name.replace(" ", "-")}`;
+  panel.setAttribute("role", "tabpanel");
+  return panel;
+});
+const tabs = Object.keys(pages).map((name, i) => {
+  const tab = element("button", css.option, name[0]!.toUpperCase() + name.slice(1));
+  tab.setAttribute("role", "tab");
+  tab.setAttribute("aria-controls", panels[i]!.id);
+  tab.addEventListener("click", () => show(name as PageName));
+  tab.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = tabs[(i + step + tabs.length) % tabs.length]!;
+    next.focus();
+    next.click();
+  });
+  return tab;
+});
+tabList.append(...tabs);
+
+function show(name: PageName) {
+  const at = Object.keys(pages).indexOf(name);
+  tabs.forEach((tab, i) => {
+    tab.setAttribute("aria-selected", String(i === at));
+    tab.tabIndex = i === at ? 0 : -1;
+  });
+  panels.forEach((panel, i) => (panel.hidden = i !== at));
+  history.replaceState(null, "", `#${name.replace(" ", "-")}`);
+}
+
+toolbar.firstElementChild!.after(tabList);
+
+/** The design-system editor: a panel at the side, its edits live on the whole page. */
+const editor = element("aside");
+editor.setAttribute("aria-label", "Customize the design system");
+editor.hidden = true;
+mountEditor(editor);
+const customize = element("button", `${css.option} ${css.push}`, "Customize");
+customize.setAttribute("aria-pressed", "false");
+customize.setAttribute("aria-expanded", "false");
+customize.addEventListener("click", () => {
+  editor.hidden = !editor.hidden;
+  customize.setAttribute("aria-pressed", String(!editor.hidden));
+  customize.setAttribute("aria-expanded", String(!editor.hidden));
+  document.documentElement.toggleAttribute("data-editing", !editor.hidden);
+});
+toolbar.append(customize);
+document.body.append(editor);
+sink.append(toolbar, ...panels);
+const fromHash = location.hash.slice(1).replace("-", " ");
+show(fromHash in pages ? (fromHash as PageName) : "components");
 apply();

@@ -1,24 +1,12 @@
-import {
-  assignVars,
-  createGlobalTheme,
-  createTheme,
-  fallbackVar,
-  globalStyle,
-} from "@vanilla-extract/css";
-import { densityScale, vars } from "./contract.css.ts";
-import { resolveTokens, type DesignSystemInput, type Refs } from "./tokens.ts";
+import { assignVars, createGlobalTheme, createTheme, globalStyle } from "@vanilla-extract/css";
+import { vars } from "./contract.css.ts";
+import { themeRefs } from "./theme-refs.ts";
+import { resolveTokens, type DesignSystemInput } from "./tokens.ts";
 
 /**
  * Making a design system: call these from a `.css.ts` file. Whatever the input
  * leaves out falls back to the stock tokens.
  */
-
-/** Shadows and spacing refer to the theme's own variables, so overriding one moves the rest. */
-const themeRefs: Refs = {
-  shadowColor: vars.color.shadow,
-  edgeHighlight: vars.color.edgeHighlight,
-  densityScale: fallbackVar(densityScale, "1"),
-};
 
 /** Motion stops for those who ask for less of it. */
 function reduceMotion(selector: string) {

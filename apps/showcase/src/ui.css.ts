@@ -1,23 +1,11 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import "membrillo-design/base";
-import {
-  concentric,
-  createDesignSystem,
-  createGlobalDesignSystem,
-  radiusScope,
-  vars,
-} from "membrillo-design/theme";
+import { concentric, createGlobalDesignSystem, radiusScope, vars } from "membrillo-design/theme";
 
-// The stock design system on the page, and one built from three overrides.
+// The stock design system on the page; the editor overrides it inline.
 createGlobalDesignSystem();
 
-export const quince = createDesignSystem(
-  {
-    seeds: { accentHue: 50, neutralHue: 70 },
-    font: { family: { ui: vars.font.family.mono } },
-  },
-  "quince",
-);
+const editorWidth = "20rem";
 
 export const page = style({
   display: "grid",
@@ -29,6 +17,35 @@ export const page = style({
   color: vars.color.fg,
   fontFamily: vars.font.family.ui,
 });
+
+// Room for the editor beside the page while it is open.
+globalStyle(`:root[data-editing] ${page}`, {
+  "@media": {
+    "(min-width: 60rem)": { marginRight: `calc(${editorWidth} + ${vars.space["4"]})` },
+  },
+});
+
+export const editor = style({
+  position: "fixed",
+  insetBlock: vars.space["2"],
+  insetInlineEnd: vars.space["2"],
+  zIndex: vars.zIndex.overlay,
+  width: `min(${editorWidth}, calc(100vw - 2 * ${vars.space["2"]}))`,
+  overflowY: "auto",
+  boxSizing: "border-box",
+  padding: vars.space["4"],
+  color: vars.color.fg,
+  background: vars.color.surface["1"],
+  border: `${vars.border.thin} solid ${vars.color.border}`,
+  borderRadius: vars.radius.lg,
+  boxShadow: vars.shadow.high,
+  fontFamily: vars.font.family.ui,
+  fontSize: vars.font.size.control,
+  selectors: { "&[hidden]": { display: "none" } },
+});
+
+/** Pushes itself and what follows to the far end of a flex row. */
+export const push = style({ marginInlineStart: "auto" });
 
 export const toolbar = style({
   display: "flex",
@@ -66,7 +83,7 @@ export const option = style({
   borderRadius: vars.radius.md,
   cursor: "pointer",
   selectors: {
-    "&[aria-pressed=true]": {
+    "&[aria-pressed=true], &[aria-selected=true]": {
       background: vars.color.intent.accent.solid,
       borderColor: vars.color.intent.accent.solid,
       color: vars.color.intent.accent.onSolid,
@@ -90,6 +107,12 @@ export const rampRow = style({
 });
 
 export const swatch = style({ height: vars.size.control.md, borderRadius: vars.radius.sm });
+
+export const tabPanel = style({
+  display: "grid",
+  gap: vars.space["8"],
+  selectors: { "&[hidden]": { display: "none" } },
+});
 
 export const row = style({ display: "flex", flexWrap: "wrap", gap: vars.space["4"] });
 
