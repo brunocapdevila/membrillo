@@ -1,0 +1,245 @@
+import { elevations, layeredShadow } from "./shadows.ts";
+import { lightDark, oklch, ramp, type Ramp } from "./palette.ts";
+
+/**
+ * Every token of a design system, and how a partial one falls back to stock.
+ * Pure data: the vanilla-extract side lives in the `.css.ts` files.
+ */
+
+/** The few numbers most colours are derived from. */
+export interface Seeds {
+  neutralHue: number;
+  /** Tint of the greys: 0 is pure grey. */
+  neutralChroma: number;
+  accentHue: number;
+  accentChroma: number;
+  dangerHue: number;
+  warningHue: number;
+  successHue: number;
+  infoHue: number;
+  /** Chroma of the danger, warning, success and info ramps. */
+  intentChroma: number;
+  /** Lightness between two nested surfaces, 0 to 1. */
+  surfaceStep: number;
+}
+
+export const stockSeeds: Seeds = {
+  neutralHue: 260,
+  neutralChroma: 0.012,
+  accentHue: 255,
+  accentChroma: 0.17,
+  dangerHue: 25,
+  warningHue: 75,
+  successHue: 150,
+  infoHue: 230,
+  intentChroma: 0.16,
+  surfaceStep: 0.022,
+};
+
+/** References other tokens are built on: literals in pure code, `var()`s in a theme. */
+export interface Refs {
+  shadowColor: string;
+  edgeHighlight: string;
+  densityScale: string;
+}
+
+const intentNames = ["accent", "danger", "warning", "success", "info"] as const;
+export type Intent = (typeof intentNames)[number];
+
+/**
+ * Colours for one intent: a solid fill, its text, and a quiet surface. In
+ * dark mode the surface is a faint tint, not the ramp's darkest (and most
+ * saturated) step.
+ */
+const intentFrom = (r: Ramp, hue: number, chroma: number) => ({
+  solid: lightDark(r[600], r[500]),
+  solidHover: lightDark(r[700], r[400]),
+  solidActive: lightDark(r[800], r[300]),
+  onSolid: oklch(0.99, 0, 0),
+  text: lightDark(r[700], r[300]),
+  surface: lightDark(r[50], oklch(0.25, chroma * 0.25, hue)),
+  border: lightDark(r[200], r[800]),
+});
+
+/**
+ * Tonal surfaces, as Material 3's surface containers: each nesting level a
+ * step darker in light mode and a step lighter in dark mode.
+ */
+function surfacesFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
+  const surface = (level: number) =>
+    lightDark(
+      oklch(0.99 - level * surfaceStep, neutralChroma, neutralHue),
+      oklch(0.18 + level * surfaceStep * 1.3, neutralChroma, neutralHue),
+    );
+  return {
+    "0": surface(0),
+    "1": surface(1),
+    "2": surface(2),
+    "3": surface(3),
+    "4": surface(4),
+    "5": surface(5),
+  };
+}
+
+/** Spacing is a 4px grid scaled by density. */
+const spaceOf = (units: number, scale: string) => `calc(${units * 4}px * ${scale})`;
+const sizeOf = (pixels: number, scale: string) => `calc(${pixels}px * ${scale})`;
+
+export function tokensFrom(seeds: Seeds, refs: Refs) {
+  const neutral = ramp(seeds.neutralHue, seeds.neutralChroma);
+  const hues: Record<Intent, number> = {
+    accent: seeds.accentHue,
+    danger: seeds.dangerHue,
+    warning: seeds.warningHue,
+    success: seeds.successHue,
+    info: seeds.infoHue,
+  };
+  const chroma = (intent: Intent) =>
+    intent === "accent" ? seeds.accentChroma : seeds.intentChroma;
+  const palette = { neutral } as Record<"neutral" | Intent, Ramp>;
+  const intent = {} as Record<Intent, ReturnType<typeof intentFrom>>;
+  for (const name of intentNames) {
+    palette[name] = ramp(hues[name], chroma(name));
+    intent[name] = intentFrom(palette[name], hues[name], chroma(name));
+  }
+  const scale = refs.densityScale;
+  const raised = (level: keyof typeof elevations) =>
+    `inset 0 1px 0 0 ${refs.edgeHighlight}, ${layeredShadow(refs.shadowColor, elevations[level])}`;
+
+  return {
+    color: {
+      palette,
+      intent,
+      fg: lightDark(neutral[950], neutral[50]),
+      fgMuted: lightDark(neutral[700], neutral[300]),
+      fgSubtle: lightDark(neutral[600], neutral[400]),
+      border: lightDark(neutral[200], neutral[800]),
+      borderStrong: lightDark(neutral[300], neutral[700]),
+      focusRing: palette.accent[500],
+      selection: `color-mix(in oklch, ${palette.accent[500]} 30%, transparent)`,
+      surface: surfacesFrom(seeds),
+      overlay: lightDark(oklch(1, 0, 0), oklch(0.26, seeds.neutralChroma, seeds.neutralHue)),
+      scrim: oklch(0, 0, 0, 0.45),
+      shadow: lightDark(
+        oklch(0.5, seeds.neutralChroma * 2, seeds.neutralHue),
+        oklch(0.05, seeds.neutralChroma, seeds.neutralHue),
+      ),
+      edgeHighlight: lightDark("transparent", oklch(1, 0, 0, 0.07)),
+    },
+    space: {
+      "0": "0px",
+      px: "1px",
+      "0.5": spaceOf(0.5, scale),
+      "1": spaceOf(1, scale),
+      "1.5": spaceOf(1.5, scale),
+      "2": spaceOf(2, scale),
+      "3": spaceOf(3, scale),
+      "4": spaceOf(4, scale),
+      "5": spaceOf(5, scale),
+      "6": spaceOf(6, scale),
+      "8": spaceOf(8, scale),
+      "10": spaceOf(10, scale),
+      "12": spaceOf(12, scale),
+      "16": spaceOf(16, scale),
+    },
+    size: {
+      control: {
+        xs: sizeOf(18, scale),
+        sm: sizeOf(22, scale),
+        md: sizeOf(26, scale),
+        lg: sizeOf(32, scale),
+      },
+      icon: { sm: "12px", md: "16px", lg: "20px" },
+    },
+    radius: { none: "0px", sm: "2px", md: "4px", lg: "8px", xl: "12px", full: "9999px" },
+    border: { thin: "1px", thick: "2px" },
+    font: {
+      family: {
+        ui: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        prose: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+      },
+      size: {
+        /** Text in controls: follows density at half the rate, never under 11px. */
+        control: `max(11px, calc(0.8125rem * (0.5 + 0.5 * ${scale})))`,
+        xs: "0.6875rem",
+        sm: "0.75rem",
+        md: "0.8125rem",
+        lg: "0.9375rem",
+        xl: "1.125rem",
+        "2xl": "1.375rem",
+        "3xl": "1.75rem",
+        "4xl": "2.25rem",
+      },
+      weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
+      lineHeight: { tight: "1.2", normal: "1.45", relaxed: "1.65" },
+      letterSpacing: { tight: "-0.01em", normal: "0em", wide: "0.04em" },
+    },
+    shadow: {
+      none: "none",
+      low: raised("low"),
+      medium: raised("medium"),
+      high: raised("high"),
+      inset: `inset 0 1px 2px 0 color-mix(in oklch, ${refs.shadowColor} 25%, transparent)`,
+    },
+    zIndex: {
+      base: "0",
+      raised: "10",
+      overlay: "100",
+      window: "200",
+      popover: "1000",
+      menu: "1100",
+      tooltip: "1200",
+      toast: "1300",
+    },
+    motion: {
+      duration: { fast: "90ms", normal: "160ms", slow: "260ms" },
+      easing: {
+        standard: "cubic-bezier(0.2, 0, 0, 1)",
+        enter: "cubic-bezier(0.05, 0.7, 0.1, 1)",
+        exit: "cubic-bezier(0.3, 0, 0.8, 0.15)",
+      },
+    },
+    opacity: { disabled: "0.45", muted: "0.7" },
+  };
+}
+
+export type Tokens = ReturnType<typeof tokensFrom>;
+
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]> };
+
+/** A design system: seeds to regenerate colours from, and tokens to set outright. */
+export type DesignSystemInput = DeepPartial<Tokens> & { seeds?: Partial<Seeds> };
+
+/** Literal references, for resolving tokens outside a stylesheet. */
+export const literalRefs: Refs = {
+  shadowColor: "black",
+  edgeHighlight: "transparent",
+  densityScale: "1",
+};
+
+type Tree = { [key: string]: string | Tree };
+
+function mergeInto(base: Tree, over: Tree): Tree {
+  const out: Tree = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    if (value === undefined) continue;
+    const current = out[key];
+    if (typeof value === "string" || typeof current !== "object") out[key] = value;
+    else out[key] = mergeInto(current, value);
+  }
+  return out;
+}
+
+/**
+ * The full tokens of a design system: stock seeds overridden by its seeds
+ * derive every colour and shadow, then its tokens override those. Whatever
+ * it leaves out falls back to stock.
+ */
+export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = literalRefs): Tokens {
+  const { seeds, ...overrides } = input;
+  const derived = tokensFrom({ ...stockSeeds, ...seeds }, refs);
+  return mergeInto(derived as unknown as Tree, overrides as Tree) as unknown as Tokens;
+}
+
+export const stockTokens = resolveTokens();

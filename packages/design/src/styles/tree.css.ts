@@ -1,0 +1,57 @@
+import { style } from "@vanilla-extract/css";
+import { vars } from "../theme/contract.css.ts";
+import { disabled, focusVisible, hovered, selected } from "./states.ts";
+
+export const tree = style({
+  display: "grid",
+  alignContent: "start",
+  outline: "none",
+  fontSize: vars.font.size.control,
+  overflow: "auto",
+});
+
+/** One row; React Aria sets `--tree-item-level`, so rows indent by depth. */
+export const treeItem = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["1"],
+  minHeight: vars.size.control.sm,
+  paddingInlineStart: `calc(${vars.space["1"]} + (var(--tree-item-level, 1) - 1) * ${vars.space["4"]})`,
+  paddingInlineEnd: vars.space["2"],
+  borderRadius: vars.radius.sm,
+  outline: "none",
+  cursor: "default",
+  userSelect: "none",
+  selectors: {
+    [hovered]: { background: vars.color.surface["3"] },
+    [selected]: {
+      background: vars.color.intent.accent.surface,
+      color: vars.color.intent.accent.text,
+    },
+    "&[data-selected][data-focused]": {
+      background: vars.color.intent.accent.solid,
+      color: vars.color.intent.accent.onSolid,
+    },
+    [focusVisible]: {
+      outline: `${vars.border.thin} solid ${vars.color.focusRing}`,
+      outlineOffset: "-1px",
+    },
+    [disabled]: { opacity: vars.opacity.disabled },
+  },
+});
+
+/** The expand chevron: turns when the row is expanded; keeps its space on leaves. */
+export const treeChevron = style({
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  width: "1rem",
+  height: "1rem",
+  padding: 0,
+  color: "inherit",
+  background: "transparent",
+  border: "none",
+  opacity: vars.opacity.muted,
+  transition: `transform ${vars.motion.duration.fast} ${vars.motion.easing.standard}`,
+  selectors: { [`${treeItem}[data-expanded] &`]: { transform: "rotate(90deg)" } },
+});

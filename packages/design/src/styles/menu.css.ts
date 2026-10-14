@@ -1,0 +1,63 @@
+import { style } from "@vanilla-extract/css";
+import { nestedRadius } from "../theme/radius.ts";
+import { vars } from "../theme/contract.css.ts";
+import { popoverPadding } from "./popover.css.ts";
+import { disabled, focused, open } from "./states.ts";
+
+export const menu = style({
+  display: "grid",
+  minWidth: "11rem",
+  outline: "none",
+  fontSize: vars.font.size.control,
+});
+
+/** Items curve with the popover around them: its radius less its padding and border. */
+export const menuItem = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["2"],
+  minHeight: vars.size.control.sm,
+  paddingInline: vars.space["2"],
+  borderRadius: nestedRadius(vars.radius.lg, popoverPadding, vars.border.thin),
+  outline: "none",
+  cursor: "default",
+  userSelect: "none",
+  selectors: {
+    [open]: { background: vars.color.surface["3"] },
+    [focused]: {
+      background: vars.color.intent.accent.solid,
+      color: vars.color.intent.accent.onSolid,
+    },
+    [disabled]: { opacity: vars.opacity.disabled },
+  },
+});
+
+export const menuLabel = style({ flex: "1 1 auto" });
+
+/** A keyboard shortcut or submenu chevron, pushed to the end of the item. */
+export const menuTrailing = style({
+  marginLeft: "auto",
+  paddingLeft: vars.space["4"],
+  opacity: vars.opacity.muted,
+  fontSize: vars.font.size.xs,
+});
+
+/** The check or radio dot column of a selectable item. */
+export const menuCheck = style({ width: "1em", textAlign: "center" });
+
+export const menuSeparator = style({
+  height: vars.border.thin,
+  marginBlock: vars.space["1"],
+  marginInline: vars.space["1"],
+  background: vars.color.border,
+});
+
+export const menuHeader = style({
+  paddingInline: vars.space["2"],
+  paddingBlock: vars.space["1"],
+  color: vars.color.fgSubtle,
+  fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.semibold,
+  letterSpacing: vars.font.letterSpacing.wide,
+  textTransform: "uppercase",
+});

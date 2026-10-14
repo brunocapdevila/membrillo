@@ -1,0 +1,182 @@
+import {
+  button,
+  disclosure,
+  disclosureChevron,
+  disclosurePanel,
+  disclosureTrigger,
+  kbd,
+  separator,
+  tab,
+  tabList,
+  tabPanel,
+  tabs,
+  toggleGroup,
+  toolbar,
+  tree,
+  treeChevron,
+  treeItem,
+} from "membrillo-design/styles";
+import { createContext, useContext, type ReactNode } from "react";
+import {
+  Button as AriaButton,
+  Disclosure as AriaDisclosure,
+  DisclosurePanel,
+  Heading,
+  Separator as AriaSeparator,
+  Tab as AriaTab,
+  TabList as AriaTabList,
+  TabPanel as AriaTabPanel,
+  Tabs as AriaTabs,
+  ToggleButton as AriaToggleButton,
+  ToggleButtonGroup as AriaToggleButtonGroup,
+  Toolbar as AriaToolbar,
+  Tree as AriaTree,
+  TreeItem as AriaTreeItem,
+  TreeItemContent,
+  type DisclosureProps,
+  type SeparatorProps,
+  type TabListProps,
+  type TabPanelProps,
+  type TabProps,
+  type TabsProps,
+  type ToggleButtonGroupProps,
+  type ToggleButtonProps,
+  type ToolbarProps,
+  type TreeItemProps,
+  type TreeProps,
+} from "react-aria-components";
+import { withClass } from "./class-names.ts";
+
+type TabStyle = "line" | "box";
+const TabStyleContext = createContext<TabStyle>("line");
+
+/** Tabs: `line` for pages and settings, `box` for documents and dock groups. */
+export function Tabs({
+  variant = "line",
+  className,
+  ...props
+}: TabsProps & { variant?: TabStyle }) {
+  return (
+    <TabStyleContext.Provider value={variant}>
+      <AriaTabs {...props} className={withClass(tabs, className)} />
+    </TabStyleContext.Provider>
+  );
+}
+
+export function TabList<T extends object>({ className, ...props }: TabListProps<T>) {
+  const variant = useContext(TabStyleContext);
+  return <AriaTabList {...props} className={withClass(tabList({ variant }), className)} />;
+}
+
+export function Tab({ className, ...props }: TabProps) {
+  const variant = useContext(TabStyleContext);
+  return <AriaTab {...props} className={withClass(tab({ variant }), className)} />;
+}
+
+export function TabPanel({ className, ...props }: TabPanelProps) {
+  return <AriaTabPanel {...props} className={withClass(tabPanel, className)} />;
+}
+
+export function Toolbar({ className, orientation, ...props }: ToolbarProps) {
+  return (
+    <AriaToolbar
+      {...props}
+      orientation={orientation}
+      className={withClass(toolbar({ orientation }), className)}
+    />
+  );
+}
+
+export function Separator({ orientation, className, ...props }: SeparatorProps) {
+  return (
+    <AriaSeparator
+      {...props}
+      orientation={orientation}
+      className={[separator({ orientation }), className].filter(Boolean).join(" ")}
+    />
+  );
+}
+
+/** Toggles joined as a segmented control: one choice of several, or several of several. */
+export function ToggleGroup({ className, ...props }: ToggleButtonGroupProps) {
+  return <AriaToggleButtonGroup {...props} className={withClass(toggleGroup, className)} />;
+}
+
+/** A ghost button that stays pressed while selected: tool choices, view toggles. */
+export function Toggle({
+  size = "sm",
+  iconOnly,
+  className,
+  ...props
+}: ToggleButtonProps & { size?: "xs" | "sm" | "md" | "lg"; iconOnly?: boolean }) {
+  return (
+    <AriaToggleButton
+      {...props}
+      className={withClass(button({ intent: "ghost", size, iconOnly }), className)}
+    />
+  );
+}
+
+/** A foldout: a heading that shows and hides a section. */
+export function Foldout({
+  title,
+  children,
+  className,
+  ...props
+}: Omit<DisclosureProps, "children"> & { title: string; children: ReactNode }) {
+  return (
+    <AriaDisclosure {...props} className={withClass(disclosure, className)}>
+      <Heading style={{ margin: 0 }}>
+        <AriaButton slot="trigger" className={disclosureTrigger}>
+          <span className={disclosureChevron} aria-hidden>
+            ›
+          </span>
+          {title}
+        </AriaButton>
+      </Heading>
+      <DisclosurePanel className={disclosurePanel}>{children}</DisclosurePanel>
+    </AriaDisclosure>
+  );
+}
+
+export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
+  return <AriaTree {...props} className={withClass(tree, className)} />;
+}
+
+/** A tree row: chevron when it has children, then its label; nest TreeItems inside. */
+export function TreeItem({
+  title,
+  icon,
+  children,
+  className,
+  ...props
+}: Omit<TreeItemProps, "children" | "textValue"> & {
+  title: string;
+  icon?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <AriaTreeItem {...props} textValue={title} className={withClass(treeItem, className)}>
+      <TreeItemContent>
+        {({ hasChildItems }) => (
+          <>
+            {hasChildItems ? (
+              <AriaButton slot="chevron" className={treeChevron}>
+                ›
+              </AriaButton>
+            ) : (
+              <span className={treeChevron} aria-hidden />
+            )}
+            {icon}
+            <span>{title}</span>
+          </>
+        )}
+      </TreeItemContent>
+      {children}
+    </AriaTreeItem>
+  );
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className={kbd}>{children}</kbd>;
+}

@@ -1,0 +1,124 @@
+import {
+  menu,
+  menuCheck,
+  menuHeader,
+  menuItem,
+  menuLabel,
+  menuSeparator,
+  menuTrailing,
+} from "membrillo-design/styles";
+import { createContext, useContext, type ReactElement, type ReactNode } from "react";
+import {
+  Header,
+  Menu as AriaMenu,
+  MenuItem as AriaMenuItem,
+  MenuSection as AriaMenuSection,
+  Separator,
+  SubmenuTrigger as AriaSubmenuTrigger,
+  type MenuItemProps as AriaMenuItemProps,
+  type MenuProps,
+  type MenuSectionProps as AriaMenuSectionProps,
+  type SubmenuTriggerProps,
+} from "react-aria-components";
+import { withClass } from "./class-names.ts";
+import { Popover } from "./popover.tsx";
+
+export { MenuTrigger } from "react-aria-components";
+
+/**
+ * The enclosing menu's action. React Aria does not pass `onAction` on to
+ * submenus, so a submenu inherits it from here unless it has its own.
+ */
+const MenuAction = createContext<MenuProps<never>["onAction"]>(undefined);
+
+/** A menu: arrow keys, typeahead, submenus and selection come from React Aria. */
+export function Menu<T extends object>({ className, onAction, ...props }: MenuProps<T>) {
+  // An inherited handler was written for the parent menu's items: a submenu's
+  // items are typed by their own menu, so the value's type cannot be checked.
+  const inherited = useContext(MenuAction) as MenuProps<T>["onAction"];
+  const action = onAction ?? inherited;
+  return (
+    <MenuAction.Provider value={action}>
+      <AriaMenu {...props} onAction={action} className={withClass(menu, className)} />
+    </MenuAction.Provider>
+  );
+}
+
+export interface MenuItemProps<T> extends Omit<AriaMenuItemProps<T>, "children"> {
+  children: ReactNode;
+  /** A keyboard shortcut shown at the end, such as "⌘S". */
+  shortcut?: string;
+}
+
+/** An item: its label, a check when selectable, a shortcut or a chevron when it opens a submenu. */
+export function MenuItem<T extends object>({
+  children,
+  shortcut,
+  className,
+  textValue,
+  ...props
+}: MenuItemProps<T>) {
+  return (
+    <AriaMenuItem
+      {...props}
+      textValue={textValue ?? (typeof children === "string" ? children : undefined)}
+      className={withClass(menuItem, className)}
+    >
+      {({ hasSubmenu, isSelected, selectionMode }) => (
+        <>
+          {selectionMode !== "none" && (
+            <span className={menuCheck} aria-hidden>
+              {isSelected ? (selectionMode === "single" ? "●" : "✓") : ""}
+            </span>
+          )}
+          <span className={menuLabel}>{children}</span>
+          {hasSubmenu ? (
+            <span className={menuTrailing} aria-hidden>
+              ›
+            </span>
+          ) : (
+            shortcut && <kbd className={menuTrailing}>{shortcut}</kbd>
+          )}
+        </>
+      )}
+    </AriaMenuItem>
+  );
+}
+
+export interface MenuSectionProps<T> extends Omit<AriaMenuSectionProps<T>, "children"> {
+  title?: string;
+  children: ReactNode;
+}
+
+/** A group of items under an optional header. */
+export function MenuSection<T extends object>({ title, children, ...props }: MenuSectionProps<T>) {
+  return (
+    <AriaMenuSection {...props}>
+      {title && <Header className={menuHeader}>{title}</Header>}
+      {children}
+    </AriaMenuSection>
+  );
+}
+
+export function MenuSeparator() {
+  return <Separator className={menuSeparator} />;
+}
+
+/**
+ * A submenu: the item that opens it, then the menu it opens, its first item
+ * level with the item that opened it (see the popover recipe).
+ */
+export function Submenu({
+  trigger,
+  children,
+  ...props
+}: Omit<SubmenuTriggerProps, "children"> & { trigger: ReactElement; children: ReactNode }) {
+  return (
+    <AriaSubmenuTrigger {...props}>
+      {trigger}
+      <Popover offset={0}>
+        <Menu>{children}</Menu>
+      </Popover>
+    </AriaSubmenuTrigger>
+  );
+}
