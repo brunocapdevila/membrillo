@@ -50,6 +50,7 @@ export function WindowLayer({
             title={window.title}
             rect={window}
             area={area}
+            others={() => windows.filter((w) => w.id !== window.id && !w.minimized)}
             zIndex={window.z}
             maximized={window.maximized}
             onRectChange={(rect) => store.set((all) => placeWindow(all, window.id, rect, area()))}

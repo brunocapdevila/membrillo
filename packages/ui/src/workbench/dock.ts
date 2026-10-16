@@ -1,45 +1,73 @@
 import type { Rect } from "./windows.ts";
 
 /**
- * The dock: panels in tab groups, tab groups in splits, and tab groups that
- * float in windows. Plain data, saved and restored as JSON; every operation
- * returns a new layout and leaves the old one untouched.
+ * The dock: panels in tab groups, tab groups in splits. The main area is one
+ * such tree, and every floating window holds another, so a panel can go
+ * anywhere: among tabs, beside a group, along an area's edge, or out into a
+ * window. Plain data, saved and restored as JSON; every operation returns a
+ * new layout and leaves the old one untouched.
  */
 
 export type Direction = "row" | "column";
 
-export interface TabGroup {
+interface Sized {
+  /**
+   * A fixed size in pixels along the parent split's axis, as a sidebar keeps
+   * its width when the window grows. Unset, the node takes its share.
+   */
+  basis?: number;
+  /** A fixed-size node folded away, its size kept for when it opens. */
+  collapsed?: boolean;
+}
+
+export interface TabGroup extends Sized {
   kind: "tabs";
   id: string;
   panels: string[];
   active: string;
 }
 
-export interface Split {
+export interface Split extends Sized {
   kind: "split";
   id: string;
   direction: Direction;
   children: DockNode[];
-  /** Each child's share of the split, summing to 1. */
+  /** Each child's share of what the fixed children leave, summing to 1. */
   sizes: number[];
 }
 
 export type DockNode = TabGroup | Split;
 
-export interface FloatingGroup extends Rect {
-  group: TabGroup;
+/** A floating window and the dock inside it. */
+export interface FloatingDock extends Rect {
+  id: string;
+  root: DockNode;
 }
 
 export interface Layout {
   root: DockNode | null;
-  floating: FloatingGroup[];
+  /** Floating windows, back to front. */
+  floating: FloatingDock[];
+  /** A group shown alone, filling the main area. */
+  maximized?: string | null;
 }
 
 /** Where a panel lands on a tab group: among its tabs, or beside it on one side. */
 export type Zone = "center" | "left" | "right" | "top" | "bottom";
 
+export type Side = Exclude<Zone, "center">;
+
+/** The main area's id; every other area is a floating window's. */
+export const mainArea = "main";
+
 /** The smallest share a split gives one child. */
 export const minShare = 0.05;
+
+/** The smallest fixed size, in pixels. */
+export const minBasis = 80;
+
+/** The size a panel docked to an area's edge starts at. */
+export const edgeBasis = { row: 280, column: 200 };
 
 export const tabs = (id: string, panels: string[], active = panels[0] ?? ""): TabGroup => ({
   kind: "tabs",
@@ -63,15 +91,22 @@ export function split(
   };
 }
 
-/** Every tab group: docked first, depth first, then floating. */
+const walk = (node: DockNode, visit: (node: DockNode) => void) => {
+  visit(node);
+  if (node.kind === "split") for (const child of node.children) walk(child, visit);
+};
+
+/** The root of every area: the main one first, then the windows back to front. */
+const rootsOf = (layout: Layout) => [
+  ...(layout.root ? [layout.root] : []),
+  ...layout.floating.map((floating) => floating.root),
+];
+
+/** Every tab group: the main area's depth first, then each window's. */
 export function groupsOf(layout: Layout): TabGroup[] {
   const out: TabGroup[] = [];
-  const walk = (node: DockNode) => {
-    if (node.kind === "tabs") out.push(node);
-    else node.children.forEach(walk);
-  };
-  if (layout.root) walk(layout.root);
-  return [...out, ...layout.floating.map((floating) => floating.group)];
+  for (const root of rootsOf(layout)) walk(root, (node) => node.kind === "tabs" && out.push(node));
+  return out;
 }
 
 export const panelsOf = (layout: Layout) => groupsOf(layout).flatMap((group) => group.panels);
@@ -79,27 +114,48 @@ export const panelsOf = (layout: Layout) => groupsOf(layout).flatMap((group) => 
 export const groupOf = (layout: Layout, panel: string) =>
   groupsOf(layout).find((group) => group.panels.includes(panel));
 
+/** The area a group is in: the main one, or a window's id. */
+export function areaOf(layout: Layout, group: string): string | undefined {
+  const has = (root: DockNode) => {
+    let found = false;
+    walk(root, (node) => (found ||= node.id === group));
+    return found;
+  };
+  if (layout.root && has(layout.root)) return mainArea;
+  return layout.floating.find((floating) => has(floating.root))?.id;
+}
+
 /** A fresh id with `prefix`, not used anywhere in the layout. */
 export function freshId(layout: Layout, prefix: string): string {
-  const used = new Set<string>();
-  const walk = (node: DockNode) => {
-    used.add(node.id);
-    if (node.kind === "split") node.children.forEach(walk);
-  };
-  if (layout.root) walk(layout.root);
-  for (const floating of layout.floating) used.add(floating.group.id);
+  const used = new Set([mainArea, ...layout.floating.map((floating) => floating.id)]);
+  for (const root of rootsOf(layout)) walk(root, (node) => used.add(node.id));
   let n = 1;
   while (used.has(`${prefix}${n}`)) n++;
   return `${prefix}${n}`;
 }
 
-/** Rebuilds every tab group through `change`, docked and floating alike. */
-function mapGroups(layout: Layout, change: (group: TabGroup) => TabGroup): Layout {
-  const walk = (node: DockNode): DockNode =>
-    node.kind === "tabs" ? change(node) : { ...node, children: node.children.map(walk) };
+/** Rebuilds every node through `change`, children before their parents, in every area. */
+function mapNodes(layout: Layout, change: (node: DockNode) => DockNode): Layout {
+  const rebuild = (node: DockNode): DockNode =>
+    change(node.kind === "tabs" ? node : { ...node, children: node.children.map(rebuild) });
   return {
-    root: layout.root && walk(layout.root),
-    floating: layout.floating.map((floating) => ({ ...floating, group: change(floating.group) })),
+    ...layout,
+    root: layout.root && rebuild(layout.root),
+    floating: layout.floating.map((floating) => ({ ...floating, root: rebuild(floating.root) })),
+  };
+}
+
+const mapGroups = (layout: Layout, change: (group: TabGroup) => TabGroup) =>
+  mapNodes(layout, (node) => (node.kind === "tabs" ? change(node) : node));
+
+/** Rebuilds one area's root: the main one, or a window's. */
+function mapArea(layout: Layout, area: string, change: (root: DockNode | null) => DockNode | null) {
+  if (area === mainArea) return { ...layout, root: change(layout.root) };
+  return {
+    ...layout,
+    floating: layout.floating.map((floating) =>
+      floating.id === area ? { ...floating, root: change(floating.root)! } : floating,
+    ),
   };
 }
 
@@ -108,9 +164,24 @@ const scaled = (sizes: number[]) => {
   return sizes.map((size) => size / total);
 };
 
+/** A node without a fixed size, nor a collapsed one. */
+function unsized<T extends DockNode>(node: T): T {
+  const { basis: _, collapsed: __, ...rest } = node;
+  return rest as T;
+}
+
+/** A node sized as `from` is: its fixed size, and whether that is collapsed. */
+const sized = <T extends DockNode>(node: T, from: Sized): T => ({
+  ...unsized(node),
+  ...(from.basis !== undefined && { basis: from.basis }),
+  ...(from.basis !== undefined && from.collapsed && { collapsed: true }),
+});
+
 /**
  * The tidy form of a node: no empty tab groups, no splits of one child, no
- * split inside another of the same direction. Null when nothing is left.
+ * split inside another of the same direction. Null when nothing is left. A
+ * node standing in for its parent takes the parent's fixed size, which is
+ * measured along the same axis.
  */
 export function normalise(node: DockNode | null): DockNode | null {
   if (!node) return null;
@@ -121,7 +192,7 @@ export function normalise(node: DockNode | null): DockNode | null {
     const tidy = normalise(child);
     if (!tidy) return;
     const size = node.sizes[i]!;
-    if (tidy.kind === "split" && tidy.direction === node.direction) {
+    if (tidy.kind === "split" && tidy.direction === node.direction && tidy.basis === undefined) {
       // A same-direction split melts into its parent, keeping proportions.
       children.push(...tidy.children);
       sizes.push(...tidy.sizes.map((share) => share * size));
@@ -131,14 +202,23 @@ export function normalise(node: DockNode | null): DockNode | null {
     }
   });
   if (children.length === 0) return null;
-  if (children.length === 1) return children[0]!;
+  if (children.length === 1) return sized(children[0]!, node);
   return { ...node, children, sizes: scaled(sizes) };
 }
 
-const tidy = (layout: Layout): Layout => ({
-  root: normalise(layout.root),
-  floating: layout.floating.filter((floating) => floating.group.panels.length > 0),
-});
+function tidy(layout: Layout): Layout {
+  const out: Layout = {
+    root: normalise(layout.root),
+    floating: layout.floating.flatMap((floating) => {
+      const root = normalise(floating.root);
+      return root ? [{ ...floating, root: unsized(root) }] : [];
+    }),
+  };
+  if (out.root) out.root = unsized(out.root);
+  const maximized = layout.maximized;
+  if (maximized && groupsOf(out).some((group) => group.id === maximized)) out.maximized = maximized;
+  return out;
+}
 
 /** Shows a panel's tab in its group. */
 export const activate = (layout: Layout, panel: string) =>
@@ -160,7 +240,7 @@ function without(group: TabGroup, panel: string): TabGroup {
 export const removePanel = (layout: Layout, panel: string) =>
   tidy(mapGroups(layout, (group) => without(group, panel)));
 
-/** Adds a panel to a group, the active group's first, or as the whole layout. */
+/** Adds a panel to a group, the first group, or as the main area's only group. */
 export function addPanel(layout: Layout, panel: string, group?: string): Layout {
   if (panelsOf(layout).includes(panel)) return activate(layout, panel);
   const target = group ?? groupsOf(layout)[0]?.id;
@@ -170,30 +250,35 @@ export function addPanel(layout: Layout, panel: string, group?: string): Layout 
   );
 }
 
-const axisOf = (zone: Zone): Direction => (zone === "left" || zone === "right" ? "row" : "column");
-const before = (zone: Zone) => zone === "left" || zone === "top";
+const axisOf = (zone: Side): Direction => (zone === "left" || zone === "right" ? "row" : "column");
+const before = (zone: Side) => zone === "left" || zone === "top";
 
 /** Puts `group` beside the tab group `target`, on the side `zone` names. */
 function besides(
   node: DockNode,
   target: string,
   group: TabGroup,
-  zone: Zone,
+  zone: Side,
   id: string,
 ): DockNode {
   if (node.kind === "tabs") {
     if (node.id !== target) return node;
-    return split(id, axisOf(zone), before(zone) ? [group, node] : [node, group], [0.5, 0.5]);
+    // The new split takes the group's place, and its fixed size.
+    const pair = before(zone) ? [group, unsized(node)] : [unsized(node), group];
+    return sized(split(id, axisOf(zone), pair, [0.5, 0.5]), node);
   }
   const at = node.children.findIndex((child) => child.kind === "tabs" && child.id === target);
   if (at >= 0 && node.direction === axisOf(zone)) {
-    // Beside a child along the split's own axis: share that child's space.
+    // Beside a child along the split's own axis: halve that child's space.
+    const child = node.children[at]!;
+    const half = child.basis === undefined ? undefined : Math.max(minBasis, child.basis / 2);
     const share = node.sizes[at]! / 2;
     const children = [...node.children];
     const sizes = [...node.sizes];
+    children[at] = sized(child, { basis: half });
     sizes[at] = share;
     const index = before(zone) ? at : at + 1;
-    children.splice(index, 0, group);
+    children.splice(index, 0, sized(group, { basis: half }));
     sizes.splice(index, 0, share);
     return { ...node, children, sizes };
   }
@@ -204,8 +289,8 @@ function besides(
 }
 
 /**
- * Moves a panel onto a tab group: among its tabs (at `index`, or last) for
- * the centre zone, or into a new group beside it for an edge.
+ * Moves a panel onto a tab group in any area: among its tabs (at `index`, or
+ * last) for the centre zone, or into a new group beside it for an edge.
  */
 export function movePanel(
   layout: Layout,
@@ -230,55 +315,284 @@ export function movePanel(
     return tidy(moved);
   }
 
-  // A floating window holds one tab group: its edges join its tabs.
-  if (layout.floating.some((floating) => floating.group.id === target))
-    return movePanel(layout, panel, target, "center", index);
-
   const group = tabs(freshId(layout, "group"), [panel]);
+  const id = freshId(layout, "split");
   const removed = mapGroups(layout, (g) => without(g, panel));
-  const root = removed.root && besides(removed.root, target, group, zone, freshId(layout, "split"));
-  return tidy({ ...removed, root });
-}
-
-/** Takes a panel out into a floating window at `rect`. */
-export function floatPanel(layout: Layout, panel: string, rect: Rect): Layout {
-  if (!groupOf(layout, panel)) return layout;
-  const group = tabs(freshId(layout, "group"), [panel]);
-  const removed = removePanel(layout, panel);
-  return { ...removed, floating: [...removed.floating, { ...rect, group }] };
-}
-
-/** Moves or resizes a floating group's window. */
-export const placeFloating = (layout: Layout, group: string, rect: Rect): Layout => ({
-  ...layout,
-  floating: layout.floating.map((floating) =>
-    floating.group.id === group ? { ...floating, ...rect } : floating,
-  ),
-});
-
-/** Brings a floating group's window to the front: the last one draws on top. */
-export function raiseFloating(layout: Layout, group: string): Layout {
-  const window = layout.floating.find((floating) => floating.group.id === group);
-  if (!window || layout.floating.at(-1) === window) return layout;
-  return { ...layout, floating: [...layout.floating.filter((f) => f !== window), window] };
+  return tidy({
+    ...removed,
+    root: removed.root && besides(removed.root, target, group, zone, id),
+    floating: removed.floating.map((floating) => ({
+      ...floating,
+      root: besides(floating.root, target, group, zone, id),
+    })),
+  });
 }
 
 /**
- * Moves the boundary after child `index` of a split by `delta` (a share of
- * the split), never shrinking either neighbour below `minShare`.
+ * Docks a panel along one edge of an area, the whole length of it, at a
+ * fixed size: a sidebar or a bottom panel.
  */
-export function resizeSplit(layout: Layout, splitId: string, index: number, delta: number): Layout {
-  const walk = (node: DockNode): DockNode => {
-    if (node.kind === "tabs") return node;
-    if (node.id !== splitId) return { ...node, children: node.children.map(walk) };
-    const sizes = [...node.sizes];
-    const a = sizes[index];
-    const b = sizes[index + 1];
-    if (a === undefined || b === undefined) return node;
-    const clamped = Math.min(b - minShare, Math.max(minShare - a, delta));
-    sizes[index] = a + clamped;
-    sizes[index + 1] = b - clamped;
-    return { ...node, sizes };
+export function dockToEdge(
+  layout: Layout,
+  panel: string,
+  area: string,
+  side: Side,
+  basis = edgeBasis[axisOf(side)],
+): Layout {
+  if (!groupOf(layout, panel)) return layout;
+  const group = sized(tabs(freshId(layout, "group"), [panel]), { basis });
+  const id = freshId(layout, "split");
+  const removed = mapGroups(layout, (g) => without(g, panel));
+  const docked = mapArea(removed, area, (root) => {
+    if (!root) return unsized(group);
+    if (root.kind === "split" && root.direction === axisOf(side)) {
+      const children = before(side) ? [group, ...root.children] : [...root.children, group];
+      const share = 1 / children.length;
+      const rest = root.sizes.map((size) => size * (1 - share));
+      const sizes = before(side) ? [share, ...rest] : [...rest, share];
+      return { ...root, children, sizes };
+    }
+    return split(id, axisOf(side), before(side) ? [group, root] : [root, group], [0.5, 0.5]);
+  });
+  return tidy(docked);
+}
+
+/** Takes a panel out into a new floating window at `rect`. */
+export function floatPanel(layout: Layout, panel: string, rect: Rect): Layout {
+  if (!groupOf(layout, panel)) return layout;
+  const window: FloatingDock = {
+    ...rect,
+    id: freshId(layout, "window"),
+    root: tabs(freshId(layout, "group"), [panel]),
   };
-  return { ...layout, root: layout.root && walk(layout.root) };
+  const removed = removePanel(layout, panel);
+  return { ...removed, floating: [...removed.floating, window] };
+}
+
+/** Brings a panel back from a window into the main area: among the first group's tabs. */
+export function dockPanel(layout: Layout, panel: string): Layout {
+  const first = layout.root && groupsOf({ root: layout.root, floating: [] })[0];
+  if (!first) {
+    if (!groupOf(layout, panel)) return layout;
+    const removed = removePanel(layout, panel);
+    return { ...removed, root: tabs(freshId(layout, "group"), [panel]) };
+  }
+  return movePanel(layout, panel, first.id, "center");
+}
+
+/** Moves or resizes a floating window. */
+export const placeFloating = (layout: Layout, window: string, rect: Rect): Layout => ({
+  ...layout,
+  floating: layout.floating.map((floating) =>
+    floating.id === window ? { ...floating, ...rect } : floating,
+  ),
+});
+
+/** Brings a floating window to the front: the last one draws on top. */
+export function raiseFloating(layout: Layout, window: string): Layout {
+  const found = layout.floating.find((floating) => floating.id === window);
+  if (!found || layout.floating.at(-1) === found) return layout;
+  return { ...layout, floating: [...layout.floating.filter((f) => f !== found), found] };
+}
+
+/** Closes a floating window and every panel in it. */
+export const closeFloating = (layout: Layout, window: string): Layout =>
+  tidy({ ...layout, floating: layout.floating.filter((floating) => floating.id !== window) });
+
+/**
+ * Moves the boundary after child `index` of a split by `delta` pixels, the
+ * split being `length` pixels long. A fixed child grows or shrinks by the
+ * pixels; between two shared children, their shares trade. Neither side
+ * shrinks below its minimum.
+ */
+export function resizeSplit(
+  layout: Layout,
+  splitId: string,
+  index: number,
+  delta: number,
+  length: number,
+): Layout {
+  return mapNodes(layout, (node) => {
+    if (node.kind === "tabs" || node.id !== splitId) return node;
+    const a = node.children[index];
+    const b = node.children[index + 1];
+    if (!a || !b || length <= 0) return node;
+    const children = [...node.children];
+    if (a.basis !== undefined || b.basis !== undefined) {
+      // The fixed side takes the change; the shared side gives or takes the rest.
+      if (a.basis !== undefined)
+        children[index] = { ...a, basis: Math.max(minBasis, a.basis + delta) };
+      if (b.basis !== undefined)
+        children[index + 1] = { ...b, basis: Math.max(minBasis, b.basis - delta) };
+      return { ...node, children };
+    }
+    const sizes = [...node.sizes];
+    const shareA = sizes[index]!;
+    const shareB = sizes[index + 1]!;
+    // Shares are of what the fixed children leave.
+    const fixed = node.children.reduce((sum, child) => sum + (child.basis ?? 0), 0);
+    const share = delta / Math.max(1, length - fixed);
+    const clamped = Math.min(shareB - minShare, Math.max(minShare - shareA, share));
+    sizes[index] = shareA + clamped;
+    sizes[index + 1] = shareB - clamped;
+    return { ...node, sizes };
+  });
+}
+
+/**
+ * The sidebar a group is in: the innermost fixed-size node around it, or the
+ * group itself, in whichever area holds it.
+ */
+export function sidebarOf(layout: Layout, group: string): string | undefined {
+  const find = (node: DockNode, around: string | undefined): string | undefined => {
+    const fixed = node.basis !== undefined ? node.id : around;
+    if (node.kind === "tabs") return node.id === group ? fixed : undefined;
+    for (const child of node.children) {
+      const found = find(child, fixed);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+  for (const root of rootsOf(layout)) {
+    const found = find(root, undefined);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** The ids from an area's root down to `id`, or none when it is not there. */
+function pathTo(node: DockNode, id: string): string[] {
+  if (node.id === id) return [id];
+  if (node.kind === "tabs") return [];
+  for (const child of node.children) {
+    const below = pathTo(child, id);
+    if (below.length) return [node.id, ...below];
+  }
+  return [];
+}
+
+/** Shows a panel: its tab active, and every collapsed sidebar around it open. */
+export function revealPanel(layout: Layout, panel: string): Layout {
+  const group = groupOf(layout, panel);
+  if (!group) return layout;
+  const path = new Set(rootsOf(layout).flatMap((root) => pathTo(root, group.id)));
+  return mapNodes(activate(layout, panel), (node) =>
+    path.has(node.id) && node.collapsed ? sized(node, { basis: node.basis }) : node,
+  );
+}
+
+/** Folds a fixed-size node away, or opens it again: a sidebar's toggle. */
+export const toggleCollapsedNode = (layout: Layout, node: string): Layout =>
+  mapNodes(layout, (n) =>
+    n.id === node && n.basis !== undefined
+      ? sized(n, { basis: n.basis, collapsed: !n.collapsed })
+      : n,
+  );
+
+/** Moves a panel's tab `offset` places along its group, stopping at the ends. */
+export function moveTab(layout: Layout, panel: string, offset: number): Layout {
+  return mapGroups(layout, (group) => {
+    const at = group.panels.indexOf(panel);
+    if (at < 0) return group;
+    const to = Math.min(group.panels.length - 1, Math.max(0, at + offset));
+    const panels = group.panels.filter((p) => p !== panel);
+    panels.splice(to, 0, panel);
+    return { ...group, panels };
+  });
+}
+
+/** The group `step` places after `group`, around every area, wrapping at the ends. */
+export function nextGroup(layout: Layout, group: string, step = 1): string | undefined {
+  const ids = groupsOf(layout).map((g) => g.id);
+  const at = ids.indexOf(group);
+  if (at < 0) return undefined;
+  return ids[(at + step + ids.length) % ids.length];
+}
+
+/** Shows a main-area group alone, filling the area; again, puts the others back. */
+export function toggleMaximizedGroup(layout: Layout, group: string): Layout {
+  if (layout.maximized === group) return { ...layout, maximized: null };
+  return areaOf(layout, group) === mainArea ? { ...layout, maximized: group } : layout;
+}
+
+// Saving and loading.
+
+/** The layout format's version; older ones are read and brought up to date. */
+export const layoutVersion = 2;
+
+export const serializeLayout = (layout: Layout) =>
+  JSON.stringify({ version: layoutVersion, ...layout });
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const isNumber = (value: unknown): value is number => typeof value === "number" && isFinite(value);
+
+const isRect = (value: Record<string, unknown>) =>
+  isNumber(value.x) && isNumber(value.y) && isNumber(value.width) && isNumber(value.height);
+
+function isNode(value: unknown): value is DockNode {
+  if (!isObject(value) || typeof value.id !== "string") return false;
+  if (value.basis !== undefined && !isNumber(value.basis)) return false;
+  if (value.collapsed !== undefined && typeof value.collapsed !== "boolean") return false;
+  if (value.kind === "tabs")
+    return (
+      Array.isArray(value.panels) &&
+      value.panels.every((panel) => typeof panel === "string") &&
+      typeof value.active === "string"
+    );
+  return (
+    value.kind === "split" &&
+    (value.direction === "row" || value.direction === "column") &&
+    Array.isArray(value.children) &&
+    value.children.every(isNode) &&
+    Array.isArray(value.sizes) &&
+    value.sizes.length === value.children.length &&
+    value.sizes.every(isNumber)
+  );
+}
+
+/**
+ * A layout read back from `serializeLayout`'s text, or an older version's,
+ * keeping only the panels in `known`. Null when the text is not a layout.
+ */
+export function parseLayout(text: string, known: readonly string[]): Layout | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (
+    !isObject(data) ||
+    (data.root !== null && !isNode(data.root)) ||
+    !Array.isArray(data.floating)
+  )
+    return null;
+  // Version 1 floated one tab group a window, under `group`.
+  const v1 = data.version === undefined;
+  const floating: FloatingDock[] = [];
+  for (const [i, entry] of data.floating.entries()) {
+    if (!isObject(entry) || !isRect(entry)) return null;
+    const root = v1 ? entry.group : entry.root;
+    if (!isNode(root)) return null;
+    const { x, y, width, height } = entry as unknown as Rect;
+    floating.push({ x, y, width, height, id: v1 ? `window${i + 1}` : String(entry.id), root });
+  }
+  const layout: Layout = {
+    root: data.root as DockNode | null,
+    floating,
+    maximized: typeof data.maximized === "string" ? data.maximized : null,
+  };
+  const keep = new Set(known);
+  return tidy(
+    mapGroups(layout, (group) => {
+      const panels = group.panels.filter((panel) => keep.has(panel));
+      return {
+        ...group,
+        panels,
+        active: panels.includes(group.active) ? group.active : (panels[0] ?? ""),
+      };
+    }),
+  );
 }

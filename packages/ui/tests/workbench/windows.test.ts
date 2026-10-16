@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  cascadeRects,
   closeWindow,
   constrain,
   focusWindow,
@@ -10,6 +11,9 @@ import {
   placeWindow,
   resizeRect,
   restoreWindow,
+  snapReach,
+  snapRect,
+  tileRects,
   toggleMaximized,
 } from "../src/windows.ts";
 
@@ -87,5 +91,58 @@ describe("windows", () => {
       ...minWindowSize,
     });
     expect(resizeRect(rect, {}, 10, 10)).toEqual(rect);
+  });
+
+  it("snap flush to the area's edges within reach, and not beyond it", () => {
+    const rect = { x: 5, y: 795 - 200, width: 300, height: 200 };
+    expect(snapRect(rect, area, [])).toMatchObject({ x: 0, y: 600 });
+    const far = { x: 50, y: 50, width: 300, height: 200 };
+    expect(snapRect(far, area, [])).toEqual(far);
+    expect(snapRect({ ...far, x: 5 }, area, [], 2)).toMatchObject({ x: 5 });
+    expect(snapReach).toBeGreaterThan(0);
+  });
+
+  it("snap edge to edge with a window level with them, not one far off", () => {
+    const other = { x: 400, y: 100, width: 200, height: 200 };
+    // Level with it: its left edge pulls this one's right edge.
+    expect(snapRect({ x: 95, y: 150, width: 300, height: 100 }, area, [other])).toMatchObject({
+      x: 100,
+    });
+    // Below it, level in x: its bottom pulls this one's top.
+    expect(snapRect({ x: 420, y: 304, width: 100, height: 100 }, area, [other])).toMatchObject({
+      y: 300,
+    });
+    // Nowhere near level: its sides do not count.
+    const away = { x: 95, y: 500, width: 300, height: 100 };
+    expect(snapRect(away, area, [other])).toEqual(away);
+  });
+
+  it("tile to fill the area, the last row sharing its width", () => {
+    expect(tileRects(0, area)).toEqual([]);
+    expect(tileRects(1, area)).toEqual([area]);
+    const three = tileRects(3, area);
+    expect(three.slice(0, 2)).toEqual([
+      { x: 0, y: 0, width: 500, height: 400 },
+      { x: 500, y: 0, width: 500, height: 400 },
+    ]);
+    expect(three[2]).toEqual({ x: 0, y: 400, width: 1000, height: 400 });
+    expect(tileRects(4, area)[3]).toEqual({ x: 500, y: 400, width: 500, height: 400 });
+  });
+
+  it("cascade a step at a time, back to the corner when out of room", () => {
+    const rects = cascadeRects(3, area);
+    expect(rects.map((r) => [r.x, r.y])).toEqual([
+      [0, 0],
+      [28, 28],
+      [56, 56],
+    ]);
+    expect(rects[0]).toMatchObject({ width: 480, height: 360 });
+    const small = { x: 10, y: 10, width: 200, height: 120 };
+    const tight = cascadeRects(3, small);
+    // No room for a step: they all start at the corner.
+    expect(tight.map((r) => r.x)).toEqual([10, 10, 10]);
+    expect(tight[0]).toMatchObject({ width: minWindowSize.width, height: minWindowSize.height });
+    const none = cascadeRects(2, { x: 0, y: 0, width: 100, height: 50 });
+    expect(none.map((r) => r.x)).toEqual([0, 0]);
   });
 });

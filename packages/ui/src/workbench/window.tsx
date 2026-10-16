@@ -1,14 +1,16 @@
 import { Button } from "membrillo-ui";
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import * as css from "./workbench.css.ts";
-import { constrain, resizeRect, type Edges, type Rect } from "./windows.ts";
+import { constrain, resizeRect, snapRect, type Edges, type Rect } from "./windows.ts";
 
 export interface WindowProps {
   title: ReactNode;
   rect: Rect;
   /** The area the window lives in, for keeping it within reach. */
   area: () => Rect;
+  /** The other windows, whose edges a moved window snaps to, as the area's. */
+  others?: () => Rect[];
   onRectChange: (rect: Rect) => void;
   onFocus?: () => void;
   onClose?: () => void;
@@ -61,7 +63,9 @@ function useDrag(rect: Rect, onDrag: (start: Rect, dx: number, dy: number) => vo
     onMoveStart() {
       drag.current = { start: rect, dx: 0, dy: 0 };
     },
-    onMove({ deltaX, deltaY }) {
+    onMove({ deltaX, deltaY, pointerType }) {
+      // The title bar has keys of its own; see `Window`.
+      if (pointerType === "keyboard") return;
       drag.current.dx += deltaX;
       drag.current.dy += deltaY;
       onDrag(drag.current.start, drag.current.dx, drag.current.dy);
@@ -83,14 +87,20 @@ function ResizeHandle({
   return <div {...moveProps} className={css.resizeHandle} style={{ ...style, cursor }} />;
 }
 
+/** Pixels a key moves or resizes a window by; Shift for a bigger step. */
+const keyStep = (shift: boolean) => (shift ? 64 : 16);
+
 /**
  * A floating window: drag its title bar to move it, its edges to resize it,
- * double-click the title to maximise. It never leaves reach of its area.
+ * double-click the title to maximise; moved, it snaps to edges near it. From
+ * the keyboard, focus the title bar: arrows move it, Alt+arrows resize it.
+ * It never leaves reach of its area.
  */
 export function Window({
   title,
   rect,
   area,
+  others,
   onRectChange,
   onFocus,
   onClose,
@@ -101,9 +111,20 @@ export function Window({
   children,
 }: WindowProps) {
   const place = (next: Rect) => onRectChange(constrain(next, area()));
+  // Dragged by its title, it snaps flush to the area's edges and the other windows'.
   const moveProps = useDrag(rect, (start, dx, dy) =>
-    place({ ...start, x: start.x + dx, y: start.y + dy }),
+    place(snapRect({ ...start, x: start.x + dx, y: start.y + dy }, area(), others?.() ?? [])),
   );
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
+      event.key
+    ];
+    if (!arrow || maximized || event.target !== event.currentTarget) return;
+    event.preventDefault();
+    const [dx, dy] = arrow.map((unit) => unit * keyStep(event.shiftKey)) as [number, number];
+    if (event.altKey) place(resizeRect(rect, { right: true, bottom: true }, dx, dy));
+    else place({ ...rect, x: rect.x + dx, y: rect.y + dy });
+  };
   return (
     <section
       className={css.window}
@@ -119,6 +140,11 @@ export function Window({
       <header
         {...(maximized ? {} : moveProps)}
         className={css.titleBar}
+        tabIndex={0}
+        aria-label={
+          typeof title === "string" ? `${title}: arrows move, Alt+arrows resize` : undefined
+        }
+        onKeyDown={onKeyDown}
         onDoubleClick={onToggleMaximize}
       >
         <span className={css.windowTitle}>{title}</span>

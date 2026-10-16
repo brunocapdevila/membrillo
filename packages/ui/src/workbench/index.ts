@@ -10,21 +10,37 @@ export {
 export {
   activate,
   addPanel,
+  areaOf,
+  closeFloating,
+  dockPanel,
+  dockToEdge,
   floatPanel,
   groupOf,
   groupsOf,
+  layoutVersion,
+  mainArea,
   movePanel,
+  moveTab,
+  nextGroup,
   panelsOf,
+  parseLayout,
   removePanel,
+  revealPanel,
+  serializeLayout,
+  sidebarOf,
   split,
   tabs,
+  toggleCollapsedNode,
+  toggleMaximizedGroup,
   type DockNode,
+  type FloatingDock,
   type Layout,
+  type Side,
   type Split,
   type TabGroup,
   type Zone,
 } from "./dock.ts";
-export { DockView, type DockViewProps, type PanelSpec } from "./dock-view.tsx";
+export { DockView, focusedPanel, type DockViewProps, type PanelSpec } from "./dock-view.tsx";
 export {
   CommandsProvider,
   detectPlatform,
@@ -43,4 +59,17 @@ export {
   open as openWindowIn,
   type WindowStore,
 } from "./window-layer.tsx";
-export type { Rect, WindowState } from "./windows.ts";
+export { cascadeRects, snapRect, tileRects, type Rect, type WindowState } from "./windows.ts";
+export { Viewport, type ViewportProps } from "./viewport-view.tsx";
+export {
+  fitRect,
+  homeView,
+  panBy,
+  toScreen,
+  toWorld,
+  zoomAt,
+  type Point,
+  type View,
+} from "./viewport.ts";
+export { Inspector, type InspectorProps } from "./inspector-view.tsx";
+export { mergeValue, mergeVector, withAxis, type Property, type Values } from "./inspector.ts";

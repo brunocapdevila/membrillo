@@ -1,16 +1,46 @@
-import { Fragment, memo, useRef, type ReactNode, type RefObject } from "react";
+import {
+  Button,
+  ContextMenu,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  Popover,
+} from "membrillo-ui";
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useMove } from "react-aria";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import {
   activate,
+  areaOf,
+  closeFloating,
+  dockPanel,
+  dockToEdge,
+  edgeBasis,
   floatPanel,
+  groupsOf,
+  mainArea,
   movePanel,
+  moveTab,
+  nextGroup,
   placeFloating,
   raiseFloating,
   removePanel,
   resizeSplit,
+  toggleMaximizedGroup,
   type DockNode,
   type Layout,
+  type Side,
   type Split,
   type TabGroup,
   type Zone,
@@ -23,7 +53,7 @@ import type { Rect } from "./windows.ts";
 export interface PanelSpec {
   title: string;
   render: () => ReactNode;
-  /** Whether its tab shows a close button; true by default. */
+  /** Whether it can be closed; true by default. */
   closable?: boolean;
 }
 
@@ -33,12 +63,16 @@ export interface DockViewProps {
   panels: Record<string, PanelSpec>;
 }
 
+type Target =
+  | { kind: "group"; group: string; zone: Zone; index?: number; rect: Rect }
+  | { kind: "edge"; area: string; side: Side; rect: Rect };
+
 /** A tab being dragged: where it is, and where it would land. */
 interface Drag {
   panel: string;
   x: number;
   y: number;
-  target: { group: string; zone: Zone; index?: number; rect: Rect } | null;
+  target: Target | null;
 }
 
 interface Context {
@@ -49,11 +83,14 @@ interface Context {
   root: RefObject<HTMLDivElement | null>;
 }
 
+/** How near an area's edge, in pixels, a dragged tab docks along it. */
+const edgeReach = 24;
+
 /** Which part of a group a point is over: an edge within its outer quarter, else the centre. */
 function zoneAt(box: DOMRect, x: number, y: number): Zone {
   const fx = (x - box.left) / box.width;
   const fy = (y - box.top) / box.height;
-  const edges: [Zone, number][] = [
+  const edges: [Side, number][] = [
     ["left", fx],
     ["right", 1 - fx],
     ["top", fy],
@@ -63,20 +100,34 @@ function zoneAt(box: DOMRect, x: number, y: number): Zone {
   return distance < 0.25 ? zone : "center";
 }
 
-/** The part of a group a zone covers, relative to the dock. */
-function zoneRect(box: DOMRect, root: DOMRect, zone: Zone): Rect {
+/** The edge of an area a point is within reach of, if any. */
+function edgeAt(box: DOMRect, x: number, y: number): Side | null {
+  const edges: [Side, number][] = [
+    ["left", x - box.left],
+    ["right", box.right - x],
+    ["top", y - box.top],
+    ["bottom", box.bottom - y],
+  ];
+  const [side, distance] = edges.reduce((near, edge) => (edge[1] < near[1] ? edge : near));
+  return distance < edgeReach ? side : null;
+}
+
+/** The part of a box a zone covers, relative to the dock; an edge's strip for an area. */
+function zoneRect(box: DOMRect, root: DOMRect, zone: Zone, strip?: number): Rect {
   const x = box.left - root.left;
   const y = box.top - root.top;
   const { width, height } = box;
+  const across = Math.min(strip ?? width / 2, width / 2);
+  const down = Math.min(strip ?? height / 2, height / 2);
   switch (zone) {
     case "left":
-      return { x, y, width: width / 2, height };
+      return { x, y, width: across, height };
     case "right":
-      return { x: x + width / 2, y, width: width / 2, height };
+      return { x: x + width - across, y, width: across, height };
     case "top":
-      return { x, y, width, height: height / 2 };
+      return { x, y, width, height: down };
     case "bottom":
-      return { x, y: y + height / 2, width, height: height / 2 };
+      return { x, y: y + height - down, width, height: down };
     case "center":
       return { x, y, width, height };
   }
@@ -92,6 +143,38 @@ function indexAt(strip: Element, x: number): number {
   return at < 0 ? tabs.length : at;
 }
 
+/** What a dragged tab would land on at a point: an area's edge, a group, or nothing. */
+function targetAt(context: Context, x: number, y: number): Target | null {
+  const root = context.root.current!;
+  const rootBox = root.getBoundingClientRect();
+  const over = document.elementFromPoint(x, y);
+  const area = over?.closest<HTMLElement>("[data-dock-area]");
+  if (!area || !root.contains(area)) return null;
+  const areaBox = area.getBoundingClientRect();
+  const side = edgeAt(areaBox, x, y);
+  if (side) {
+    const along = side === "left" || side === "right" ? "row" : "column";
+    return {
+      kind: "edge",
+      area: area.dataset.dockArea!,
+      side,
+      rect: zoneRect(areaBox, rootBox, side, edgeBasis[along]),
+    };
+  }
+  const group = over?.closest<HTMLElement>("[data-dock-group]");
+  if (!group) return null;
+  const box = group.getBoundingClientRect();
+  const strip = over?.closest("[data-tab-strip]");
+  const zone = strip ? "center" : zoneAt(box, x, y);
+  return {
+    kind: "group",
+    group: group.dataset.dockGroup!,
+    zone,
+    index: strip ? indexAt(strip, x) : undefined,
+    rect: zoneRect(box, rootBox, zone),
+  };
+}
+
 /** Starts a tab drag once the pointer has moved a few pixels; drops it on release. */
 function startTabDrag(event: React.PointerEvent, panel: string, context: Context) {
   if (event.button !== 0) return;
@@ -100,23 +183,12 @@ function startTabDrag(event: React.PointerEvent, panel: string, context: Context
   const move = (e: PointerEvent) => {
     if (!dragging && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 5) return;
     dragging = true;
-    const root = context.root.current!;
-    const over = document.elementFromPoint(e.clientX, e.clientY);
-    const groupElement = over?.closest<HTMLElement>("[data-dock-group]");
-    let target: Drag["target"] = null;
-    if (groupElement && root.contains(groupElement)) {
-      const box = groupElement.getBoundingClientRect();
-      const strip = over?.closest("[data-tab-strip]");
-      const floating = groupElement.dataset.floating !== undefined;
-      const zone = strip || floating ? "center" : zoneAt(box, e.clientX, e.clientY);
-      target = {
-        group: groupElement.dataset.dockGroup!,
-        zone,
-        index: strip ? indexAt(strip, e.clientX) : undefined,
-        rect: zoneRect(box, root.getBoundingClientRect(), zone),
-      };
-    }
-    context.drag.set({ panel, x: e.clientX, y: e.clientY, target });
+    context.drag.set({
+      panel,
+      x: e.clientX,
+      y: e.clientY,
+      target: targetAt(context, e.clientX, e.clientY),
+    });
   };
   const finish = (drop: boolean) => {
     window.removeEventListener("pointermove", move);
@@ -126,25 +198,28 @@ function startTabDrag(event: React.PointerEvent, panel: string, context: Context
     context.drag.set(null);
     if (!drop || !dragging || !drag) return;
     const layout = context.layout();
-    if (drag.target)
-      context.change(
-        movePanel(layout, panel, drag.target.group, drag.target.zone, drag.target.index),
-      );
+    const target = drag.target;
+    if (target?.kind === "edge")
+      context.change(dockToEdge(layout, panel, target.area, target.side));
+    else if (target)
+      context.change(movePanel(layout, panel, target.group, target.zone, target.index));
     else {
-      // Dropped on no group: it floats where it was let go.
+      // Dropped on no area: it floats where it was let go, within the dock.
       const root = context.root.current!.getBoundingClientRect();
+      const size = { width: 360, height: 260 };
+      const within = (at: number, length: number, room: number) =>
+        Math.max(0, Math.min(at, room - length));
       context.change(
         floatPanel(layout, panel, {
-          x: drag.x - root.left - 60,
-          y: drag.y - root.top - 12,
-          width: 360,
-          height: 260,
+          x: within(drag.x - root.left - 60, size.width, root.width),
+          y: within(drag.y - root.top - 12, size.height, root.height),
+          ...size,
         }),
       );
     }
   };
   const up = () => finish(true);
-  const key = (e: KeyboardEvent) => {
+  const key = (e: globalThis.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -161,50 +236,199 @@ const PanelContent = memo(function PanelContent({ spec }: { spec: PanelSpec }) {
   return <>{spec.render()}</>;
 });
 
-function GroupView({
-  group,
-  context,
-  floating = false,
-}: {
-  group: TabGroup;
-  context: Context;
-  floating?: boolean;
-}) {
-  const close = (panel: string) => context.change(removePanel(context.layout(), panel));
+const titleOf = (context: Context, panel: string) => context.panels[panel]?.title ?? panel;
+const closable = (context: Context, panel: string) => context.panels[panel]?.closable !== false;
+
+/** The panel a tab or a tab's context menu belongs to. */
+const panelAt = (element: Element) =>
+  (element.closest("[role=tab]") ?? element).querySelector<HTMLElement>("[data-panel]")?.dataset
+    .panel ?? element.closest<HTMLElement>("[data-panel]")?.dataset.panel;
+
+/** Focuses a group's selected tab. */
+function focusGroup(root: HTMLElement | null, group: string) {
+  root
+    ?.querySelector<HTMLElement>(`[data-dock-group="${group}"] [role=tab][aria-selected=true]`)
+    ?.focus();
+}
+
+/** What a tab's context menu offers, for one panel. */
+function TabMenu({ panel, group, context }: { panel: string; group: TabGroup; context: Context }) {
+  const layout = context.layout();
+  const area = areaOf(layout, group.id);
+  const at = group.panels.indexOf(panel);
+  const others = group.panels.filter((p) => p !== panel && closable(context, p));
+  const right = group.panels.slice(at + 1).filter((p) => closable(context, p));
+  const run = (key: React.Key) => {
+    const now = context.layout();
+    const close = (list: string[]) => list.reduce(removePanel, now);
+    const box = context.root.current?.getBoundingClientRect();
+    const actions: Record<string, () => Layout> = {
+      close: () => removePanel(now, panel),
+      others: () => close(others),
+      right: () => close(right),
+      "split-right": () => movePanel(now, panel, group.id, "right"),
+      "split-down": () => movePanel(now, panel, group.id, "bottom"),
+      next: () => movePanel(now, panel, nextGroup(now, group.id) ?? group.id, "center"),
+      float: () =>
+        floatPanel(now, panel, {
+          x: (box?.width ?? 600) / 2 - 180,
+          y: (box?.height ?? 400) / 2 - 130,
+          width: 360,
+          height: 260,
+        }),
+      dock: () => dockPanel(now, panel),
+      maximize: () => toggleMaximizedGroup(now, group.id),
+    };
+    context.change(actions[String(key)]!());
+  };
+  return (
+    <Menu onAction={run} autoFocus="first" aria-label={`${titleOf(context, panel)} tab`}>
+      <MenuItem id="close" isDisabled={!closable(context, panel)}>
+        Close
+      </MenuItem>
+      <MenuItem id="others" isDisabled={others.length === 0}>
+        Close others
+      </MenuItem>
+      <MenuItem id="right" isDisabled={right.length === 0}>
+        Close to the right
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem id="split-right" isDisabled={group.panels.length < 2}>
+        Split right
+      </MenuItem>
+      <MenuItem id="split-down" isDisabled={group.panels.length < 2}>
+        Split down
+      </MenuItem>
+      <MenuItem id="next" isDisabled={groupsOf(layout).length < 2}>
+        Move to next group
+      </MenuItem>
+      <MenuSeparator />
+      {area === mainArea ? (
+        <MenuItem id="float">Float in a window</MenuItem>
+      ) : (
+        <MenuItem id="dock">Dock in the main area</MenuItem>
+      )}
+      {area === mainArea && (
+        <MenuItem id="maximize">
+          {layout.maximized === group.id ? "Restore group" : "Maximise group"}
+        </MenuItem>
+      )}
+    </Menu>
+  );
+}
+
+/** A tab strip that scrolls: a button lists every tab once some are out of sight. */
+function useOverflow(strip: RefObject<HTMLDivElement | null>, deps: unknown[]) {
+  const [overflowing, setOverflowing] = useState(false);
+  useLayoutEffect(() => {
+    const element = strip.current;
+    if (!element) return;
+    const measure = () => setOverflowing(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return overflowing;
+}
+
+function GroupView({ group, context }: { group: TabGroup; context: Context }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const overflowing = useOverflow(strip, [group.panels.length]);
+  // The active tab scrolls into sight, however it became active.
+  useEffect(() => {
+    strip.current
+      ?.querySelector(`[data-panel="${CSS.escape(group.active)}"]`)
+      ?.closest("[role=tab]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [group.active]);
+
+  const close = (panel: string) => {
+    if (closable(context, panel)) context.change(removePanel(context.layout(), panel));
+  };
+  // Keys on a focused tab: Delete closes it, Alt+Shift+arrows move it along.
+  const onKeyDown = (event: KeyboardEvent) => {
+    const panel = panelAt(event.target as Element);
+    if (!panel) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (event.key === "Delete") close(panel);
+    else if (step && event.altKey && event.shiftKey)
+      context.change(moveTab(context.layout(), panel, step));
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const maximize = () => context.change(toggleMaximizedGroup(context.layout(), group.id));
+
   return (
     <Tabs
       className={css.group}
       data-dock-group={group.id}
-      data-floating={floating || undefined}
       selectedKey={group.active}
       onSelectionChange={(key) => context.change(activate(context.layout(), String(key)))}
     >
-      <TabList className={css.tabStrip} data-tab-strip aria-label="Panels">
-        {group.panels.map((panel) => {
-          const spec = context.panels[panel];
-          return (
-            <Tab key={panel} id={panel} className={css.dockTab}>
-              <span
-                className={css.dockTabLabel}
-                onPointerDown={(event) => startTabDrag(event, panel, context)}
-              >
-                {spec?.title ?? panel}
-              </span>
-              {spec?.closable !== false && (
+      <div className={css.groupHeader} onKeyDownCapture={onKeyDown}>
+        <ContextMenu
+          menu={(target) => {
+            const panel = panelAt(target) ?? group.active;
+            return <TabMenu panel={panel} group={group} context={context} />;
+          }}
+        >
+          <TabList ref={strip} className={css.tabStrip} data-tab-strip aria-label="Panels">
+            {group.panels.map((panel) => (
+              <Tab key={panel} id={panel} className={css.dockTab}>
                 <span
-                  className={css.tabClose}
-                  role="button"
-                  aria-label={`Close ${spec?.title ?? panel}`}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={() => close(panel)}
+                  className={css.dockTabLabel}
+                  data-panel={panel}
+                  onPointerDown={(event) => startTabDrag(event, panel, context)}
+                  onDoubleClick={maximize}
                 >
-                  ×
+                  {titleOf(context, panel)}
                 </span>
-              )}
-            </Tab>
-          );
-        })}
-      </TabList>
+                {closable(context, panel) && (
+                  // Pointer only: from the keyboard, Delete or the context menu close a tab.
+                  <span
+                    className={css.tabClose}
+                    aria-hidden
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => close(panel)}
+                  >
+                    ×
+                  </span>
+                )}
+              </Tab>
+            ))}
+          </TabList>
+        </ContextMenu>
+        {overflowing && (
+          <MenuTrigger>
+            <Button
+              intent="ghost"
+              size="xs"
+              iconOnly
+              aria-label="All tabs"
+              className={css.overflowButton}
+            >
+              ⌄
+            </Button>
+            <Popover placement="bottom end">
+              <Menu
+                aria-label="All tabs"
+                selectionMode="single"
+                selectedKeys={[group.active]}
+                onAction={(key) => context.change(activate(context.layout(), String(key)))}
+              >
+                {group.panels.map((panel) => (
+                  <MenuItem key={panel} id={panel}>
+                    {titleOf(context, panel)}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </Popover>
+          </MenuTrigger>
+        )}
+      </div>
       <div className={css.groupBody}>
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
@@ -216,7 +440,10 @@ function GroupView({
   );
 }
 
-/** The line between two children of a split: drag it, or focus it and use the arrows. */
+/**
+ * The line between two children of a split: drag it, or focus it and use the
+ * arrows. A fixed child grows and shrinks by the pixels; shared ones trade.
+ */
 function Gutter({
   split,
   index,
@@ -229,16 +456,17 @@ function Gutter({
   box: RefObject<HTMLDivElement | null>;
 }) {
   const across = split.direction === "row";
-  const resize = (share: number) =>
-    context.change(resizeSplit(context.layout(), split.id, index, share));
+  const resize = (pixels: number) => {
+    const length = (across ? box.current?.clientWidth : box.current?.clientHeight) ?? 0;
+    context.change(resizeSplit(context.layout(), split.id, index, pixels, length));
+  };
   const { moveProps } = useMove({
     onMove({ deltaX, deltaY, pointerType }) {
-      if (pointerType === "keyboard") return;
-      const size = across ? box.current?.clientWidth : box.current?.clientHeight;
-      if (size) resize((across ? deltaX : deltaY) / size);
+      if (pointerType !== "keyboard") resize(across ? deltaX : deltaY);
     },
   });
-  const step = 0.02;
+  const child = split.children[index]!;
+  const share = Math.round((split.sizes[index] ?? 0) * 100);
   return (
     <div
       {...moveProps}
@@ -246,10 +474,10 @@ function Gutter({
       role="separator"
       tabIndex={0}
       aria-orientation={across ? "vertical" : "horizontal"}
-      aria-valuenow={Math.round((split.sizes[index] ?? 0) * 100)}
-      aria-valuemin={0}
-      aria-valuemax={100}
+      aria-valuenow={child.basis ?? share}
+      aria-valuetext={child.basis !== undefined ? `${Math.round(child.basis)} pixels` : `${share}%`}
       onKeyDown={(event) => {
+        const step = event.shiftKey ? 64 : 16;
         const grow = across ? "ArrowRight" : "ArrowDown";
         const shrink = across ? "ArrowLeft" : "ArrowUp";
         if (event.key === grow) resize(step);
@@ -263,12 +491,32 @@ function Gutter({
 
 function SplitView({ split, context }: { split: Split; context: Context }) {
   const box = useRef<HTMLDivElement>(null);
+  // Flexbox fills only part of the space when the grow factors sum below 1:
+  // the shared children's shares are scaled to sum to 1 among themselves.
+  const shared = split.children.reduce(
+    (sum, child, i) => sum + (child.basis === undefined ? split.sizes[i]! : 0),
+    0,
+  );
   return (
     <div ref={box} className={css.splitView} style={{ flexDirection: split.direction }}>
       {split.children.map((child, i) => (
         <Fragment key={child.id}>
-          {i > 0 && <Gutter split={split} index={i - 1} context={context} box={box} />}
-          <div className={css.pane} style={{ flex: `${split.sizes[i]} 1 0` }}>
+          {/* A collapsed child takes its line with it: the one before it, or after the first. */}
+          {i > 0 && !child.collapsed && !(i === 1 && split.children[0]!.collapsed) && (
+            <Gutter split={split} index={i - 1} context={context} box={box} />
+          )}
+          <div
+            className={css.pane}
+            data-collapsed={child.collapsed || undefined}
+            inert={child.collapsed || undefined}
+            style={{
+              // A fixed child keeps its pixels until the split is too small for them.
+              flex:
+                child.basis !== undefined
+                  ? `0 1 ${child.basis}px`
+                  : `${split.sizes[i]! / (shared || 1)} 1 0`,
+            }}
+          >
             <NodeView node={child} context={context} />
           </div>
         </Fragment>
@@ -289,30 +537,37 @@ function NodeView({ node, context }: { node: DockNode; context: Context }) {
 function DragOverlay({ context }: { context: Context }) {
   const drag = useStore(context.drag);
   if (!drag) return null;
+  const rect = drag.target?.rect;
   return (
     <>
-      {drag.target && (
+      {rect && (
         <div
           className={css.dropZone}
-          style={{
-            left: drag.target.rect.x,
-            top: drag.target.rect.y,
-            width: drag.target.rect.width,
-            height: drag.target.rect.height,
-          }}
+          data-edge={drag.target?.kind === "edge" || undefined}
+          style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
         />
       )}
       <div className={css.dragGhost} style={{ left: drag.x + 12, top: drag.y + 12 }}>
-        {context.panels[drag.panel]?.title ?? drag.panel}
+        {titleOf(context, drag.panel)}
       </div>
     </>
   );
 }
 
+/** A window's title: its first group's panel, and how many groups more. */
+function windowTitle(context: Context, root: DockNode) {
+  const groups = groupsOf({ root, floating: [] });
+  const first = titleOf(context, groups[0]!.active);
+  return groups.length > 1 ? `${first} +${groups.length - 1}` : first;
+}
+
 /**
- * The dock: panels in tab groups, groups in resizable splits, and groups
+ * The dock: panels in tab groups, groups in resizable splits, and whole docks
  * floating in windows. Drag a tab onto a group's centre to join its tabs,
- * onto an edge to split beside it, or onto nothing to float it.
+ * onto a group's edge to split beside it, along an area's edge to dock the
+ * whole length of it, or onto nothing to float it. From the keyboard: F6
+ * steps between groups, Shift+F10 opens a tab's menu, Delete closes a tab,
+ * Alt+Shift+arrows move it.
  */
 export function DockView({ layout, onLayoutChange, panels }: DockViewProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -334,31 +589,81 @@ export function DockView({ layout, onLayoutChange, panels }: DockViewProps) {
     const box = root.current?.getBoundingClientRect();
     return { x: 0, y: 0, width: box?.width ?? 0, height: box?.height ?? 0 };
   };
+  const maximized = layout.maximized
+    ? groupsOf({ root: layout.root, floating: [] }).find((g) => g.id === layout.maximized)
+    : undefined;
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "F6") return;
+    const from = (document.activeElement as Element | null)?.closest<HTMLElement>(
+      "[data-dock-group]",
+    );
+    // Only groups in sight: not in a collapsed sidebar, nor behind a maximised one.
+    const ids = groupsOf(context.layout())
+      .map((group) => group.id)
+      .filter(
+        (id) =>
+          !!root.current?.querySelector<HTMLElement>(`[data-dock-group="${id}"]`)?.offsetParent,
+      );
+    const at = from ? ids.indexOf(from.dataset.dockGroup!) : -1;
+    const step = event.shiftKey ? -1 : 1;
+    const to = at < 0 ? ids[0] : ids[(at + step + ids.length) % ids.length];
+    if (!to) return;
+    event.preventDefault();
+    focusGroup(root.current, to);
+  };
+
   return (
-    <div ref={root} className={css.dock}>
-      {layout.root && <NodeView node={layout.root} context={context} />}
+    <div
+      ref={root}
+      className={css.dock}
+      data-dock-area={mainArea}
+      onKeyDown={onKeyDown}
+      onFocusCapture={(event) => {
+        const group = (event.target as Element).closest<HTMLElement>("[data-dock-group]");
+        if (group) lastGroup = group.dataset.dockGroup;
+      }}
+    >
+      {maximized ? (
+        <GroupView group={maximized} context={context} />
+      ) : (
+        layout.root && <NodeView node={layout.root} context={context} />
+      )}
       {layout.floating.map((floating, i) => (
         <Window
-          key={floating.group.id}
-          title={panels[floating.group.active]?.title ?? floating.group.active}
+          key={floating.id}
+          title={windowTitle(context, floating.root)}
           rect={floating}
           area={area}
+          others={() => context.layout().floating.filter((f) => f.id !== floating.id)}
           zIndex={10 + i}
           onRectChange={(rect) =>
-            context.change(placeFloating(context.layout(), floating.group.id, rect))
+            context.change(placeFloating(context.layout(), floating.id, rect))
           }
           onFocus={() => {
             if (layout.floating.at(-1) !== floating)
-              context.change(raiseFloating(context.layout(), floating.group.id));
+              context.change(raiseFloating(context.layout(), floating.id));
           }}
-          onClose={() =>
-            context.change(floating.group.panels.reduce(removePanel, context.layout()))
-          }
+          onClose={() => context.change(closeFloating(context.layout(), floating.id))}
         >
-          <GroupView group={floating.group} context={context} floating />
+          <div className={css.area} data-dock-area={floating.id}>
+            <NodeView node={floating.root} context={context} />
+          </div>
         </Window>
       ))}
       <DragOverlay context={context} />
     </div>
   );
+}
+
+/** The group that last had focus: a command run from the palette acts on it. */
+let lastGroup: string | undefined;
+
+/**
+ * The panel commands such as "close tab" act on: the active one of the
+ * group with focus, or of the one that had it last.
+ */
+export function focusedPanel(layout: Layout): string | undefined {
+  const groups = groupsOf(layout);
+  return (groups.find((g) => g.id === lastGroup) ?? groups[0])?.active;
 }

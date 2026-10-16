@@ -102,3 +102,81 @@ export function resizeRect(rect: Rect, edges: Edges, dx: number, dy: number): Re
   }
   return { x, y, width, height };
 }
+
+/** How near, in pixels, an edge pulls a moved window flush to it. */
+export const snapReach = 8;
+
+const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 <= b1 && b0 <= a1;
+
+/** `start`, moved so one end of [start, start + length] sits on the nearest line in reach. */
+function snapAxis(start: number, length: number, lines: number[], reach: number) {
+  let best = start;
+  let nearest = reach + 1;
+  for (const line of lines)
+    for (const edge of [start, start + length]) {
+      const distance = Math.abs(line - edge);
+      if (distance < nearest) {
+        nearest = distance;
+        best = start + line - edge;
+      }
+    }
+  return best;
+}
+
+/**
+ * A moved window pulled flush to the nearest edge in reach: the area's, or
+ * another window's beside it, so windows line up edge to edge.
+ */
+export function snapRect(rect: Rect, area: Rect, others: readonly Rect[], reach = snapReach): Rect {
+  const xs = [area.x, area.x + area.width];
+  const ys = [area.y, area.y + area.height];
+  for (const other of others) {
+    // Another window's sides count only where the two are level with each other.
+    if (overlaps(rect.y, rect.y + rect.height, other.y, other.y + other.height))
+      xs.push(other.x, other.x + other.width);
+    if (overlaps(rect.x, rect.x + rect.width, other.x, other.x + other.width))
+      ys.push(other.y, other.y + other.height);
+  }
+  return {
+    ...rect,
+    x: snapAxis(rect.x, rect.width, xs, reach),
+    y: snapAxis(rect.y, rect.height, ys, reach),
+  };
+}
+
+/** `count` windows tiled to fill `area`: a grid as near square as fits, the last row stretched. */
+export function tileRects(count: number, area: Rect): Rect[] {
+  if (count <= 0) return [];
+  const columns = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / columns);
+  const height = area.height / rows;
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / columns);
+    // The last row may hold fewer: they share its width.
+    const inRow = row === rows - 1 ? count - row * columns : columns;
+    const width = area.width / inRow;
+    return {
+      x: area.x + (i - row * columns) * width,
+      y: area.y + row * height,
+      width,
+      height,
+    };
+  });
+}
+
+/** `count` windows cascaded from the area's corner, each a step down and right of the last. */
+export function cascadeRects(count: number, area: Rect, step = 28): Rect[] {
+  const width = Math.max(minWindowSize.width, Math.min(480, area.width * 0.6));
+  const height = Math.max(minWindowSize.height, Math.min(360, area.height * 0.6));
+  // Back to the corner when the cascade would run off the area.
+  const fits = Math.max(
+    1,
+    Math.floor(Math.min(area.width - width, area.height - height) / step) + 1,
+  );
+  return Array.from({ length: count }, (_, i) => ({
+    x: area.x + (i % fits) * step,
+    y: area.y + (i % fits) * step,
+    width,
+    height,
+  }));
+}

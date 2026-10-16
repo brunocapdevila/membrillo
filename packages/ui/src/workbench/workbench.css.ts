@@ -106,7 +106,11 @@ export const titleBar = style({
   cursor: "default",
   userSelect: "none",
   touchAction: "none",
-  selectors: { [`${window}[data-maximized] &`]: { borderRadius: 0 } },
+  outline: "none",
+  selectors: {
+    [`${window}[data-maximized] &`]: { borderRadius: 0 },
+    "&:focus-visible": { ...focusRing, outlineOffset: "-2px" },
+  },
 });
 
 export const windowTitle = style({
@@ -144,7 +148,14 @@ export const dock = style({ position: "absolute", inset: 0, display: "flex", min
 
 export const splitView = style({ display: "flex", flex: "1 1 auto", minWidth: 0, minHeight: 0 });
 
-export const pane = style({ display: "flex", minWidth: 0, minHeight: 0, overflow: "hidden" });
+export const pane = style({
+  display: "flex",
+  minWidth: 0,
+  minHeight: 0,
+  overflow: "hidden",
+  // Collapsed, it keeps its panels mounted, out of sight.
+  selectors: { "&[data-collapsed]": { display: "none" } },
+});
 
 export const gutter = style({
   position: "relative",
@@ -172,15 +183,38 @@ export const group = style({
   background: vars.color.surface["1"],
 });
 
-export const tabStrip = style({
+/** A group's header: its tabs, and a button listing them all when they overflow. */
+export const groupHeader = style({
   display: "flex",
   alignItems: "stretch",
   minHeight: vars.size.control.md,
-  overflowX: "auto",
-  overflowY: "hidden",
   background: vars.color.surface["2"],
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+});
+
+export const tabStrip = style({
+  display: "flex",
+  alignItems: "stretch",
+  flex: "1 1 auto",
+  minWidth: 0,
+  overflowX: "auto",
+  overflowY: "hidden",
   scrollbarWidth: "none",
+});
+
+export const overflowButton = style({
+  alignSelf: "center",
+  flexShrink: 0,
+  marginInline: vars.space["1"],
+});
+
+/** A floating window's dock: it fills the window's body. */
+export const area = style({
+  position: "relative",
+  display: "flex",
+  flex: "1 1 auto",
+  minWidth: 0,
+  minHeight: 0,
 });
 
 export const dockTab = style({
@@ -242,6 +276,8 @@ export const dropZone = style({
   border: `${vars.border.thick} solid ${vars.color.focusRing}`,
   borderRadius: vars.radius.md,
   transition: `all ${vars.motion.duration.fast} ${vars.motion.easing.standard}`,
+  // Docking along an area's whole edge: a stronger fill, square to the edge.
+  selectors: { "&[data-edge]": { background: vars.color.focusRing, opacity: 0.35 } },
 });
 
 export const dragGhost = style({
@@ -273,4 +309,83 @@ export const paletteList = style({ maxHeight: "50vh", overflow: "auto" });
 export const paletteCategory = style({
   color: vars.color.fgSubtle,
   marginInlineEnd: vars.space["1"],
+});
+
+// The viewport: a world that pans and zooms over a grid, screen-space overlays on top.
+
+export const viewport = style({
+  position: "relative",
+  width: "100%",
+  height: "100%",
+  overflow: "hidden",
+  outline: "none",
+  touchAction: "none",
+  background: vars.color.surface["0"],
+  // Minor lines, then every fifth one stronger.
+  backgroundImage: [
+    `linear-gradient(${vars.color.border} 1px, transparent 1px)`,
+    `linear-gradient(90deg, ${vars.color.border} 1px, transparent 1px)`,
+    `linear-gradient(${vars.color.borderStrong} 1px, transparent 1px)`,
+    `linear-gradient(90deg, ${vars.color.borderStrong} 1px, transparent 1px)`,
+  ].join(", "),
+  selectors: {
+    "&[data-ready-to-pan]": { cursor: "grab" },
+    "&[data-panning]": { cursor: "grabbing" },
+    "&:focus-visible": { boxShadow: `inset 0 0 0 2px ${vars.color.focusRing}` },
+  },
+});
+
+export const viewportWorld = style({
+  position: "absolute",
+  top: 0,
+  left: 0,
+  transformOrigin: "0 0",
+});
+
+export const viewportControls = style({
+  position: "absolute",
+  insetInlineEnd: vars.space["2"],
+  insetBlockEnd: vars.space["2"],
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["0.5"],
+  padding: vars.space["0.5"],
+  background: vars.color.overlay,
+  border: `${vars.border.thin} solid ${vars.color.border}`,
+  borderRadius: vars.radius.md,
+  boxShadow: vars.shadow.low,
+  fontVariantNumeric: "tabular-nums",
+});
+
+// The inspector: property rows in foldouts.
+
+export const inspector = style({
+  display: "grid",
+  alignContent: "start",
+  gap: vars.space["1"],
+  padding: vars.space["2"],
+});
+
+export const inspectorSection = style({ display: "grid", gap: vars.space["1"] });
+
+/** A row the fields do not lay out themselves: a label, then its control. */
+export const inspectorRow = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(5rem, 38%) minmax(0, 1fr)",
+  alignItems: "center",
+  columnGap: vars.space["2"],
+  minHeight: vars.size.control.sm,
+});
+
+export const inspectorLabel = style({
+  color: vars.color.fgMuted,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+export const inspectorEmpty = style({
+  padding: vars.space["2"],
+  color: vars.color.fgSubtle,
+  fontSize: vars.font.size.sm,
 });

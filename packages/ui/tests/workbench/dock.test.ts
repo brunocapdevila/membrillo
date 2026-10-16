@@ -2,22 +2,39 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   activate,
   addPanel,
+  areaOf,
+  closeFloating,
+  dockPanel,
+  dockToEdge,
+  edgeBasis,
   floatPanel,
   freshId,
   groupOf,
   groupsOf,
+  layoutVersion,
+  mainArea,
+  minBasis,
   minShare,
   movePanel,
+  moveTab,
+  nextGroup,
   normalise,
   panelsOf,
+  parseLayout,
   placeFloating,
   raiseFloating,
   removePanel,
   resizeSplit,
+  revealPanel,
+  serializeLayout,
+  sidebarOf,
+  toggleCollapsedNode,
   split,
   tabs,
+  toggleMaximizedGroup,
   type Layout,
   type Split,
+  type TabGroup,
 } from "../src/dock.ts";
 
 /** Explorer on the left; the editor over the console on the right. */
@@ -145,40 +162,209 @@ describe("a dock layout", () => {
     expect(movePanel(layout, "console", "nowhere", "center")).toBe(layout);
   });
 
-  it("floats a panel in a window, and docks it back", () => {
+  it("floats a panel in a window of its own, and docks it back", () => {
     let layout = floatPanel(ide(), "console", rect);
-    expect(layout.floating).toEqual([{ ...rect, group: tabs("group1", ["console"]) }]);
+    expect(layout.floating).toEqual([
+      { ...rect, id: "window1", root: tabs("group1", ["console"]) },
+    ]);
+    expect(areaOf(layout, "group1")).toBe("window1");
+    expect(areaOf(layout, "main")).toBe(mainArea);
+    expect(areaOf(layout, "nowhere")).toBeUndefined();
     expect(floatPanel(layout, "nothing", rect)).toBe(layout);
     layout = movePanel(layout, "console", "main", "center");
     expect(layout.floating).toEqual([]);
   });
 
-  it("joins a floating group's tabs, from the centre or an edge", () => {
+  it("splits inside a window: every window is a dock", () => {
     let layout = floatPanel(ide(), "console", rect);
     layout = movePanel(layout, "graph", "group1", "right");
-    expect(layout.floating[0]!.group.panels).toEqual(["console", "graph"]);
+    const inside = layout.floating[0]!.root as Split;
+    expect(inside).toMatchObject({ kind: "split", direction: "row" });
+    expect(inside.children.map((c) => (c as TabGroup).panels)).toEqual([["console"], ["graph"]]);
+    layout = movePanel(layout, "scene", "group1", "center");
+    expect(groupOf(layout, "scene")?.id).toBe("group1");
   });
 
-  it("places and raises floating windows", () => {
+  it("brings a panel back to the main area's first group", () => {
+    let layout = floatPanel(ide(), "console", rect);
+    layout = dockPanel(layout, "console");
+    expect(groupOf(layout, "console")?.id).toBe("left");
+    expect(layout.floating).toEqual([]);
+    // With the main area empty, the panel becomes its only group.
+    const alone: Layout = { root: null, floating: [{ ...rect, id: "w", root: tabs("g", ["a"]) }] };
+    expect(dockPanel(alone, "a")).toEqual({ root: tabs("group1", ["a"]), floating: [] });
+    expect(dockPanel({ root: null, floating: [] }, "a")).toEqual({ root: null, floating: [] });
+  });
+
+  it("places, raises and closes floating windows", () => {
     let layout = floatPanel(floatPanel(ide(), "console", rect), "graph", rect);
-    layout = placeFloating(layout, "group1", { x: 1, y: 2, width: 3, height: 4 });
+    layout = placeFloating(layout, "window1", { x: 1, y: 2, width: 3, height: 4 });
     expect(layout.floating[0]).toMatchObject({ x: 1, y: 2, width: 3, height: 4 });
-    const raised = raiseFloating(layout, "group1");
-    expect(raised.floating.map((f) => f.group.id)).toEqual(["group2", "group1"]);
-    expect(raiseFloating(raised, "group1")).toBe(raised);
+    const raised = raiseFloating(layout, "window1");
+    expect(raised.floating.map((f) => f.id)).toEqual(["window2", "window1"]);
+    expect(raiseFloating(raised, "window1")).toBe(raised);
     expect(raiseFloating(raised, "nothing")).toBe(raised);
+    const closed = closeFloating(raised, "window2");
+    expect(closed.floating.map((f) => f.id)).toEqual(["window1"]);
+    expect(panelsOf(closed)).not.toContain("graph");
   });
 
-  it("resizes a split's boundary, keeping both sides above the minimum", () => {
-    let layout = resizeSplit(ide(), "s2", 0, 0.1);
+  it("docks a panel along an area's edge at a fixed size", () => {
+    // Across the main split's axis: the whole area is wrapped.
+    let layout = dockToEdge(ide(), "console", mainArea, "bottom");
+    let root = layout.root as Split;
+    expect(root).toMatchObject({ direction: "column" });
+    expect(root.children[1]).toMatchObject({ panels: ["console"], basis: edgeBasis.column });
+    // Along it: the new group joins the split's ends.
+    layout = dockToEdge(ide(), "console", mainArea, "left", 200);
+    root = layout.root as Split;
+    expect(root.children.map((c) => c.id)).toEqual(["group1", "left", "main"]);
+    expect(root.children[0]!.basis).toBe(200);
+    expect(root.sizes.reduce((a, b) => a + b)).toBeCloseTo(1);
+    layout = dockToEdge(ide(), "console", mainArea, "right");
+    expect((layout.root as Split).children.at(-1)!.basis).toBe(edgeBasis.row);
+    // Into a window, and into an empty main area, where it fills it.
+    const two = floatPanel(floatPanel(ide(), "console", rect), "search", rect);
+    layout = dockToEdge(two, "graph", "window1", "top");
+    expect(layout.floating[0]!.root).toMatchObject({ kind: "split", direction: "column" });
+    expect(layout.floating[1]).toEqual(two.floating[1]);
+    const empty = dockToEdge(
+      { root: null, floating: [{ ...rect, id: "w", root: tabs("g", ["a", "b"]) }] },
+      "a",
+      mainArea,
+      "left",
+    );
+    expect(empty.root).toEqual(tabs("group1", ["a"]));
+    expect(dockToEdge(ide(), "nothing", mainArea, "left")).toEqual(ide());
+  });
+
+  it("keeps fixed sizes through splitting and tidying", () => {
+    let layout = dockToEdge(ide(), "console", mainArea, "left", 300);
+    // Beside a fixed group across its axis: the new split takes its size.
+    layout = movePanel(layout, "scene", "group1", "bottom");
+    const side = (layout.root as Split).children[0]!;
+    expect(side).toMatchObject({ kind: "split", direction: "column", basis: 300 });
+    expect((side as Split).children.every((c) => c.basis === undefined)).toBe(true);
+    // Along its axis: the fixed size halves between the two.
+    let along = dockToEdge(ide(), "console", mainArea, "left", 300);
+    along = movePanel(along, "scene", "group1", "right");
+    expect((along.root as Split).children.slice(0, 2).map((c) => c.basis)).toEqual([150, 150]);
+    // A split left with one child hands it its fixed size.
+    layout = removePanel(layout, "scene");
+    expect((layout.root as Split).children[0]).toMatchObject({ id: "group1", basis: 300 });
+    // A fixed split does not melt into its parent.
+    const fixed = normalise(
+      split("a", "row", [
+        tabs("x", ["1"]),
+        { ...split("b", "row", [tabs("y", ["2"]), tabs("z", ["3"])]), basis: 90 },
+      ]),
+    ) as Split;
+    expect(fixed.children.map((c) => c.id)).toEqual(["x", "b"]);
+  });
+
+  it("resizes a split by pixels: shares trade, fixed sizes take the change", () => {
+    let layout = resizeSplit(ide(), "s2", 0, 100, 1000);
     const column = () => (layout.root as Split).children[1] as Split;
     expect(column().sizes[0]).toBeCloseTo(0.8);
-    layout = resizeSplit(layout, "s2", 0, 1);
+    layout = resizeSplit(layout, "s2", 0, 1000, 1000);
     expect(column().sizes[1]).toBeCloseTo(minShare);
-    layout = resizeSplit(layout, "s2", 0, -2);
+    layout = resizeSplit(layout, "s2", 0, -2000, 1000);
     expect(column().sizes[0]).toBeCloseTo(minShare);
-    expect(resizeSplit(layout, "s2", 5, 0.1)).toEqual(layout);
-    expect(resizeSplit({ root: null, floating: [] }, "s2", 0, 0.1).root).toBeNull();
+    expect(resizeSplit(layout, "s2", 5, 10, 1000)).toEqual(layout);
+    expect(resizeSplit(layout, "s2", 0, 10, 0)).toEqual(layout);
+    expect(resizeSplit({ root: null, floating: [] }, "s2", 0, 10, 100).root).toBeNull();
+
+    let fixed = dockToEdge(ide(), "console", mainArea, "left", 300);
+    const id = (fixed.root as Split).id;
+    const basis = () => (fixed.root as Split).children.map((c) => c.basis);
+    fixed = resizeSplit(fixed, id, 0, 50, 1000);
+    expect(basis()[0]).toBe(350);
+    fixed = resizeSplit(fixed, id, 0, -1000, 1000);
+    expect(basis()[0]).toBe(minBasis);
+    // A fixed child after the boundary shrinks as it moves right.
+    let right = dockToEdge(ide(), "console", mainArea, "right", 300);
+    const rightId = (right.root as Split).id;
+    right = resizeSplit(right, rightId, 1, 40, 1000);
+    expect((right.root as Split).children[2]!.basis).toBe(260);
+  });
+
+  it("finds the sidebar around a group: the innermost fixed-size node", () => {
+    const layout = dockToEdge(ide(), "console", mainArea, "left", 300);
+    expect(sidebarOf(layout, "group1")).toBe("group1");
+    // A group inside a fixed split belongs to that split.
+    const nested = movePanel(layout, "scene", "group1", "bottom");
+    const side = (nested.root as Split).children[0]!.id;
+    expect(sidebarOf(nested, "group1")).toBe(side);
+    expect(sidebarOf(nested, "main")).toBeUndefined();
+    expect(sidebarOf(nested, "nowhere")).toBeUndefined();
+    const floating = floatPanel(ide(), "console", rect);
+    expect(sidebarOf(floating, "group1")).toBeUndefined();
+  });
+
+  it("collapses a sidebar and opens it again, its size kept", () => {
+    let layout = dockToEdge(ide(), "console", mainArea, "left", 300);
+    layout = toggleCollapsedNode(layout, "group1");
+    const side = () => (layout.root as Split).children[0]!;
+    expect(side()).toMatchObject({ basis: 300, collapsed: true });
+    layout = toggleCollapsedNode(layout, "group1");
+    expect(side().collapsed).toBeUndefined();
+    expect(side().basis).toBe(300);
+    // Only fixed-size nodes fold.
+    expect(toggleCollapsedNode(layout, "main")).toEqual(layout);
+  });
+
+  it("reveals a panel: active, and its collapsed sidebars open", () => {
+    let layout = dockToEdge(ide(), "console", mainArea, "left", 300);
+    layout = movePanel(layout, "scene", "group1", "center");
+    layout = toggleCollapsedNode(layout, "group1");
+    layout = revealPanel(layout, "console");
+    expect(groupOf(layout, "console")?.active).toBe("console");
+    expect((layout.root as Split).children[0]!.collapsed).toBeUndefined();
+    expect(revealPanel(layout, "nothing")).toBe(layout);
+    // An open sidebar is left as it is.
+    expect(revealPanel(layout, "graph").root).toEqual(activate(layout, "graph").root);
+    // A panel in a window: the main area's splits are passed over.
+    const floating = floatPanel(ide(), "console", rect);
+    expect(revealPanel(floating, "console")).toEqual(floating);
+  });
+
+  it("keeps a collapsed sidebar collapsed when it stands in for its split", () => {
+    let layout = dockToEdge(ide(), "console", mainArea, "left", 300);
+    layout = movePanel(layout, "scene", "group1", "bottom");
+    const side = (layout.root as Split).children[0]!.id;
+    layout = toggleCollapsedNode(layout, side);
+    layout = removePanel(layout, "scene");
+    expect((layout.root as Split).children[0]).toMatchObject({
+      id: "group1",
+      basis: 300,
+      collapsed: true,
+    });
+  });
+
+  it("moves a tab along its group, stopping at the ends", () => {
+    expect(groupOf(moveTab(ide(), "scene", 1), "scene")?.panels).toEqual(["graph", "scene"]);
+    expect(groupOf(moveTab(ide(), "scene", -5), "scene")?.panels).toEqual(["scene", "graph"]);
+  });
+
+  it("steps from group to group around every area", () => {
+    const layout = floatPanel(ide(), "search", rect);
+    expect(nextGroup(layout, "left")).toBe("main");
+    expect(nextGroup(layout, "group1")).toBe("left");
+    expect(nextGroup(layout, "left", -1)).toBe("group1");
+    expect(nextGroup(layout, "nowhere")).toBeUndefined();
+  });
+
+  it("maximises a main-area group, and puts it back", () => {
+    let layout = toggleMaximizedGroup(ide(), "main");
+    expect(layout.maximized).toBe("main");
+    expect(toggleMaximizedGroup(layout, "main").maximized).toBeNull();
+    // Only main-area groups; a window is already on its own.
+    const floating = floatPanel(ide(), "console", rect);
+    expect(toggleMaximizedGroup(floating, "group1")).toBe(floating);
+    // Tidying forgets a maximised group that is gone, and keeps one that is not.
+    layout = removePanel(removePanel(layout, "scene"), "graph");
+    expect(layout.maximized).toBeUndefined();
+    expect(removePanel(toggleMaximizedGroup(ide(), "main"), "console").maximized).toBe("main");
   });
 
   it("normalises: same-direction splits melt into their parent, proportions kept", () => {
@@ -195,8 +381,60 @@ describe("a dock layout", () => {
     expect(normalise(split("e", "row", [tabs("x", [])]))).toBeNull();
   });
 
-  it("survives a round trip through JSON", () => {
-    const layout = floatPanel(ide(), "console", rect);
-    expect(JSON.parse(JSON.stringify(layout))).toEqual(layout);
+  it("saves and loads, keeping only known panels", () => {
+    const layout = toggleMaximizedGroup(floatPanel(ide(), "console", rect), "main");
+    const text = serializeLayout(layout);
+    expect(JSON.parse(text).version).toBe(layoutVersion);
+    expect(parseLayout(text, panelsOf(layout))).toEqual(layout);
+    // A panel the app no longer has is dropped; the tab beside it shows.
+    const fewer = parseLayout(text, ["explorer", "search", "graph", "console"])!;
+    expect(groupOf(fewer, "graph")).toMatchObject({ panels: ["graph"], active: "graph" });
+    expect(parseLayout(text, [])).toEqual({ root: null, floating: [] });
+  });
+
+  it("reads version 1, where a window held one tab group", () => {
+    const old = JSON.stringify({
+      root: tabs("main", ["scene"]),
+      floating: [{ ...rect, group: tabs("g", ["console"]) }],
+    });
+    expect(parseLayout(old, ["scene", "console"])).toEqual({
+      root: tabs("main", ["scene"]),
+      floating: [{ ...rect, id: "window1", root: tabs("g", ["console"]) }],
+    });
+  });
+
+  it("refuses what is not a layout", () => {
+    const valid = { root: null, floating: [] };
+    const bad = [
+      "not json",
+      "1",
+      JSON.stringify({ root: null }),
+      JSON.stringify({ root: { id: "x", kind: "tabs" }, floating: [] }),
+      JSON.stringify({ root: { kind: "tabs", panels: [], active: "" }, floating: [] }),
+      JSON.stringify({ root: { id: "x", kind: "tabs", panels: [1], active: "" }, floating: [] }),
+      JSON.stringify({ root: { ...tabs("x", []), basis: "wide" }, floating: [] }),
+      JSON.stringify({ root: { ...tabs("x", []), collapsed: "yes" }, floating: [] }),
+      JSON.stringify({
+        root: { id: "s", kind: "split", direction: "up", children: [], sizes: [] },
+        floating: [],
+      }),
+      JSON.stringify({
+        root: { ...split("s", "row", [tabs("x", ["a"])]), sizes: [] },
+        floating: [],
+      }),
+      JSON.stringify({
+        root: { ...split("s", "row", [tabs("x", ["a"])]), sizes: ["1"] },
+        floating: [],
+      }),
+      JSON.stringify({
+        root: { ...split("s", "row", []), children: [{}], sizes: [1] },
+        floating: [],
+      }),
+      JSON.stringify({ ...valid, floating: [null] }),
+      JSON.stringify({ ...valid, floating: [{ x: 0, y: 0, width: 1 }] }),
+      JSON.stringify({ ...valid, version: 2, floating: [{ ...rect, id: "w", root: {} }] }),
+    ];
+    for (const text of bad) expect(parseLayout(text, ["a"])).toBeNull();
+    expect(parseLayout(JSON.stringify({ ...valid, version: 2 }), [])).toEqual(valid);
   });
 });
