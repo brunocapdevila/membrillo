@@ -28,6 +28,13 @@ export const treeItem = style({
       background: vars.color.intent.accent.surface,
       color: vars.color.intent.accent.text,
     },
+    // A navigation tree's current page, and the sections above it.
+    "&[data-current]": {
+      background: vars.color.intent.accent.surface,
+      color: vars.color.intent.accent.text,
+      fontWeight: vars.font.weight.semibold,
+    },
+    "&[data-current-ancestor]": { fontWeight: vars.font.weight.semibold },
     "&[data-selected][data-focused]": {
       background: vars.color.intent.accent.solid,
       color: vars.color.intent.accent.onSolid,

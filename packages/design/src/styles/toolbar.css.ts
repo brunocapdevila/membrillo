@@ -32,6 +32,9 @@ export const toggleGroup = style({
 /** A disclosure: a heading button that folds a section, as an inspector's foldouts. */
 export const disclosure = style({ display: "grid", minWidth: 0 });
 
+/** Foldouts stacked as an accordion. */
+export const disclosureGroup = style({ display: "grid", gap: vars.space["0.5"], minWidth: 0 });
+
 export const disclosureTrigger = style({
   display: "flex",
   alignItems: "center",

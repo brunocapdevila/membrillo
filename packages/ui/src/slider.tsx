@@ -17,21 +17,40 @@ import {
 } from "react-aria-components";
 import { withClass } from "./class-names.ts";
 
-export type SliderProps = AriaSliderProps<number> & { label?: string };
+export type SliderProps<T extends number | number[] = number> = AriaSliderProps<T> & {
+  label?: string;
+};
 
-/** A single-value slider: the track fills up to the thumb. */
-export function Slider({ label, className, ...props }: SliderProps) {
+/**
+ * A slider of one value, filled up to its thumb, or of a range, given an
+ * array: a thumb a value, filled between the first and the last.
+ */
+export function Slider<T extends number | number[] = number>({
+  label,
+  className,
+  ...props
+}: SliderProps<T>) {
   return (
     <AriaSlider {...props} className={withClass(`${field()} ${slider}`, className)}>
       {label && <Label className={labelStyle}>{label}</Label>}
       <SliderOutput className={sliderOutput} />
       <SliderTrack className={sliderTrack}>
-        {({ state }) => (
-          <>
-            <div className={sliderFill} style={{ width: `${state.getThumbPercent(0) * 100}%` }} />
-            <SliderThumb className={sliderThumb} />
-          </>
-        )}
+        {({ state }) => {
+          const last = state.values.length - 1;
+          const from = last > 0 ? state.getThumbPercent(0) : 0;
+          const to = state.getThumbPercent(last);
+          return (
+            <>
+              <div
+                className={sliderFill}
+                style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
+              />
+              {state.values.map((_, index) => (
+                <SliderThumb key={index} index={index} className={sliderThumb} />
+              ))}
+            </>
+          );
+        }}
       </SliderTrack>
     </AriaSlider>
   );

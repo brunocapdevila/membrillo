@@ -18,6 +18,24 @@ export const page = style({
   fontFamily: vars.font.family.ui,
 });
 
+// The workbench tab takes the window's whole width.
+globalStyle(`:root[data-wide] ${page}`, { maxWidth: "none" });
+
+/** The workbench in the page: a window-sized frame, its overlays inside it. */
+export const workbenchFrame = style({
+  position: "relative",
+  height: "calc(100vh - 12rem)",
+  minHeight: "36rem",
+  overflow: "hidden",
+  color: vars.color.fg,
+  background: vars.color.surface["0"],
+  border: `${vars.border.thin} solid ${vars.color.border}`,
+  borderRadius: vars.radius.lg,
+  boxShadow: vars.shadow.medium,
+  // Overlays portaled into the frame are placed against it.
+  isolation: "isolate",
+});
+
 // Room for the editor beside the page while it is open.
 globalStyle(`:root[data-editing] ${page}`, {
   "@media": {

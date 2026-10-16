@@ -2,6 +2,8 @@ import {
   checkbox,
   choice,
   choiceGroup,
+  description as descriptionStyle,
+  errorText,
   label as labelStyle,
   radio,
   switchThumb,
@@ -10,10 +12,14 @@ import {
 import type { ReactNode } from "react";
 import {
   Checkbox as AriaCheckbox,
+  CheckboxGroup as AriaCheckboxGroup,
+  FieldError,
   Label,
   Radio as AriaRadio,
   RadioGroup as AriaRadioGroup,
   Switch as AriaSwitch,
+  Text,
+  type CheckboxGroupProps as AriaCheckboxGroupProps,
   type CheckboxProps,
   type RadioGroupProps as AriaRadioGroupProps,
   type RadioProps,
@@ -79,5 +85,35 @@ export function Radio({
       <span className={radio} aria-hidden />
       {children}
     </AriaRadio>
+  );
+}
+
+export type CheckboxGroupProps = Omit<AriaCheckboxGroupProps, "children"> & {
+  label?: string;
+  description?: string;
+  errorMessage?: string;
+  children: ReactNode;
+};
+
+/** Several checkboxes with one label and one value: the set of those checked. */
+export function CheckboxGroup({
+  label,
+  description,
+  errorMessage,
+  children,
+  className,
+  ...props
+}: CheckboxGroupProps) {
+  return (
+    <AriaCheckboxGroup {...props} className={withClass(choiceGroup, className)}>
+      {label && <Label className={labelStyle}>{label}</Label>}
+      {children}
+      {description && (
+        <Text slot="description" className={descriptionStyle}>
+          {description}
+        </Text>
+      )}
+      <FieldError className={errorText}>{errorMessage}</FieldError>
+    </AriaCheckboxGroup>
   );
 }

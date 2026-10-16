@@ -1,4 +1,4 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
 import { vars } from "../theme/contract.css.ts";
 import { disabled } from "./states.ts";
@@ -147,3 +147,124 @@ export const selectValue = style({
 });
 
 export const chevron = style({ color: vars.color.fgMuted, fontSize: vars.font.size.xs });
+
+/** A multi-line text box: the input's look, with room to grow and resize. */
+export const textArea = style([
+  input,
+  {
+    minHeight: `calc(${vars.size.control.sm} * 3)`,
+    paddingBlock: vars.space["1"],
+    lineHeight: vars.font.lineHeight.normal,
+    resize: "vertical",
+  },
+]);
+
+/** A search field: the input group, with a clear button once there is text. */
+export const searchClear = style([
+  groupButton,
+  {
+    borderLeft: "none",
+    selectors: { "[data-empty] &": { visibility: "hidden" } },
+  },
+]);
+
+export const searchIcon = style({
+  display: "grid",
+  placeItems: "center",
+  paddingInlineStart: vars.space["2"],
+  color: vars.color.fgSubtle,
+});
+
+/** A token field: text with inline tokens, in an input's box that grows with its lines. */
+export const tokenInput = style([
+  input,
+  {
+    minHeight: vars.size.control.sm,
+    paddingBlock: 2,
+    lineHeight: `calc(${vars.size.control.sm} - 6px)`,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    cursor: "text",
+    selectors: {
+      "&[data-focused]": {
+        borderColor: vars.color.focusRing,
+        boxShadow: `0 0 0 1px ${vars.color.focusRing}`,
+      },
+    },
+  },
+]);
+
+export const token = style({
+  paddingInline: vars.space["1"],
+  color: vars.color.intent.accent.text,
+  background: vars.color.intent.accent.surface,
+  border: `${vars.border.thin} solid ${vars.color.intent.accent.border}`,
+  borderRadius: vars.radius.sm,
+  selectors: {
+    "&[data-selected]": {
+      color: vars.color.intent.accent.onSolid,
+      background: vars.color.intent.accent.solid,
+    },
+  },
+});
+
+/** A drop zone: a dashed box that lights up while something is dragged over it. */
+export const dropZone = style({
+  display: "grid",
+  placeItems: "center",
+  gap: vars.space["2"],
+  padding: vars.space["6"],
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.control,
+  textAlign: "center",
+  border: `${vars.border.thick} dashed ${vars.color.borderStrong}`,
+  borderRadius: vars.radius.lg,
+  outline: "none",
+  selectors: {
+    "&[data-hovered]": { borderColor: vars.color.fgMuted },
+    "&[data-focus-visible]": {
+      borderColor: vars.color.focusRing,
+      borderStyle: "solid",
+    },
+    "&[data-drop-target]": {
+      color: vars.color.intent.accent.text,
+      background: vars.color.selection,
+      borderColor: vars.color.focusRing,
+      borderStyle: "solid",
+    },
+  },
+});
+
+/** A form: its fields in a column. */
+export const form = style({ display: "grid", gap: vars.space["3"], alignContent: "start" });
+
+/** A vector field: its label, then a number field an axis, side by side. */
+export const vectorAxes = style({
+  display: "grid",
+  gridAutoFlow: "column",
+  gridAutoColumns: "minmax(0, 1fr)",
+  gap: vars.space["1"],
+  minWidth: 0,
+});
+
+/** One axis: its letter scrubs, in the axis's colour, beside the box. */
+export const axisField = style({
+  gridTemplateColumns: "auto minmax(0, 1fr)",
+  alignItems: "center",
+  columnGap: vars.space["1"],
+});
+
+// The axis letter: wide enough to grab, in its axis's colour.
+globalStyle(`${axisField} > label`, {
+  minWidth: "0.8em",
+  fontWeight: vars.font.weight.semibold,
+  textAlign: "center",
+});
+const axisColours = [
+  vars.color.intent.danger.text,
+  vars.color.intent.success.text,
+  vars.color.intent.info.text,
+];
+axisColours.forEach((color, axis) =>
+  globalStyle(`${axisField}[data-axis="${axis}"] > label`, { color }),
+);

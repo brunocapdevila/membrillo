@@ -40,9 +40,18 @@ import {
   Popover,
   Submenu,
 } from "membrillo-ui";
-import { StrictMode, useState } from "react";
+import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { NodeGraph } from "./node-graph-demo.tsx";
+import {
+  Collections,
+  Colors,
+  Dates,
+  Feedback,
+  Layouts,
+  MoreFields,
+  MoreNavigation,
+} from "./ui-components-more.tsx";
 
 const intents = ["primary", "secondary", "ghost", "danger"] as const;
 const sizes = ["xs", "sm", "md", "lg"] as const;
@@ -368,22 +377,66 @@ function Navigation() {
   );
 }
 
+const groupHeading = sprinkles({ fontSize: "md", fontWeight: "semibold" });
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={stack} aria-label={title}>
+      <h3 className={groupHeading} style={{ margin: 0 }}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 /** The React half of the kitchen sink, mounted into `container`. */
 export function mountComponents(container: HTMLElement) {
   createRoot(container).render(
     <StrictMode>
-      <div className={stack}>
-        <FileMenu />
-        <Buttons />
-        <Fields />
-        <div className={row} style={{ alignItems: "flex-start" }}>
-          <Inspector />
-        </div>
-        <Overlays />
-        <Navigation />
+      <div className={stack} style={{ gap: "2.5rem" }}>
+        <Group title="Menus and buttons">
+          <FileMenu />
+          <Buttons />
+        </Group>
+        <Group title="Fields">
+          <Fields />
+          <MoreFields />
+        </Group>
+        <Group title="Colour">
+          <Colors />
+        </Group>
+        <Group title="Dates and times">
+          <Dates />
+        </Group>
+        <Group title="Collections">
+          <Collections />
+        </Group>
+        <Group title="Navigation">
+          <Navigation />
+          <MoreNavigation />
+        </Group>
+        <Group title="Layout">
+          <Layouts />
+        </Group>
+        <Group title="Progress and files">
+          <Feedback />
+        </Group>
+        <Group title="Overlays">
+          <Overlays />
+        </Group>
+        <Group title="Inspector">
+          <div className={row} style={{ alignItems: "flex-start" }}>
+            <Inspector />
+          </div>
+        </Group>
+        <Group title="Panels">
+          <Panels />
+        </Group>
+        <Group title="Node graph">
+          <NodeGraph />
+        </Group>
         <Toasts />
-        <Panels />
-        <NodeGraph />
       </div>
     </StrictMode>,
   );

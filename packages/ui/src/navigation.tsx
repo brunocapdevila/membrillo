@@ -1,10 +1,15 @@
 import {
+  breadcrumb,
+  breadcrumbLink,
+  breadcrumbs,
   button,
   disclosure,
   disclosureChevron,
+  disclosureGroup,
   disclosurePanel,
   disclosureTrigger,
   kbd,
+  link,
   separator,
   tab,
   tabList,
@@ -18,10 +23,17 @@ import {
 } from "membrillo-design/styles";
 import { createContext, useContext, type ReactNode } from "react";
 import {
+  Breadcrumb as AriaBreadcrumb,
+  Breadcrumbs as AriaBreadcrumbs,
   Button as AriaButton,
   Disclosure as AriaDisclosure,
+  DisclosureGroup as AriaDisclosureGroup,
   DisclosurePanel,
   Heading,
+  Link as AriaLink,
+  NavigationTree as AriaNavigationTree,
+  NavigationTreeItem as AriaNavigationTreeItem,
+  NavigationTreeItemContent,
   Separator as AriaSeparator,
   Tab as AriaTab,
   TabList as AriaTabList,
@@ -33,7 +45,13 @@ import {
   Tree as AriaTree,
   TreeItem as AriaTreeItem,
   TreeItemContent,
+  type BreadcrumbProps,
+  type BreadcrumbsProps,
+  type DisclosureGroupProps,
   type DisclosureProps,
+  type LinkProps,
+  type NavigationTreeItemProps,
+  type NavigationTreeProps,
   type SeparatorProps,
   type TabListProps,
   type TabPanelProps,
@@ -139,6 +157,11 @@ export function Foldout({
   );
 }
 
+/** Foldouts of which one opens at a time, as an accordion; `allowsMultipleExpanded` lifts that. */
+export function FoldoutGroup({ className, ...props }: DisclosureGroupProps) {
+  return <AriaDisclosureGroup {...props} className={withClass(disclosureGroup, className)} />;
+}
+
 export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
   return <AriaTree {...props} className={withClass(tree, className)} />;
 }
@@ -174,6 +197,74 @@ export function TreeItem({
       </TreeItemContent>
       {children}
     </AriaTreeItem>
+  );
+}
+
+/** A tree of links for a site's or an app's navigation: the current page is marked. */
+export function NavigationTree<T extends object>({ className, ...props }: NavigationTreeProps<T>) {
+  return <AriaNavigationTree {...props} className={withClass(tree, className)} />;
+}
+
+export function NavigationTreeItem({
+  title,
+  icon,
+  children,
+  className,
+  ...props
+}: Omit<NavigationTreeItemProps, "children" | "textValue"> & {
+  title: string;
+  icon?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <AriaNavigationTreeItem {...props} textValue={title} className={withClass(treeItem, className)}>
+      <NavigationTreeItemContent>
+        {({ hasChildItems }) => (
+          <>
+            {hasChildItems ? (
+              <AriaButton slot="chevron" className={treeChevron}>
+                ›
+              </AriaButton>
+            ) : (
+              <span className={treeChevron} aria-hidden />
+            )}
+            {icon}
+            <span>{title}</span>
+          </>
+        )}
+      </NavigationTreeItemContent>
+      {children}
+    </AriaNavigationTreeItem>
+  );
+}
+
+/** A link: client-side routing goes through React Aria's RouterProvider. */
+export function Link({ className, ...props }: LinkProps) {
+  return <AriaLink {...props} className={withClass(link, className)} />;
+}
+
+export function Breadcrumbs<T extends object>({ className, ...props }: BreadcrumbsProps<T>) {
+  return (
+    <AriaBreadcrumbs
+      {...props}
+      className={className ? `${breadcrumbs} ${className}` : breadcrumbs}
+    />
+  );
+}
+
+/** One crumb: a link, or plain text for the current page. */
+export function Breadcrumb({
+  href,
+  children,
+  className,
+  ...props
+}: Omit<BreadcrumbProps, "children"> & { href?: string; children: string }) {
+  return (
+    <AriaBreadcrumb {...props} className={withClass(breadcrumb, className)}>
+      <AriaLink href={href} className={breadcrumbLink}>
+        {children}
+      </AriaLink>
+    </AriaBreadcrumb>
   );
 }
 

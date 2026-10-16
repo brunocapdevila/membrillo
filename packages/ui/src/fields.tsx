@@ -3,6 +3,7 @@ import {
   description as descriptionStyle,
   errorText,
   field,
+  form as formStyle,
   groupButton,
   groupedInput,
   input,
@@ -13,8 +14,13 @@ import {
   menuItem,
   menuLabel,
   scrubLabel,
+  searchClear,
+  searchIcon,
   selectTrigger,
   selectValue,
+  textArea,
+  token as tokenStyle,
+  tokenInput,
   type FieldVariants,
 } from "membrillo-design/styles";
 import { useRef, type ReactNode } from "react";
@@ -23,17 +29,28 @@ import {
   Button as AriaButton,
   ComboBox as AriaComboBox,
   FieldError,
+  Form as AriaForm,
   Group,
   Input,
   Label,
   ListBox,
   ListBoxItem,
   NumberField as AriaNumberField,
+  SearchField as AriaSearchField,
   Select as AriaSelect,
   SelectValue,
   Text,
+  TextArea as AriaTextArea,
   TextField as AriaTextField,
+  Token as AriaToken,
+  TokenField as AriaTokenField,
+  TokenInput,
   type ComboBoxProps as AriaComboBoxProps,
+  type FormProps,
+  type SearchFieldProps as AriaSearchFieldProps,
+  type TokenFieldProps as AriaTokenFieldProps,
+  type TokenFieldValue,
+  type TokenProps,
   type ListBoxItemProps,
   type NumberFieldProps as AriaNumberFieldProps,
   type SelectProps as AriaSelectProps,
@@ -46,7 +63,7 @@ import { Popover } from "./popover.tsx";
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 
 /** What every field shows around its control. */
-interface FieldParts {
+export interface FieldParts {
   label?: string;
   description?: string;
   errorMessage?: string;
@@ -54,7 +71,7 @@ interface FieldParts {
   layout?: Layout;
 }
 
-function Help({ description, errorMessage }: FieldParts) {
+export function Help({ description, errorMessage }: FieldParts) {
   return (
     <>
       {description && (
@@ -93,6 +110,8 @@ export type NumberFieldProps = AriaNumberFieldProps &
     steppers?: boolean;
     /** Value per pixel dragged on the label; `step`, or 1, by default. */
     scrubStep?: number;
+    /** Shown while it has no value: "—" for values that differ across a selection. */
+    placeholder?: string;
   };
 
 /**
@@ -106,6 +125,7 @@ export function NumberField({
   layout,
   steppers = false,
   scrubStep,
+  placeholder,
   value,
   defaultValue,
   onChange,
@@ -148,7 +168,7 @@ export function NumberField({
         </Label>
       )}
       <Group className={inputGroup}>
-        <Input className={groupedInput} />
+        <Input className={groupedInput} placeholder={placeholder} />
         {steppers && (
           <>
             <AriaButton slot="decrement" className={groupButton}>
@@ -239,4 +259,95 @@ export function ComboBox<T extends object>({
       </Popover>
     </AriaComboBox>
   );
+}
+
+export type TextAreaProps = AriaTextFieldProps &
+  FieldParts & { placeholder?: string; rows?: number };
+
+/** A text field of several lines. */
+export function TextArea({
+  label,
+  description,
+  errorMessage,
+  layout,
+  placeholder,
+  rows,
+  className,
+  ...props
+}: TextAreaProps) {
+  return (
+    <AriaTextField {...props} className={withClass(field({ layout }), className)}>
+      {label && <Label className={labelStyle}>{label}</Label>}
+      <AriaTextArea className={textArea} placeholder={placeholder} rows={rows} />
+      <Help description={description} errorMessage={errorMessage} />
+    </AriaTextField>
+  );
+}
+
+export type SearchFieldProps = AriaSearchFieldProps & FieldParts & { placeholder?: string };
+
+/** A search box: Escape or the clear button empties it. Inside an Autocomplete, it filters. */
+export function SearchField({
+  label,
+  description,
+  errorMessage,
+  layout,
+  placeholder,
+  className,
+  ...props
+}: SearchFieldProps) {
+  return (
+    <AriaSearchField {...props} className={withClass(field({ layout }), className)}>
+      {label && <Label className={labelStyle}>{label}</Label>}
+      <Group className={inputGroup}>
+        <span className={searchIcon} aria-hidden>
+          ⌕
+        </span>
+        <Input className={groupedInput} placeholder={placeholder} />
+        <AriaButton className={searchClear}>×</AriaButton>
+      </Group>
+      <Help description={description} errorMessage={errorMessage} />
+    </AriaSearchField>
+  );
+}
+
+export type TokenFieldProps<T extends TokenFieldValue> = Omit<AriaTokenFieldProps<T>, "children"> &
+  FieldParts & {
+    /** How each token shows; its text, by default. */
+    renderToken?: (text: string, value: unknown) => ReactNode;
+  };
+
+/**
+ * Text with inline tokens: tags, mentions, structured search. What becomes a
+ * token is the value's: subclass TokenFieldValue and override `tokenize`.
+ */
+export function TokenField<T extends TokenFieldValue>({
+  label,
+  description,
+  errorMessage,
+  layout,
+  renderToken,
+  className,
+  ...props
+}: TokenFieldProps<T>) {
+  return (
+    <AriaTokenField {...props} className={withClass(field({ layout }), className)}>
+      {label && <Label className={labelStyle}>{label}</Label>}
+      <TokenInput className={tokenInput}>
+        {(segment) => (
+          <Token>{renderToken ? renderToken(segment.text, segment.value) : segment.text}</Token>
+        )}
+      </TokenInput>
+      <Help description={description} errorMessage={errorMessage} />
+    </AriaTokenField>
+  );
+}
+
+export function Token({ className, ...props }: TokenProps) {
+  return <AriaToken {...props} className={withClass(tokenStyle, className)} />;
+}
+
+/** A form: native submission and validation, its fields in a column. */
+export function Form({ className, ...props }: FormProps) {
+  return <AriaForm {...props} className={className ? `${formStyle} ${className}` : formStyle} />;
 }
