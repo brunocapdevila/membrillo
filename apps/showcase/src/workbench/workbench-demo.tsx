@@ -1,17 +1,14 @@
 import { colorMode } from "membrillo-design/theme";
 import { presetThemes, type PresetName } from "membrillo-design/presets";
 import {
-  Foldout,
-  NumberField,
-  Option,
-  Select,
-  Switch,
+  Button,
+  DialogBody,
+  Modal,
+  PortalProvider,
   TextField,
   Toasts,
   Toggle,
   ToggleGroup,
-  Tree,
-  TreeItem,
   toasts,
 } from "membrillo-ui";
 import {
@@ -24,23 +21,37 @@ import {
   WindowLayer,
   Workbench,
   addPanel,
+  cascadeRects,
   createCommandRegistry,
   createWindowStore,
   detectPlatform,
+  dockPanel,
+  floatPanel,
+  focusedPanel,
   groupOf,
   openWindowIn,
+  parseLayout,
+  removePanel,
+  revealPanel,
+  serializeLayout,
+  sidebarOf,
   split,
   tabs,
+  tileRects,
+  toggleCollapsedNode,
+  toggleMaximizedGroup,
   useCommandRegistry,
   useKeybindingLabel,
   type Command,
   type Layout,
   type MenuSpec,
   type PanelSpec,
+  type Rect,
 } from "membrillo-workbench";
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NodeGraph } from "./node-graph-demo.tsx";
+import { SceneInspector, SceneTree, SceneViewport } from "./workbench-scene.tsx";
 import * as css from "./workbench-demo.css.ts";
 
 /**
@@ -52,17 +63,20 @@ import * as css from "./workbench-demo.css.ts";
 type Mode = keyof typeof colorMode;
 type Theme = PresetName | "stock";
 
-// A code editor: files left, editors centre, console below.
+// A code editor: files in a fixed sidebar, editors centre, console in a fixed bottom panel.
 const codeLayout = (): Layout => ({
   root: split(
     "s1",
     "row",
     [
-      tabs("side", ["explorer", "search"]),
+      { ...tabs("side", ["explorer", "search"]), basis: 260 },
       split(
         "s2",
         "column",
-        [tabs("editors", ["scene", "graph"]), tabs("bottom", ["console", "problems"])],
+        [
+          tabs("editors", ["scene", "graph"]),
+          { ...tabs("bottom", ["console", "problems"]), basis: 200 },
+        ],
         [0.72, 0.28],
       ),
     ],
@@ -77,88 +91,80 @@ const sceneLayout = (): Layout => ({
     "s1",
     "row",
     [
-      split("s2", "column", [tabs("tree", ["explorer"]), tabs("files", ["search"])], [0.6, 0.4]),
+      {
+        ...split(
+          "s2",
+          "column",
+          [tabs("tree", ["explorer"]), tabs("files", ["search"])],
+          [0.6, 0.4],
+        ),
+        basis: 240,
+      },
       split(
         "s3",
         "column",
         [tabs("view", ["scene", "graph"]), tabs("bottom", ["console", "problems"])],
         [0.75, 0.25],
       ),
-      tabs("right", ["inspector"]),
+      { ...tabs("right", ["inspector"]), basis: 300 },
     ],
     [0.2, 0.55, 0.25],
   ),
   floating: [],
 });
 
+/** The tab commands: id, title, keybinding, and what each does to the layout. */
+const tabCommands: [string, string, string, (layout: Layout, panel: string) => Layout][] = [
+  ["close", "Close tab", "Mod+K W", removePanel],
+  [
+    "maximize",
+    "Maximise or restore its group",
+    "Mod+K M",
+    (layout, panel) => toggleMaximizedGroup(layout, groupOf(layout, panel)!.id),
+  ],
+  [
+    "float",
+    "Float tab in a window",
+    "Mod+K F",
+    (layout, panel) => floatPanel(layout, panel, { x: 120, y: 80, width: 380, height: 280 }),
+  ],
+  ["dock", "Dock tab in the main area", "Mod+K D", dockPanel],
+];
+
 const storageKey = "membrillo.workbench.layout";
 
-function loadLayout(): Layout {
+/** Layouts saved by name, as `serializeLayout` text. */
+const savedKey = "membrillo.workbench.saved-layouts";
+
+function readStorage(key: string): string | null {
   try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) return JSON.parse(saved) as Layout;
+    return localStorage.getItem(key);
   } catch {
-    // No storage, or nothing usable in it: start fresh.
+    // No storage: nothing was kept.
+    return null;
   }
-  return codeLayout();
 }
 
-function SceneTree() {
-  return (
-    <Tree
-      aria-label="Scene"
-      defaultExpandedKeys={["world", "terrain"]}
-      selectionMode="single"
-      defaultSelectedKeys={["river"]}
-    >
-      <TreeItem id="world" title="World">
-        <TreeItem id="terrain" title="Terrain">
-          <TreeItem id="grass" title="Grass" />
-          <TreeItem id="river" title="River" />
-          <TreeItem id="rocks" title="Rocks" />
-        </TreeItem>
-        <TreeItem id="camera" title="Camera" />
-        <TreeItem id="lights" title="Lights">
-          <TreeItem id="sun" title="Sun" />
-        </TreeItem>
-      </TreeItem>
-    </Tree>
-  );
+function writeStorage(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage may be unavailable: the value just is not kept.
+  }
 }
 
-function Inspector() {
-  return (
-    <div className={css.pad}>
-      <Foldout title="River" defaultExpanded>
-        <TextField layout="inline" label="Name" defaultValue="River" />
-        <Switch defaultSelected>Visible</Switch>
-      </Foldout>
-      <Foldout title="Transform" defaultExpanded>
-        <NumberField layout="inline" label="X" defaultValue={12} step={0.5} />
-        <NumberField layout="inline" label="Y" defaultValue={-3} step={0.5} />
-        <NumberField
-          layout="inline"
-          label="Rotation"
-          defaultValue={45}
-          minValue={0}
-          maxValue={360}
-        />
-      </Foldout>
-      <Foldout title="Water" defaultExpanded>
-        <Select layout="inline" label="Flow" defaultSelectedKey="liquid">
-          <Option id="liquid">Liquid</Option>
-          <Option id="granular">Granular</Option>
-        </Select>
-        <NumberField
-          layout="inline"
-          label="Viscosity"
-          defaultValue={0.2}
-          step={0.01}
-          minValue={0}
-        />
-      </Foldout>
-    </div>
-  );
+/** The last layout, read back for the panels this app has; an older version's too. */
+function loadLayout(): Layout {
+  const saved = readStorage(storageKey);
+  return (saved && parseLayout(saved, Object.keys(panels))) || codeLayout();
+}
+
+function loadSaved(): Record<string, string> {
+  try {
+    return JSON.parse(readStorage(savedKey) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
 }
 
 const panels: Record<string, PanelSpec> = {
@@ -178,15 +184,7 @@ const panels: Record<string, PanelSpec> = {
       </div>
     ),
   },
-  scene: {
-    title: "Viewport",
-    render: () => (
-      <>
-        <div className={css.viewport} />
-        <span className={css.viewportLabel}>Perspective · drag the tabs above to rearrange</span>
-      </>
-    ),
-  },
+  scene: { title: "Viewport", render: () => <SceneViewport /> },
   graph: {
     title: "Shader graph",
     render: () => (
@@ -195,7 +193,7 @@ const panels: Record<string, PanelSpec> = {
       </div>
     ),
   },
-  inspector: { title: "Inspector", render: () => <Inspector /> },
+  inspector: { title: "Inspector", render: () => <SceneInspector /> },
   console: {
     title: "Console",
     render: () => (
@@ -212,7 +210,7 @@ const panels: Record<string, PanelSpec> = {
   problems: { title: "Problems", render: () => <pre className={css.log}>1 error, 1 warning</pre> },
 };
 
-const menus: MenuSpec[] = [
+const menusFor = (saved: string[]): MenuSpec[] => [
   {
     label: "File",
     items: [
@@ -225,9 +223,19 @@ const menus: MenuSpec[] = [
   {
     label: "View",
     items: [
-      { command: "layout.code" },
-      { command: "layout.scene" },
-      { command: "layout.reset" },
+      {
+        label: "Layouts",
+        items: [
+          { command: "layout.code" },
+          { command: "layout.scene" },
+          ...(saved.length ? [{ separator: true as const }] : []),
+          ...saved.map((name) => ({ command: `layout.saved.${name}` })),
+          { separator: true },
+          { command: "layout.save" },
+          { command: "layout.forget" },
+          { command: "layout.reset" },
+        ],
+      },
       { separator: true },
       {
         label: "Theme",
@@ -243,6 +251,9 @@ const menus: MenuSpec[] = [
         label: "Mode",
         items: [{ command: "mode.system" }, { command: "mode.light" }, { command: "mode.dark" }],
       },
+      { command: "view.sidebar" },
+      { command: "window.tile" },
+      { command: "window.cascade" },
       { separator: true },
       { command: "workbench.commandPalette" },
     ],
@@ -253,6 +264,11 @@ const menus: MenuSpec[] = [
       { command: "panel.inspector" },
       { command: "panel.graph" },
       { command: "panel.console" },
+      { separator: true },
+      { command: "tab.close" },
+      { command: "tab.maximize" },
+      { command: "tab.float" },
+      { command: "tab.dock" },
     ],
   },
 ];
@@ -268,20 +284,68 @@ function useCommands(list: Command[]) {
   }, [registry, list]);
 }
 
-function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Layout) => void }) {
-  const [theme, setTheme] = useState<Theme>("workbench");
-  const [mode, setMode] = useState<Mode>("dark");
+/** Where the editor's theme and mode go, and what it starts with. */
+interface Scope {
+  /** The element the theme and mode classes go on. */
+  root: HTMLElement;
+  /** Unset, the editor follows the page's theme or mode until one is picked. */
+  theme?: Theme;
+  mode?: Mode;
+}
+
+function Editor({
+  layout,
+  setLayout,
+  scope,
+}: {
+  layout: Layout;
+  setLayout: (layout: Layout) => void;
+  scope: Scope;
+}) {
+  const [theme, setTheme] = useState<Theme | undefined>(scope.theme);
+  const [mode, setMode] = useState<Mode | undefined>(scope.mode);
   const [activity, setActivity] = useState("explorer");
+  const [saved, setSaved] = useState(loadSaved);
+  const [naming, setNaming] = useState(false);
+  useEffect(() => writeStorage(savedKey, JSON.stringify(saved)), [saved]);
+  const menus = useMemo(() => menusFor(Object.keys(saved)), [saved]);
   const paletteKeys = useKeybindingLabel("Mod+Shift+P");
 
   useEffect(() => {
-    document.documentElement.className = [
-      theme === "stock" ? "" : presetThemes[theme],
-      colorMode[mode],
-    ].join(" ");
-  }, [theme, mode]);
+    const classes = [
+      theme && theme !== "stock" ? presetThemes[theme] : "",
+      mode ? colorMode[mode] : "",
+    ].filter(Boolean);
+    scope.root.classList.add(...classes);
+    return () => scope.root.classList.remove(...classes);
+  }, [scope.root, theme, mode]);
 
-  const show = (panel: string) => setLayout(addPanel(layout, panel, groupOf(layout, "scene")?.id));
+  const show = (panel: string) =>
+    setLayout(revealPanel(addPanel(layout, panel, groupOf(layout, "scene")?.id), panel));
+  // The sidebar the scene tree is in: the activity bar and Mod+B fold it.
+  const sidebar = () => {
+    const group = groupOf(layout, "explorer");
+    return group && sidebarOf(layout, group.id);
+  };
+  const toggleSidebar = () => {
+    const node = sidebar();
+    if (node) setLayout(toggleCollapsedNode(layout, node));
+  };
+  // The floating windows laid out over the dock: tiled, or cascaded.
+  const arrange = (rects: (count: number, area: Rect) => Rect[]) => {
+    const box = document.querySelector("[data-dock-area=main]")?.getBoundingClientRect();
+    if (!box) return;
+    const placed = rects(layout.floating.length, {
+      x: 0,
+      y: 0,
+      width: box.width,
+      height: box.height,
+    });
+    setLayout({
+      ...layout,
+      floating: layout.floating.map((floating, i) => ({ ...floating, ...placed[i]! })),
+    });
+  };
   const commands = useMemo<Command[]>(
     () => [
       {
@@ -364,9 +428,61 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         keybinding: "Mod+J",
         run: () => show("console"),
       },
+      // Tabs: each acts on the active tab of the group last in focus.
+      ...tabCommands.map(([id, title, keybinding, act]) => ({
+        id: `tab.${id}`,
+        title,
+        category: "Tab",
+        keybinding,
+        enabled: () => focusedPanel(layout) !== undefined,
+        run: () => {
+          const panel = focusedPanel(layout);
+          if (panel) setLayout(act(layout, panel));
+        },
+      })),
+      {
+        id: "view.sidebar",
+        title: "Toggle sidebar",
+        category: "View",
+        keybinding: "Mod+B",
+        run: () => toggleSidebar(),
+      },
+      {
+        id: "window.tile",
+        title: "Tile windows",
+        category: "Window",
+        enabled: () => layout.floating.length > 0,
+        run: () => arrange(tileRects),
+      },
+      {
+        id: "window.cascade",
+        title: "Cascade windows",
+        category: "Window",
+        enabled: () => layout.floating.length > 0,
+        run: () => arrange(cascadeRects),
+      },
+      {
+        id: "layout.save",
+        title: "Save layout as…",
+        category: "Layout",
+        run: () => setNaming(true),
+      },
+      {
+        id: "layout.forget",
+        title: "Forget saved layouts",
+        category: "Layout",
+        enabled: () => Object.keys(saved).length > 0,
+        run: () => setSaved({}),
+      },
+      ...Object.entries(saved).map(([name, text]) => ({
+        id: `layout.saved.${name}`,
+        title: name,
+        category: "Layout",
+        run: () => setLayout(parseLayout(text, Object.keys(panels)) ?? layout),
+      })),
     ],
     // Rebuilt with the layout they act on.
-    [layout],
+    [layout, saved],
   );
   useCommands(commands);
 
@@ -390,8 +506,10 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
           ]}
           selected={activity}
           onSelect={(id) => {
+            // The open activity again folds its sidebar, as in VS Code.
+            if (id === activity && groupOf(layout, id)?.active === id) return toggleSidebar();
             setActivity(id);
-            setLayout(addPanel(layout, id, groupOf(layout, "explorer")?.id));
+            setLayout(revealPanel(addPanel(layout, id, groupOf(layout, "explorer")?.id), id));
           }}
         />
       }
@@ -414,31 +532,73 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
           </div>
         )}
       />
+      <Modal isOpen={naming} onOpenChange={setNaming}>
+        <DialogBody
+          title="Save layout"
+          actions={
+            <>
+              <Button slot="close">Cancel</Button>
+              <Button intent="primary" type="submit" form="save-layout">
+                Save
+              </Button>
+            </>
+          }
+        >
+          <form
+            id="save-layout"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const value = new FormData(event.currentTarget).get("name");
+              const name = typeof value === "string" ? value.trim() : "";
+              if (!name) return;
+              setSaved({ ...saved, [name]: serializeLayout(layout) });
+              setNaming(false);
+              toasts.add({ title: "Layout saved", description: name }, { timeout: 2500 });
+            }}
+          >
+            <TextField name="name" label="Name" autoFocus isRequired />
+          </form>
+        </DialogBody>
+      </Modal>
       <CommandPalette />
       <Toasts />
     </Workbench>
   );
 }
 
-function App() {
+function App({ scope }: { scope: Scope }) {
   const registry = useMemo(() => createCommandRegistry(detectPlatform()), []);
   const [layout, setLayout] = useState(loadLayout);
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(layout));
+      localStorage.setItem(storageKey, serializeLayout(layout));
     } catch {
       // Storage may be unavailable: the layout just is not kept.
     }
   }, [layout]);
   return (
     <CommandsProvider registry={registry}>
-      <Editor layout={layout} setLayout={setLayout} />
+      {/* Menus and popovers open inside the scope, so they take its theme and mode. */}
+      <PortalProvider
+        getContainer={() => (scope.root === document.documentElement ? document.body : scope.root)}
+      >
+        <Editor layout={layout} setLayout={setLayout} scope={scope} />
+      </PortalProvider>
     </CommandsProvider>
   );
 }
 
-createRoot(document.getElementById("app")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+/**
+ * Mounts the editor into `container`, theming `scope.root`; returns what
+ * unmounts it. On its own page the root is the document's; in the showcase,
+ * the frame around it.
+ */
+export function mountWorkbench(container: HTMLElement, scope: Scope): () => void {
+  const root = createRoot(container);
+  root.render(
+    <StrictMode>
+      <App scope={scope} />
+    </StrictMode>,
+  );
+  return () => root.unmount();
+}
