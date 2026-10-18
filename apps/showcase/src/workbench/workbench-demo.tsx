@@ -1,5 +1,6 @@
 import { colorMode } from "membrillo-design/theme";
-import { presetThemes, type PresetName } from "membrillo-design/presets";
+import type { PresetName } from "membrillo-design/presets";
+import { presetThemes } from "membrillo-design/presets/themes";
 import {
   Button,
   DialogBody,
