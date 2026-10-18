@@ -10,9 +10,18 @@ export const slider = style({
   fontSize: vars.font.size.control,
 });
 
+/** Label, track and value on one row: an inspector's property row. */
+export const sliderInline = style({
+  gridTemplateColumns: "minmax(5rem, 30%) minmax(0, 1fr) minmax(3.5rem, auto)",
+  columnGap: vars.space["2"],
+});
+
 export const sliderOutput = style({
   color: vars.color.fgMuted,
   fontVariantNumeric: "tabular-nums",
+  selectors: {
+    [`${sliderInline} &`]: { gridColumn: "3", gridRow: "1", textAlign: "end" },
+  },
 });
 
 export const sliderTrack = style({
@@ -20,6 +29,8 @@ export const sliderTrack = style({
   gridColumn: "1 / -1",
   height: vars.size.control.sm,
   selectors: {
+    // Inline, the track sits between the label and the value.
+    [`${sliderInline} &`]: { gridColumn: "2", gridRow: "1" },
     "&::before": {
       content: "",
       position: "absolute",

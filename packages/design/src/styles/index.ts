@@ -110,7 +110,14 @@ export {
   toastTitle,
   tooltip,
 } from "./overlays.css.ts";
-export { slider, sliderFill, sliderOutput, sliderThumb, sliderTrack } from "./slider.css.ts";
+export {
+  slider,
+  sliderFill,
+  sliderInline,
+  sliderOutput,
+  sliderThumb,
+  sliderTrack,
+} from "./slider.css.ts";
 export { tab, tabList, tabPanel, tabs, type TabVariants } from "./tabs.css.ts";
 export {
   disclosure,

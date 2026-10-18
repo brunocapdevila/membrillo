@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import {
   field,
   label as labelStyle,
   slider,
   sliderFill,
+  sliderInline,
   sliderOutput,
   sliderThumb,
   sliderTrack,
@@ -18,7 +20,11 @@ import {
 import { withClass } from "./class-names.ts";
 
 export type SliderProps<T extends number | number[] = number> = AriaSliderProps<T> & {
-  label?: string;
+  label?: ReactNode;
+  /** `stack`: label and value above the track. `inline`: label, track and value on one row. */
+  layout?: "stack" | "inline";
+  /** Writes a value for the output; default: React Aria's, from `formatOptions`. */
+  format?: (value: number) => string;
 };
 
 /**
@@ -27,13 +33,18 @@ export type SliderProps<T extends number | number[] = number> = AriaSliderProps<
  */
 export function Slider<T extends number | number[] = number>({
   label,
+  layout = "stack",
+  format,
   className,
   ...props
 }: SliderProps<T>) {
+  const classes = `${field()} ${slider}${layout === "inline" ? ` ${sliderInline}` : ""}`;
   return (
-    <AriaSlider {...props} className={withClass(`${field()} ${slider}`, className)}>
-      {label && <Label className={labelStyle}>{label}</Label>}
-      <SliderOutput className={sliderOutput} />
+    <AriaSlider {...props} className={withClass(classes, className)}>
+      {label !== undefined && <Label className={labelStyle}>{label}</Label>}
+      <SliderOutput className={sliderOutput}>
+        {format ? ({ state }) => state.values.map(format).join(" – ") : undefined}
+      </SliderOutput>
       <SliderTrack className={sliderTrack}>
         {({ state }) => {
           const last = state.values.length - 1;

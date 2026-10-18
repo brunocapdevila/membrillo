@@ -8,7 +8,8 @@
     "./theme": "./src/theme/index.ts",
     "./styles": "./src/styles/index.ts",
     "./base": "./src/styles/base.css.ts",
-    "./presets": "./src/presets/index.ts"
+    "./presets": "./src/presets/index.ts",
+    "./native": "./src/native.ts"
   },
   "dependencies": {
     "@vanilla-extract/css": "catalog:",
