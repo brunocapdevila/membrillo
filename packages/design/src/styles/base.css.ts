@@ -27,6 +27,13 @@ globalStyle(":where(button, input, select, textarea)", { font: "inherit", color:
 // `display` (a button's inline-flex), or hidden controls still show.
 globalStyle("[hidden]:not([hidden='until-found'])", { display: "none !important" });
 
+// A page can hide its body until these styles load, so it never shows unstyled
+// (in dev, vanilla-extract's styles arrive with the scripts):
+//   <style>body{visibility:hidden;animation:reveal 0s 3s forwards}@keyframes reveal{to{visibility:visible}}</style>
+// This shows it again, whatever the order of the two (the animation is the
+// fallback should they never load).
+globalStyle("html body", { visibility: "visible" });
+
 globalStyle(":where(:focus-visible)", focusRing);
 
 globalStyle("::selection", { background: vars.color.selection });
