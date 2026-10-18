@@ -1,26 +1,18 @@
+import { button } from "membrillo-design/styles/button";
+import { breadcrumb, breadcrumbLink, breadcrumbs, link } from "membrillo-design/styles/link";
+import { tab, tabList, tabPanel, tabs } from "membrillo-design/styles/tabs";
 import {
-  breadcrumb,
-  breadcrumbLink,
-  breadcrumbs,
-  button,
   disclosure,
   disclosureChevron,
   disclosureGroup,
   disclosurePanel,
   disclosureTrigger,
   kbd,
-  link,
   separator,
-  tab,
-  tabList,
-  tabPanel,
-  tabs,
   toggleGroup,
   toolbar,
-  tree,
-  treeChevron,
-  treeItem,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/toolbar";
+import { tree, treeChevron, treeItem } from "membrillo-design/styles/tree";
 import { createContext, useContext, type ReactNode } from "react";
 import {
   Breadcrumb as AriaBreadcrumb,

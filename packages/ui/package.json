@@ -4,6 +4,9 @@
   "private": true,
   "description": "membrillo's React components: React Aria behaviour under membrillo-design's recipes, behind membrillo's own API.",
   "type": "module",
+  "sideEffects": [
+    "*.css.ts"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

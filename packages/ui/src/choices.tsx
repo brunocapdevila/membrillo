@@ -2,13 +2,15 @@ import {
   checkbox,
   choice,
   choiceGroup,
-  description as descriptionStyle,
-  errorText,
-  label as labelStyle,
   radio,
   switchThumb,
   switchTrack,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/choice";
+import {
+  description as descriptionStyle,
+  errorText,
+  label as labelStyle,
+} from "membrillo-design/styles/field";
 import type { ReactNode } from "react";
 import {
   Checkbox as AriaCheckbox,

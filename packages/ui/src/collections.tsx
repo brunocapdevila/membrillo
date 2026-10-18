@@ -1,18 +1,14 @@
+import { button } from "membrillo-design/styles/button";
 import {
-  button,
   cell,
   column,
   columnContent,
   columnResizer,
-  description as descriptionStyle,
   emptyState,
-  errorText,
   gridList,
   gridListItem,
-  label as labelStyle,
   listBox,
   listBoxItem,
-  menuHeader,
   row,
   sortIndicator,
   table,
@@ -22,7 +18,13 @@ import {
   tagGroup,
   tagList,
   tagRemove,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/collection";
+import {
+  description as descriptionStyle,
+  errorText,
+  label as labelStyle,
+} from "membrillo-design/styles/field";
+import { menuHeader } from "membrillo-design/styles/menu";
 import type { ReactNode } from "react";
 import {
   Button as AriaButton,

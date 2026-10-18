@@ -1,4 +1,4 @@
-import { popover } from "membrillo-design/styles";
+import { popover } from "membrillo-design/styles/popover";
 import { Popover as AriaPopover, type PopoverProps } from "react-aria-components";
 import { withClass } from "./class-names.ts";
 

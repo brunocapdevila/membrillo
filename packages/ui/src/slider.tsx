@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
+import { field, label as labelStyle } from "membrillo-design/styles/field";
 import {
-  field,
-  label as labelStyle,
   slider,
   sliderFill,
   sliderInline,
   sliderOutput,
   sliderThumb,
   sliderTrack,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/slider";
 import {
   Label,
   Slider as AriaSlider,

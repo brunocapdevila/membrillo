@@ -9,10 +9,6 @@ import {
   input,
   inputGroup,
   label as labelStyle,
-  menu,
-  menuCheck,
-  menuItem,
-  menuLabel,
   scrubLabel,
   searchClear,
   searchIcon,
@@ -22,7 +18,8 @@ import {
   token as tokenStyle,
   tokenInput,
   type FieldVariants,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/field";
+import { menu, menuCheck, menuItem, menuLabel } from "membrillo-design/styles/menu";
 import { useRef, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import {

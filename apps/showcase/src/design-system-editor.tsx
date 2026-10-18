@@ -1,5 +1,5 @@
 import { presets, type PresetName } from "membrillo-design/presets";
-import { sprinkles } from "membrillo-design/styles";
+import { sprinkles } from "membrillo-design/styles/sprinkles";
 import {
   inlineDesignSystem,
   stockSeeds,

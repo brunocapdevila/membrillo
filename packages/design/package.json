@@ -4,11 +4,19 @@
   "private": true,
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
   "type": "module",
+  "sideEffects": [
+    "*.css.ts"
+  ],
   "exports": {
     "./theme": "./src/theme/index.ts",
+    "./theme/stock": "./src/theme/stock.css.ts",
     "./styles": "./src/styles/index.ts",
+    "./styles/focus": "./src/styles/focus.ts",
+    "./styles/states": "./src/styles/states.ts",
+    "./styles/*": "./src/styles/*.css.ts",
     "./base": "./src/styles/base.css.ts",
-    "./presets": "./src/presets/index.ts",
+    "./presets": "./src/presets/presets.ts",
+    "./presets/themes": "./src/presets/presets.css.ts",
     "./native": "./src/native.ts"
   },
   "dependencies": {

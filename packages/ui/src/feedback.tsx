@@ -1,13 +1,12 @@
+import { dropZone, label as labelStyle } from "membrillo-design/styles/field";
 import {
-  dropZone,
-  label as labelStyle,
   progress,
   progressFill,
   progressTrack,
   progressValue,
   spinner,
   type ProgressFillVariants,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/progress";
 import {
   DropZone as AriaDropZone,
   Label,

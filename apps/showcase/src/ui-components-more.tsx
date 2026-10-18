@@ -1,4 +1,4 @@
-import { sprinkles } from "membrillo-design/styles";
+import { sprinkles } from "membrillo-design/styles/sprinkles";
 import {
   Autocomplete,
   Breadcrumb,

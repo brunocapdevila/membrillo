@@ -1,4 +1,4 @@
-import { splitGutter, splitPane, splitView } from "membrillo-design/styles";
+import { splitGutter, splitPane, splitView } from "membrillo-design/styles/split";
 import {
   Children,
   isValidElement,

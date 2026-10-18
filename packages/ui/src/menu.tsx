@@ -6,7 +6,7 @@ import {
   menuLabel,
   menuSeparator,
   menuTrailing,
-} from "membrillo-design/styles";
+} from "membrillo-design/styles/menu";
 import { createContext, useContext, type ReactElement, type ReactNode } from "react";
 import {
   Header,

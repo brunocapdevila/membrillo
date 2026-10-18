@@ -1,4 +1,4 @@
-import { panel, panelPadding, type PanelVariants } from "membrillo-design/styles";
+import { panel, panelPadding, type PanelVariants } from "membrillo-design/styles/panel";
 import { nestedRadius, vars } from "membrillo-design/theme";
 import { createContext, useContext, type HTMLAttributes } from "react";
 

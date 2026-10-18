@@ -23,6 +23,10 @@ globalStyle(":where(body)", {
 
 globalStyle(":where(button, input, select, textarea)", { font: "inherit", color: "inherit" });
 
+// The one rule not wrapped in `:where()`: `hidden` must win over a recipe's
+// `display` (a button's inline-flex), or hidden controls still show.
+globalStyle("[hidden]:not([hidden='until-found'])", { display: "none !important" });
+
 globalStyle(":where(:focus-visible)", focusRing);
 
 globalStyle("::selection", { background: vars.color.selection });
