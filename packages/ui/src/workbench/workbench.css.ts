@@ -1,5 +1,5 @@
 import { createVar, style } from "@vanilla-extract/css";
-import { focusRing } from "membrillo-design/styles";
+import { focusRing } from "membrillo-design/styles/focus";
 import { nestedRadius, vars } from "membrillo-design/theme";
 
 // The shell: fixed regions around the dock, a CSS grid sized by variables.
