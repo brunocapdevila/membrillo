@@ -105,6 +105,8 @@ export const groupedInput = style({
   background: "transparent",
   border: "none",
   outline: "none",
+  // A search field has its own clear button: not the browser's as well.
+  selectors: { "&::-webkit-search-cancel-button": { appearance: "none", display: "none" } },
 });
 
 export const groupButton = style({
