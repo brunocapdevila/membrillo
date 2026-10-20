@@ -38,6 +38,9 @@ const editable = (target: EventTarget | null) =>
 /**
  * Provides the registry and listens for its keybindings on the window. While
  * typing in a field, only bindings with a modifier or a function key apply.
+ * The focused element counts as well as the event's target: react-aria's
+ * Autocomplete (the command palette) re-sends the keys typed in its field
+ * from its list.
  */
 export function CommandsProvider({
   registry,
@@ -50,7 +53,7 @@ export function CommandsProvider({
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat) return;
       const plain = !event.metaKey && !event.ctrlKey && !event.altKey && !/^F\d+$/.test(event.key);
-      if (plain && editable(event.target)) return;
+      if (plain && (editable(event.target) || editable(document.activeElement))) return;
       if (registry.press(event).kind !== "none") event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
