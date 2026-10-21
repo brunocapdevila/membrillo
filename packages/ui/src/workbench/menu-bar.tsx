@@ -1,5 +1,5 @@
 import { Button, Menu, MenuItem, MenuSeparator, MenuTrigger, Popover, Submenu } from "membrillo-ui";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatKeybinding } from "./commands.ts";
 import { useCommandRegistry, useCommands } from "./keyboard.tsx";
 import * as css from "./workbench.css.ts";
@@ -55,6 +55,19 @@ function CommandItem({ id }: { id: string }) {
 export function MenuBar({ menus }: { menus: MenuSpec[] }) {
   const registry = useCommandRegistry();
   const [open, setOpen] = useState<number | null>(null);
+  const bar = useRef<HTMLElement>(null);
+  // Non-modal menus don't close on a click elsewhere by themselves: this does. In the
+  // capture phase, before a canvas (React Flow's) can stop the event.
+  useEffect(() => {
+    if (open === null) return;
+    const close = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (bar.current?.contains(target) || target?.closest?.("[role=menu], [data-trigger]")) return;
+      setOpen(null);
+    };
+    globalThis.addEventListener("pointerdown", close, true);
+    return () => globalThis.removeEventListener("pointerdown", close, true);
+  }, [open]);
   const step = (event: KeyboardEvent, by: number) => {
     const inner = (event.target as HTMLElement).closest("[role=menu]");
     // Only from the top menu, and not from an item that opens a submenu.
@@ -64,7 +77,7 @@ export function MenuBar({ menus }: { menus: MenuSpec[] }) {
     setOpen((current) => (current === null ? null : (current + by + menus.length) % menus.length));
   };
   return (
-    <nav className={css.menubar} aria-label="Menu bar">
+    <nav ref={bar} className={css.menubar} aria-label="Menu bar">
       {menus.map((menu, i) => (
         <MenuTrigger
           key={menu.label}
