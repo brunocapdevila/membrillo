@@ -113,6 +113,13 @@ export type NumberFieldProps = AriaNumberFieldProps &
   };
 
 /**
+ * How a number field shows its value unless told otherwise: as typed, no
+ * grouping (a seed of 172884 is not "172.884" in a Spanish locale), up to
+ * four decimals.
+ */
+const plainNumber: Intl.NumberFormatOptions = { useGrouping: false, maximumFractionDigits: 4 };
+
+/**
  * A number field whose label scrubs: drag it sideways to change the value,
  * shift for ten times faster, alt for ten times finer, as Blender and Unity do.
  */
@@ -131,6 +138,7 @@ export function NumberField({
   maxValue,
   step,
   className,
+  formatOptions,
   ...props
 }: NumberFieldProps) {
   const [current, setCurrent] = useControlledState(value, defaultValue ?? 0, onChange);
@@ -153,6 +161,7 @@ export function NumberField({
   return (
     <AriaNumberField
       {...props}
+      formatOptions={{ ...plainNumber, ...formatOptions }}
       value={current}
       onChange={setCurrent}
       minValue={minValue}
