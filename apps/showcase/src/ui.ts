@@ -8,6 +8,7 @@ import {
   type Intent,
 } from "membrillo-design/theme";
 import { mountEditor } from "./design-system-editor.tsx";
+import { mountInspectorDemo } from "./inspector-demo.tsx";
 import { mountComponents } from "./ui-components.tsx";
 import { mountWorkbench } from "./workbench-demo.tsx";
 import * as css from "./ui.css.ts";
@@ -157,6 +158,9 @@ const type = Object.keys(stockTokens.font.size).map((key) => {
 const components = element("div");
 mountComponents(components);
 
+const inspectorDemo = element("div");
+mountInspectorDemo(inspectorDemo);
+
 /**
  * The workbench, framed: mounted while its tab is open, so its keybindings
  * only listen then. Its layout outlives that, in storage.
@@ -178,6 +182,13 @@ const pages = {
       "Components",
       "membrillo-ui: React Aria behaviour under membrillo-design's recipes. Try the keyboard.",
       components,
+    ),
+  ],
+  inspector: [
+    section(
+      "Object inspector",
+      "membrillo-inspector-react: every field from a Zod schema or a plain value, in rows and foldouts. Drag a number's label to scrub it; ⌘Z undoes, a drag as one step.",
+      inspectorDemo,
     ),
   ],
   "design system": [
