@@ -155,7 +155,8 @@ export function NumberField({
       start.current.dragged += deltaX * rate;
       const raw = start.current.value + start.current.dragged * perPixel;
       const clamped = Math.min(maxValue ?? Infinity, Math.max(minValue ?? -Infinity, raw));
-      setCurrent(Number(clamped.toFixed(decimals + (altKey ? 1 : 0))));
+      // `|| 0`: dragged back across zero, a negative zero would show as "-0".
+      setCurrent(Number(clamped.toFixed(decimals + (altKey ? 1 : 0))) || 0);
     },
   });
   return (
