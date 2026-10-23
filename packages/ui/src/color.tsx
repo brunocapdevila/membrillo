@@ -145,18 +145,29 @@ export type ColorPickerProps = Omit<AriaColorPickerProps, "children"> & {
   swatches?: string[];
   /** Whether the alpha channel can be edited. */
   hasAlpha?: boolean;
+  /** The trigger's id, so a field's `<label htmlFor>` names it. */
+  id?: string;
+  /** The trigger's name when no `label` or field label names it. */
+  "aria-label"?: string;
 };
 
 /**
  * A colour picker: a swatch that opens a popover with an area, hue and alpha
  * sliders, a hex field and swatches, all on the same colour.
  */
-export function ColorPicker({ label, swatches, hasAlpha = false, ...props }: ColorPickerProps) {
+export function ColorPicker({
+  label,
+  swatches,
+  hasAlpha = false,
+  id,
+  "aria-label": ariaLabel,
+  ...props
+}: ColorPickerProps) {
   return (
     <AriaColorPicker {...props}>
       {({ color }: { color: Color }) => (
         <DialogTrigger>
-          <AriaButton className={colorPickerTrigger}>
+          <AriaButton id={id} aria-label={ariaLabel} className={colorPickerTrigger}>
             <ColorSwatch />
             <span>{label ?? color.toString("hex")}</span>
           </AriaButton>
