@@ -61,7 +61,8 @@ type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 
 /** What every field shows around its control. */
 export interface FieldParts {
-  label?: string;
+  /** Text, or text with more to it: a description to read on hover. */
+  label?: ReactNode;
   description?: string;
   errorMessage?: string;
   /** Label above the control, or beside it as an inspector row. */

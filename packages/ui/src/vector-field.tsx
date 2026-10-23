@@ -5,11 +5,18 @@ import {
   vectorAxes,
   type FieldVariants,
 } from "membrillo-design/styles/field";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { NumberField } from "./fields.tsx";
 
-export interface VectorFieldProps {
-  label: string;
+/**
+ * The vector's label. Text also names the axes for assistive tech
+ * ("Position X"); any other label needs `name` for that.
+ */
+export type VectorFieldLabel =
+  | { label: string; name?: string }
+  | { label: Exclude<ReactNode, string>; name: string };
+
+export type VectorFieldProps = VectorFieldLabel & {
   value: number[];
   /** The new vector, and which axis was edited: with a mixed selection, set only that one. */
   onChange?: (value: number[], axis: number) => void;
@@ -23,7 +30,7 @@ export interface VectorFieldProps {
   maxValue?: number;
   layout?: NonNullable<NonNullable<FieldVariants>["layout"]>;
   isDisabled?: boolean;
-}
+};
 
 const defaultAxes = ["X", "Y", "Z", "W"];
 
@@ -33,6 +40,7 @@ const defaultAxes = ["X", "Y", "Z", "W"];
  */
 export function VectorField({
   label,
+  name = typeof label === "string" ? label : "",
   value,
   onChange,
   mixed,
@@ -53,7 +61,7 @@ export function VectorField({
             className={axisField}
             data-axis={i}
             label={axes[i] ?? String(i + 1)}
-            aria-label={`${label} ${axes[i] ?? i + 1}`}
+            aria-label={`${name} ${axes[i] ?? i + 1}`.trim()}
             value={mixed?.[i] ? NaN : axis}
             placeholder={mixed?.[i] ? "—" : undefined}
             onChange={(next) => {
