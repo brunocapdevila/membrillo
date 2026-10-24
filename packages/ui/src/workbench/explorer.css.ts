@@ -181,7 +181,14 @@ export const thumb = style({
 });
 
 export const tree = style({ display: "flex", flexDirection: "column", gap: "1px" });
-export const treeRow = style({ ...row, ...selectable });
+/** A tree's row (react-aria's item), and the line inside it, indented by its level. */
+export const treeRow = style({
+  borderRadius: vars.radius.sm,
+  userSelect: "none",
+  outline: "none",
+  ...selectable,
+});
+export const treeLine = style({ ...row, background: "none" });
 export const twisty = style({
   width: "1rem",
   border: "none",

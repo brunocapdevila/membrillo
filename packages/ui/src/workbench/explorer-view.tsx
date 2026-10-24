@@ -11,6 +11,23 @@
  * keeps the resources, their pictures and its shelf.
  */
 import { Button, Dialog, Modal, SearchField, Toggle, ToggleGroup } from "membrillo-ui";
+import {
+  Button as AriaButton,
+  Cell,
+  Column,
+  GridList,
+  GridListItem,
+  type Key,
+  Row,
+  type Selection,
+  Table,
+  TableBody,
+  TableHeader,
+  ToggleButton,
+  Tree,
+  TreeItem,
+  TreeItemContent,
+} from "react-aria-components";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as css from "./explorer.css.ts";
 import {
@@ -26,7 +43,6 @@ import {
   go,
   here,
   layoutOf,
-  moveChoice,
   parentOf,
   type Place,
   type Resource,
@@ -34,7 +50,6 @@ import {
   type ShelfState,
   startAt,
   type Travels,
-  treeArrow,
   type TreeFolder,
   treeOf,
 } from "./explorer.ts";
@@ -69,26 +84,52 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle
 const entryKey = (entry: Entry) =>
   entry.kind === "folder" ? `folder:${entry.location}/${entry.folder}` : entry.resource.key;
 
-function Star({ on, name, toggle }: { on: boolean; name: string; toggle: () => void }) {
+/** Keeps a double click on a control from reaching its row (which would open it). */
+const ownDoubleClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
+
+/**
+ * A resource's star. In a list or a tree row, a control of the row, reached
+ * by the arrows like the rest of it. On a grid's tile, for the pointer only:
+ * react-aria moves through a tile's controls with Tab and keeps every key
+ * there, so a star in the tab order would stop Tab and the explorer's keys
+ * at every tile; ⌘D and the foot's Star do it from the keyboard.
+ */
+function Star({
+  on,
+  name,
+  toggle,
+  focusable,
+}: {
+  on: boolean;
+  name: string;
+  toggle: () => void;
+  focusable: boolean;
+}) {
+  const label = on ? `Unstar ${name}` : `Star ${name}`;
+  if (!focusable)
+    return (
+      <span
+        className={css.star}
+        aria-hidden
+        aria-pressed={on}
+        title={label}
+        // The tile's press would choose it: the star's is its own.
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          toggle();
+        }}
+        onDoubleClick={ownDoubleClick}
+      >
+        {on ? "★" : "☆"}
+      </span>
+    );
   return (
-    // For the pointer: out of the tab order and hidden from assistive tech (an option or a
-    // tree item holds no controls); the foot's Star button and ⌘D do it from the keyboard.
-    <button
-      type="button"
-      className={css.star}
-      tabIndex={-1}
-      aria-hidden
-      // For its look: starred, it takes the accent.
-      aria-pressed={on}
-      title={on ? `Unstar ${name}` : `Star ${name}`}
-      onClick={(event) => {
-        event.stopPropagation();
-        toggle();
-      }}
-      onDoubleClick={(event) => event.stopPropagation()}
-    >
-      {on ? "★" : "☆"}
-    </button>
+    <span onDoubleClick={ownDoubleClick} style={{ display: "contents" }}>
+      <ToggleButton className={css.star} isSelected={on} onChange={toggle} aria-label={label}>
+        {on ? "★" : "☆"}
+      </ToggleButton>
+    </span>
   );
 }
 
@@ -135,19 +176,16 @@ export function ResourceExplorer<R extends Resource>({
       treeShown && place.kind === "folder" ? treeOf(resources, place.location, place.folder) : null,
     [treeShown, resources, place],
   );
-  /** The tree's unfolded folders, by location and folder. */
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  /** What the arrows move through: the entries, or the tree's rows as unfolded. */
+  /** The tree's unfolded folders, by their entries' keys. */
+  const [open, setOpen] = useState<ReadonlySet<Key>>(new Set());
+  /** What is shown: the entries, or the tree's rows as unfolded (what the foot counts). */
   const order = useMemo(
-    () =>
-      tree
-        ? rowsOf(tree, place.kind === "folder" ? place.location : "", open, 0)
-        : entries.map((entry) => ({ entry, depth: 0 })),
+    () => (tree ? rowsOf(tree, place.kind === "folder" ? place.location : "", open) : entries),
     [tree, entries, open, place],
   );
-  const chosenEntry = order.find((row) => entryKey(row.entry) === chosen)?.entry;
-  /** The choice, while it is shown: one folded away (or gone) leaves the first row the tab stop. */
-  const shownChoice = chosenEntry ? chosen : undefined;
+  const byKey = useMemo(() => new Map(order.map((entry) => [entryKey(entry), entry])), [order]);
+  /** The choice, while it is shown (one folded away, or gone, is no choice). */
+  const chosenEntry = chosen === undefined ? undefined : byKey.get(chosen);
   /** Whether focus was on the entries when the place changed: then it goes to the new ones. */
   const refocus = useRef(false);
 
@@ -155,30 +193,30 @@ export function ResourceExplorer<R extends Resource>({
    * Goes somewhere: what was chosen and the filter are the place left's.
    * Going nowhere (the place it is, Back at the first) changes nothing.
    */
-  const travel = (move: (travels: Travels) => Travels) => {
+  const travel = (move: (travels: Travels) => Travels, fromEntries = false) => {
     const next = move(travels);
     if (next === travels) return;
     setTravels(next);
     if (samePlace(here(next), place)) return;
-    refocus.current = main.current?.contains(document.activeElement) ?? false;
+    // From the entries (a folder opened, or a key pressed on them), focus follows to the new ones.
+    refocus.current = fromEntries || (main.current?.contains(document.activeElement) ?? false);
     setChosen(undefined);
     setFilter("");
   };
-  const goTo = (next: Place) => travel((travels) => go(travels, next));
+  const goTo = (next: Place, fromEntries = false) =>
+    travel((travels) => go(travels, next), fromEntries);
   const enter = (entry: Entry<R>) => {
     if (entry.kind === "folder")
-      goTo({ kind: "folder", location: entry.location, folder: entry.folder });
+      goTo({ kind: "folder", location: entry.location, folder: entry.folder }, true);
     else onOpen(entry.resource);
   };
-  useEffect(
-    () => main.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus(),
-    [chosen],
-  );
-  // Gone somewhere from the entries: focus on the new place's tab stop, not lost to the page.
+  // Gone somewhere from the entries: focus on the new place's first entry, not lost to the page.
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    (main.current?.querySelector<HTMLElement>('[tabindex="0"]') ?? main.current)?.focus();
+    (
+      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected]') ?? main.current
+    )?.focus();
   }, [travels]);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -206,59 +244,37 @@ export function ResourceExplorer<R extends Resource>({
     else if (mod && event.key === "ArrowUp" && place.kind === "folder" && place.folder !== "")
       goTo({ ...place, folder: parentOf(place.folder) });
     else if (
-      !mod &&
-      !onControl &&
-      /^Arrow(Up|Down|Left|Right)$/.test(event.key) &&
-      main.current?.contains(event.target as Node)
-    ) {
-      const key = event.key as "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
-      const at = order.findIndex((row) => entryKey(row.entry) === shownChoice);
-      if (treeShown && (key === "ArrowLeft" || key === "ArrowRight")) {
-        const rows = order.map(({ entry, depth }) =>
-          entry.kind === "folder"
-            ? { depth, fold: foldKey(entry), open: open.has(foldKey(entry)) }
-            : { depth },
-        );
-        const arrow = treeArrow(rows, at, key);
-        if (arrow.kind === "fold") setOpen(toggled(open, arrow.fold, arrow.open));
-        else if (arrow.kind === "choose") setChosen(entryKey((order[arrow.at] as Row<R>).entry));
-      } else {
-        const across = layout === "grid" ? columnsOf(main.current) : 1;
-        const next = order[moveChoice(at, order.length, key, across)];
-        if (next) setChosen(entryKey(next.entry));
-      }
-    } else if (
       mod &&
       event.key.toLowerCase() === "d" &&
       chosenEntry?.kind === "resource" &&
       main.current?.contains(event.target as Node)
     )
       onToggleFavorite(chosenEntry.resource.key);
-    else if (
-      event.key === "Enter" &&
-      !onControl &&
-      chosenEntry &&
-      main.current?.contains(event.target as Node)
-    )
-      enter(chosenEntry as Entry<R>);
     else return;
     event.preventDefault();
   };
 
-  const select = (entry: Entry<R>) => ({
-    "aria-selected": entryKey(entry) === shownChoice,
-    tabIndex:
-      entryKey(entry) === shownChoice || (shownChoice === undefined && entry === order[0]?.entry)
-        ? 0
-        : -1,
-    onClick: () => setChosen(entryKey(entry)),
-    onDoubleClick: () => enter(entry),
-  });
-  const star = (resource: R) => (
+  /** What every view's collection shares: one choice, opened by Enter or a double click. */
+  const collection = {
+    "aria-label": "Resources",
+    selectionMode: "single" as const,
+    selectionBehavior: "replace" as const,
+    selectedKeys: chosenEntry ? [entryKey(chosenEntry)] : [],
+    onSelectionChange: (keys: Selection) => {
+      const [key] = keys === "all" ? [] : [...keys];
+      setChosen(key === undefined ? undefined : String(key));
+    },
+  };
+  const act = (key: Key) => {
+    const entry = byKey.get(String(key));
+    if (entry) enter(entry);
+  };
+  const star = (resource: R, focusable = true) => (
     <Star
       on={shelf.favorites.includes(resource.key)}
       name={resource.name}
       toggle={() => onToggleFavorite(resource.key)}
+      focusable={focusable}
     />
   );
   // A list's first column is for pictures and folders: none of either, no column.
@@ -290,101 +306,141 @@ export function ResourceExplorer<R extends Resource>({
                 : "This folder is empty."))}
       </p>
     );
-  else if (tree)
-    body = (
-      <div className={css.tree} role="tree" aria-label="Resources">
-        {order.map(({ entry, depth }) => (
-          <div
+  else if (tree) {
+    const location = place.kind === "folder" ? place.location : "";
+    const items = (node: TreeFolder<R>): ReactNode[] => [
+      ...node.folders.map((folder) => {
+        const entry = folderEntry(location, folder);
+        return (
+          <TreeItem
             key={entryKey(entry)}
-            role="treeitem"
-            aria-level={depth + 1}
-            aria-expanded={entry.kind === "folder" ? open.has(foldKey(entry)) : undefined}
+            id={entryKey(entry)}
+            textValue={folder.name}
             className={css.treeRow}
-            style={{ paddingInlineStart: `calc(${depth} * 1rem + 0.5rem)` }}
-            {...select(entry as Entry<R>)}
           >
-            {entry.kind === "folder" ? (
-              <button
-                type="button"
-                className={css.twisty}
-                tabIndex={-1}
-                aria-label={
-                  open.has(foldKey(entry)) ? `Fold ${entry.name}` : `Unfold ${entry.name}`
-                }
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setOpen(toggled(open, foldKey(entry), !open.has(foldKey(entry))));
-                }}
-                // A quick second click folds back: it does not go into the folder.
-                onDoubleClick={(event) => event.stopPropagation()}
-              >
-                {open.has(foldKey(entry)) ? "▾" : "▸"}
-              </button>
-            ) : (
-              <span className={css.twisty} />
-            )}
-            {picture(entry as Entry<R>, css.thumb)}
-            <span className={css.name}>{nameOf(entry as Entry<R>)}</span>
-            {entry.kind === "resource" && star(entry.resource as R)}
-          </div>
-        ))}
-      </div>
-    );
-  else if (layout === "list")
-    body = (
-      <table className={css.list} role="grid" aria-label="Resources">
-        <thead>
-          <tr>
-            {pictured && <th className={css.listHead} />}
-            <th className={css.listHead}>Name</th>
-            <th className={css.listHead}>Kind</th>
-            {filtered && <th className={css.listHead}>Where</th>}
-            <th className={css.listHead}>Modified</th>
-            <th className={css.listHead} />
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => (
-            <tr key={entryKey(entry)} className={css.listRow} {...select(entry)}>
-              {pictured && <td className={css.cell}>{picture(entry, css.thumb)}</td>}
-              <td className={css.cell}>{nameOf(entry)}</td>
-              <td className={`${css.cell} ${css.muted}`}>
-                {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
-              </td>
-              {filtered && (
-                <td className={`${css.cell} ${css.muted}`}>
-                  {entry.kind === "resource" ? whereOf(entry.resource, locations) : ""}
-                </td>
+            <TreeItemContent>
+              {({ isExpanded, level }) => (
+                <div
+                  className={css.treeLine}
+                  style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
+                >
+                  <AriaButton
+                    slot="chevron"
+                    className={css.twisty}
+                    // A quick second click folds back: it does not go into the folder.
+                    onDoubleClick={ownDoubleClick}
+                    aria-label={isExpanded ? `Fold ${folder.name}` : `Unfold ${folder.name}`}
+                  >
+                    {isExpanded ? "▾" : "▸"}
+                  </AriaButton>
+                  {picture(entry, css.thumb)}
+                  <span className={css.name}>{folder.name}</span>
+                </div>
               )}
-              <td className={`${css.cell} ${css.muted}`}>
+            </TreeItemContent>
+            {items(folder)}
+          </TreeItem>
+        );
+      }),
+      ...node.resources.map((resource) => {
+        const entry: Entry<R> = { kind: "resource", resource };
+        return (
+          <TreeItem
+            key={resource.key}
+            id={resource.key}
+            textValue={resource.name}
+            className={css.treeRow}
+          >
+            <TreeItemContent>
+              {({ level }) => (
+                <div
+                  className={css.treeLine}
+                  style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
+                >
+                  <span className={css.twisty} />
+                  {picture(entry, css.thumb)}
+                  <span className={css.name}>{resource.name}</span>
+                  {star(resource)}
+                </div>
+              )}
+            </TreeItemContent>
+          </TreeItem>
+        );
+      }),
+    ];
+    body = (
+      <Tree
+        {...collection}
+        className={css.tree}
+        expandedKeys={open}
+        onExpandedChange={(keys) => setOpen(new Set(keys))}
+        onAction={act}
+      >
+        {items(tree)}
+      </Tree>
+    );
+  } else if (layout === "list")
+    body = (
+      <Table {...collection} className={css.list} onRowAction={act}>
+        <TableHeader>
+          {pictured ? <Column className={css.listHead} aria-label="Picture" /> : null}
+          <Column isRowHeader className={css.listHead}>
+            Name
+          </Column>
+          <Column className={css.listHead}>Kind</Column>
+          {filtered ? <Column className={css.listHead}>Where</Column> : null}
+          <Column className={css.listHead}>Modified</Column>
+          <Column className={css.listHead} aria-label="Star" />
+        </TableHeader>
+        <TableBody>
+          {entries.map((entry) => (
+            <Row key={entryKey(entry)} id={entryKey(entry)} className={css.listRow}>
+              {pictured ? <Cell className={css.cell}>{picture(entry, css.thumb)}</Cell> : null}
+              <Cell className={css.cell}>{nameOf(entry)}</Cell>
+              <Cell className={`${css.cell} ${css.muted}`}>
+                {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
+              </Cell>
+              {filtered ? (
+                <Cell className={`${css.cell} ${css.muted}`}>
+                  {entry.kind === "resource" ? whereOf(entry.resource, locations) : ""}
+                </Cell>
+              ) : null}
+              <Cell className={`${css.cell} ${css.muted}`}>
                 {entry.kind === "resource" && entry.resource.modified !== undefined
                   ? when.format(entry.resource.modified)
                   : ""}
-              </td>
-              <td className={css.cell}>{entry.kind === "resource" && star(entry.resource)}</td>
-            </tr>
+              </Cell>
+              <Cell className={css.cell}>
+                {entry.kind === "resource" ? star(entry.resource) : ""}
+              </Cell>
+            </Row>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     );
   else
     body = (
-      <div className={css.grid} role="listbox" aria-label="Resources">
+      <GridList {...collection} layout="grid" className={css.grid} onAction={act}>
         {entries.map((entry) => (
-          <div key={entryKey(entry)} role="option" className={css.tile} {...select(entry)}>
+          <GridListItem
+            key={entryKey(entry)}
+            id={entryKey(entry)}
+            textValue={nameOf(entry)}
+            className={css.tile}
+          >
             {picture(entry, css.picture)}
             <div className={css.tileFoot}>
               <span className={css.name} title={nameOf(entry)}>
                 {nameOf(entry)}
               </span>
-              {entry.kind === "resource" && star(entry.resource)}
+              {entry.kind === "resource" && star(entry.resource, false)}
             </div>
             {filtered && entry.kind === "resource" && (
               <span className={css.muted}>{whereOf(entry.resource, locations)}</span>
             )}
-          </div>
+          </GridListItem>
         ))}
-      </div>
+      </GridList>
     );
 
   const sidePlace = (target: Place, icon: string, label: string) => (
@@ -525,53 +581,28 @@ const whereOf = (resource: Resource, locations: readonly ExplorerLocation[]) =>
     .map((crumb) => crumb.label)
     .join(" / ");
 
-/** A folder's key among the unfolded: its location's and its own. */
-const foldKey = (entry: { location: string; folder: string }) =>
-  `${entry.location}/${entry.folder}`;
-
-const toggled = (set: ReadonlySet<string>, key: string, on: boolean) => {
-  const next = new Set(set);
-  if (on) next.add(key);
-  else next.delete(key);
-  return next;
-};
-
-/** A row the arrows move through: an entry, and how deep in the tree. */
-interface Row<R extends Resource> {
-  entry: Entry<R>;
-  depth: number;
-}
+/** A tree folder as an entry of `location`. */
+const folderEntry = <R extends Resource>(location: string, folder: TreeFolder<R>): Entry<R> => ({
+  kind: "folder",
+  location,
+  folder: folder.folder,
+  name: folder.name,
+});
 
 /** The tree's rows as unfolded: each folder, its insides when open, then the resources. */
 function rowsOf<R extends Resource>(
   tree: TreeFolder<R>,
   location: string,
-  open: ReadonlySet<string>,
-  depth: number,
-): Row<R>[] {
+  open: ReadonlySet<Key>,
+): Entry<R>[] {
   return [
-    ...tree.folders.flatMap((folder) => [
-      {
-        entry: { kind: "folder" as const, location, folder: folder.folder, name: folder.name },
-        depth,
-      },
-      ...(open.has(foldKey({ location, folder: folder.folder }))
-        ? rowsOf(folder, location, open, depth + 1)
-        : []),
-    ]),
-    ...tree.resources.map((resource) => ({
-      entry: { kind: "resource" as const, resource },
-      depth,
-    })),
+    ...tree.folders.flatMap((folder) => {
+      const entry = folderEntry(location, folder);
+      return [entry, ...(open.has(entryKey(entry)) ? rowsOf(folder, location, open) : [])];
+    }),
+    ...tree.resources.map((resource) => ({ kind: "resource" as const, resource })),
   ];
 }
-
-/** How many tiles a grid's row holds, from where they are laid out. */
-const columnsOf = (main: HTMLElement) => {
-  const tiles = [...main.querySelectorAll<HTMLElement>('[role="option"]')];
-  const top = tiles[0]?.offsetTop;
-  return Math.max(1, tiles.filter((tile) => tile.offsetTop === top).length);
-};
 
 /** The explorer in a modal dialog, as an app's Open… shows it; Cancel and Escape close it. */
 export function ResourceExplorerDialog<R extends Resource>({
