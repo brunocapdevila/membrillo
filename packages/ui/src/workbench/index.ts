@@ -73,3 +73,29 @@ export {
 } from "./viewport.ts";
 export { Inspector, type InspectorProps } from "./inspector-view.tsx";
 export { mergeValue, mergeVector, withAxis, type Property, type Values } from "./inspector.ts";
+export {
+  back as explorerBack,
+  canGoBack,
+  canGoForward,
+  crumbsOf,
+  entriesAt,
+  forward as explorerForward,
+  go as explorerGo,
+  here as explorerHere,
+  matches as explorerMatches,
+  parentOf,
+  startAt as explorerStart,
+  tidy as tidyFolder,
+  titleOf,
+  treeOf,
+  type Crumb,
+  type Entry as ExplorerEntry,
+  type ExplorerLocation,
+  type ExplorerView,
+  type FolderEntry,
+  type Place as ExplorerPlace,
+  type Resource,
+  type ShelfState,
+  type Travels,
+  type TreeFolder,
+} from "./explorer.ts";
