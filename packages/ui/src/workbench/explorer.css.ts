@@ -1,0 +1,211 @@
+import { style } from "@vanilla-extract/css";
+import { focusRing } from "membrillo-design/styles/focus";
+import { vars } from "membrillo-design/theme";
+
+// The resource explorer: a top bar, a sidebar of places, the place's entries, a foot.
+
+/** The modal around it: as wide as the explorer, which scrolls inside itself. */
+export const explorerModal = style({
+  selectors: { "&&": { width: "auto", maxWidth: "100%", overflow: "hidden" } },
+});
+
+export const explorer = style({
+  display: "grid",
+  gridTemplateAreas: `"top top" "side main" "foot foot"`,
+  gridTemplateColumns: "11rem minmax(0, 1fr)",
+  gridTemplateRows: "auto minmax(0, 1fr) auto",
+  width: "min(64rem, 92vw)",
+  height: "min(40rem, 82vh)",
+  color: vars.color.fg,
+  fontFamily: vars.font.family.ui,
+  fontSize: vars.font.size.sm,
+  outline: "none",
+});
+
+export const top = style({
+  gridArea: "top",
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["1"],
+  padding: vars.space["2"],
+  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+});
+
+export const crumbs = style({
+  flex: 1,
+  minWidth: 0,
+  display: "flex",
+  alignItems: "center",
+  gap: "2px",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+});
+/** A crumb: as wide as its name, giving way only when the path is longer than the bar. */
+export const crumb = style({
+  display: "flex",
+  alignItems: "center",
+  gap: "2px",
+  flex: "0 1 auto",
+  minWidth: 0,
+});
+export const crumbSep = style({ color: vars.color.fgMuted });
+export const filter = style({ width: "12rem" });
+
+export const side = style({
+  gridArea: "side",
+  overflow: "auto",
+  padding: vars.space["2"],
+  borderRight: `${vars.border.thin} solid ${vars.color.border}`,
+  background: vars.color.surface["1"],
+});
+export const sideHeading = style({
+  marginBlock: `${vars.space["2"]} ${vars.space["1"]}`,
+  paddingInline: vars.space["2"],
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.semibold,
+});
+
+const row = {
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["2"],
+  width: "100%",
+  minHeight: "1.75rem",
+  paddingInline: vars.space["2"],
+  border: "none",
+  borderRadius: vars.radius.sm,
+  background: "none",
+  color: "inherit",
+  font: "inherit",
+  textAlign: "start",
+  cursor: "default",
+  userSelect: "none",
+} as const;
+
+const focused = { "&:focus-visible": { ...focusRing, outlineOffset: "-2px" } } as const;
+
+export const place = style({
+  ...row,
+  selectors: {
+    ...focused,
+    "&:hover": { background: vars.color.surface["2"] },
+    '&[aria-current="true"]': { background: vars.color.intent.accent.surface },
+  },
+});
+export const placeIcon = style({ width: "1rem", textAlign: "center", color: vars.color.fgMuted });
+
+export const main = style({
+  gridArea: "main",
+  minHeight: 0,
+  overflow: "auto",
+  padding: vars.space["2"],
+  outline: "none",
+});
+export const empty = style({
+  padding: vars.space["4"],
+  color: vars.color.fgMuted,
+  textAlign: "center",
+});
+
+const selectable = {
+  selectors: {
+    ...focused,
+    "&:hover": { background: vars.color.surface["2"] },
+    '&[aria-selected="true"]': { background: vars.color.intent.accent.surface },
+  },
+} as const;
+
+export const grid = style({
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))",
+  gap: vars.space["2"],
+});
+export const tile = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: vars.space["1"],
+  minWidth: 0,
+  padding: vars.space["1"],
+  borderRadius: vars.radius.md,
+  userSelect: "none",
+  ...selectable,
+});
+export const picture = style({
+  display: "grid",
+  placeItems: "center",
+  width: "100%",
+  aspectRatio: "3 / 2",
+  borderRadius: vars.radius.sm,
+  background: vars.color.surface["2"],
+  color: vars.color.fgMuted,
+  fontSize: "2rem",
+  objectFit: "cover",
+});
+export const tileFoot = style({ display: "flex", alignItems: "center", gap: "2px", minWidth: 0 });
+export const name = style({
+  flex: 1,
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+export const muted = style({ color: vars.color.fgMuted, fontSize: vars.font.size.xs });
+
+export const list = style({ width: "100%", borderCollapse: "collapse" });
+export const listHead = style({
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.semibold,
+  textAlign: "start",
+  paddingInline: vars.space["2"],
+  paddingBlock: vars.space["1"],
+  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+});
+export const listRow = style({ userSelect: "none", ...selectable });
+export const cell = style({
+  paddingInline: vars.space["2"],
+  height: "1.75rem",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  maxWidth: "16rem",
+});
+export const thumb = style({
+  width: "1.75rem",
+  height: "1.2rem",
+  borderRadius: "2px",
+  objectFit: "cover",
+  verticalAlign: "middle",
+  background: vars.color.surface["2"],
+});
+
+export const tree = style({ display: "flex", flexDirection: "column", gap: "1px" });
+export const treeRow = style({ ...row, ...selectable });
+export const twisty = style({
+  width: "1rem",
+  border: "none",
+  padding: 0,
+  background: "none",
+  color: vars.color.fgMuted,
+  cursor: "pointer",
+});
+
+export const star = style({
+  border: "none",
+  padding: "0 2px",
+  background: "none",
+  color: vars.color.fgMuted,
+  cursor: "pointer",
+  fontSize: vars.font.size.sm,
+  selectors: { '&[aria-pressed="true"]': { color: vars.color.intent.accent.text } },
+});
+
+export const foot = style({
+  gridArea: "foot",
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["2"],
+  padding: vars.space["2"],
+  borderTop: `${vars.border.thin} solid ${vars.color.border}`,
+});

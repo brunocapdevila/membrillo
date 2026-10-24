@@ -264,3 +264,62 @@ export const treeOf = <R extends Resource>(
   }
   return root;
 };
+
+/** What a place is drawn as: a tree only for a folder, not filtered; else the grid. */
+export const layoutOf = (view: ExplorerView, place: Place, filter: string): ExplorerView =>
+  view === "tree" ? (place.kind === "folder" && filter.trim() === "" ? "tree" : "grid") : view;
+
+/**
+ * Where an arrow key moves the choice among `count` entries laid `across`
+ * to a row (1 in a list or tree): from nothing, to the first; never past
+ * either end.
+ */
+export const moveChoice = (
+  at: number,
+  count: number,
+  key: "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight",
+  across: number,
+) => {
+  if (at < 0) return 0;
+  const step = { ArrowUp: -across, ArrowDown: across, ArrowLeft: -1, ArrowRight: 1 }[key];
+  return Math.max(0, Math.min(count - 1, at + step));
+};
+
+/** A row of a tree as the arrows see it: how deep, and if a folder, whether it is unfolded. */
+export interface TreeRow {
+  depth: number;
+  /** A folder's key among the unfolded; none for a resource. */
+  fold?: string;
+  open?: boolean;
+}
+
+/** What ← or → does in a tree: choose another row, fold or unfold one, or nothing. */
+export type TreeArrow =
+  | { kind: "choose"; at: number }
+  | { kind: "fold"; fold: string; open: boolean }
+  | { kind: "none" };
+
+/**
+ * ← and → in a tree, as the WAI-ARIA tree pattern has them: → unfolds a
+ * folded folder, or goes to an unfolded one's first row; ← folds an
+ * unfolded folder, or goes to the folder a row is in.
+ */
+export const treeArrow = (
+  rows: readonly TreeRow[],
+  at: number,
+  key: "ArrowLeft" | "ArrowRight",
+): TreeArrow => {
+  const row = rows[at];
+  if (!row) return { kind: "none" };
+  if (key === "ArrowRight") {
+    if (row.fold === undefined) return { kind: "none" };
+    if (!row.open) return { kind: "fold", fold: row.fold, open: true };
+    return (rows[at + 1]?.depth ?? -1) > row.depth
+      ? { kind: "choose", at: at + 1 }
+      : { kind: "none" };
+  }
+  if (row.fold !== undefined && row.open) return { kind: "fold", fold: row.fold, open: false };
+  for (let above = at - 1; above >= 0; above--)
+    if ((rows[above] as TreeRow).depth < row.depth) return { kind: "choose", at: above };
+  return { kind: "none" };
+};

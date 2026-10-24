@@ -8,13 +8,16 @@ import {
   forward,
   go,
   here,
+  layoutOf,
   matches,
+  moveChoice,
   parentOf,
   type Place,
   type Resource,
   startAt,
   tidy,
   titleOf,
+  treeArrow,
   treeOf,
 } from "../src/explorer.ts";
 
@@ -171,5 +174,57 @@ describe("what the review found", () => {
     expect(tree).toMatchObject({ name: "hot", folder: "hot" });
     expect(tree.folders.map((one) => one.name)).toEqual(["small"]);
     expect(tree.resources.map((one) => one.key)).toEqual(["Fire", "Sparks"]);
+  });
+});
+
+describe("how a place is drawn", () => {
+  it("is a tree only for a folder not filtered: else the grid, as the arrows read it", () => {
+    expect(layoutOf("tree", top, "")).toBe("tree");
+    expect(layoutOf("tree", top, " fi")).toBe("grid");
+    expect(layoutOf("tree", { kind: "favorites" }, "")).toBe("grid");
+    expect(layoutOf("list", { kind: "recent" }, "x")).toBe("list");
+    expect(layoutOf("grid", top, "")).toBe("grid");
+  });
+
+  it("moves the choice by a row in a grid, by one in a list, never past either end", () => {
+    expect(moveChoice(-1, 9, "ArrowDown", 4)).toBe(0);
+    expect(moveChoice(1, 9, "ArrowDown", 4)).toBe(5);
+    expect(moveChoice(5, 9, "ArrowDown", 4)).toBe(8);
+    expect(moveChoice(5, 9, "ArrowUp", 4)).toBe(1);
+    expect(moveChoice(1, 9, "ArrowUp", 4)).toBe(0);
+    expect(moveChoice(3, 9, "ArrowRight", 4)).toBe(4);
+    expect(moveChoice(0, 9, "ArrowLeft", 1)).toBe(0);
+    expect(moveChoice(2, 3, "ArrowDown", 1)).toBe(2);
+  });
+});
+
+describe("the tree's arrows", () => {
+  // hot (open) > small (folded), Fire; then Snow at the top.
+  const rows = [
+    { depth: 0, fold: "l/hot", open: true },
+    { depth: 1, fold: "l/hot/small", open: false },
+    { depth: 1 },
+    { depth: 0 },
+    { depth: 0, fold: "l/empty", open: true },
+  ];
+
+  it("→ unfolds a folded folder, then goes to its first row; nothing on a resource", () => {
+    expect(treeArrow(rows, 1, "ArrowRight")).toEqual({
+      kind: "fold",
+      fold: "l/hot/small",
+      open: true,
+    });
+    expect(treeArrow(rows, 0, "ArrowRight")).toEqual({ kind: "choose", at: 1 });
+    expect(treeArrow(rows, 2, "ArrowRight")).toEqual({ kind: "none" });
+    // Unfolded with nothing in it: nowhere to go.
+    expect(treeArrow(rows, 4, "ArrowRight")).toEqual({ kind: "none" });
+  });
+
+  it("← folds an unfolded folder, or goes to the folder a row is in; nothing at the top", () => {
+    expect(treeArrow(rows, 0, "ArrowLeft")).toEqual({ kind: "fold", fold: "l/hot", open: false });
+    expect(treeArrow(rows, 2, "ArrowLeft")).toEqual({ kind: "choose", at: 0 });
+    expect(treeArrow(rows, 1, "ArrowLeft")).toEqual({ kind: "choose", at: 0 });
+    expect(treeArrow(rows, 3, "ArrowLeft")).toEqual({ kind: "none" });
+    expect(treeArrow(rows, 9, "ArrowLeft")).toEqual({ kind: "none" });
   });
 });

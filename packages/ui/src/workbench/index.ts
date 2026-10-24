@@ -99,3 +99,8 @@ export {
   type Travels,
   type TreeFolder,
 } from "./explorer.ts";
+export {
+  ResourceExplorer,
+  ResourceExplorerDialog,
+  type ResourceExplorerProps,
+} from "./explorer-view.tsx";
