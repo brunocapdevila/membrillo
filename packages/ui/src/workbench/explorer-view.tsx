@@ -6,9 +6,9 @@
  * chosen. A click chooses, a double click or Enter opens (a folder: goes
  * in); the arrows move the choice (← and → fold, unfold and go up and
  * down a tree); ⌘[ and ⌘] go back and forward, ⌘↑ to the folder above;
- * ⌘D (or the foot's Star) stars the one chosen. It shows what it is given
- * and says what was asked: the app keeps the resources, their pictures and
- * its shelf.
+ * ⌘D (or the foot's Star) stars the one chosen, ⌘⌫ deletes it where the
+ * app lets it. It shows what it is given and says what was asked: the app
+ * keeps the resources, their pictures and its shelf.
  */
 import { Button, Dialog, Modal, SearchField, Toggle, ToggleGroup } from "membrillo-ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -46,6 +46,14 @@ export interface ResourceExplorerProps<R extends Resource> {
   onToggleFavorite: (key: string) => void;
   onOpen: (resource: R) => void;
   onCancel?: () => void;
+  /**
+   * Deletes a resource (the app asks first, if it asks): offered in the foot
+   * and by ⌘⌫ for those `canDelete` allows (all, by default).
+   */
+  onDelete?: (resource: R) => void;
+  canDelete?: (resource: R) => boolean;
+  /** What an empty place says, when the app has better words than the explorer's. */
+  emptyMessage?: (place: Place) => string | undefined;
   /** A resource's picture (a URL), asked as it is shown; none while it is drawn. */
   pictureOf?: (resource: R) => string | undefined;
   /** Where it opens: the first location by default. */
@@ -91,7 +99,10 @@ export function ResourceExplorer<R extends Resource>({
   onToggleFavorite,
   onOpen,
   onCancel,
-  pictureOf = () => undefined,
+  onDelete,
+  canDelete = () => true,
+  emptyMessage = () => undefined,
+  pictureOf,
   start,
   view: controlledView,
   onViewChange,
@@ -177,8 +188,21 @@ export function ResourceExplorer<R extends Resource>({
     // In the filter, ⌘[, ⌘] and ⌘↑ are the field's (⌘↑: the caret to the start).
     const inField = (event.target as HTMLElement).closest("input, textarea") !== null;
     if (inField) return;
+    const deletable =
+      onDelete && chosenEntry?.kind === "resource" && canDelete(chosenEntry.resource as R)
+        ? (chosenEntry.resource as R)
+        : undefined;
     if (mod && event.key === "[") travel(back);
-    else if (mod && event.key === "]") travel(forward);
+    else if (
+      mod &&
+      event.key === "Backspace" &&
+      deletable &&
+      !onControl &&
+      main.current?.contains(event.target as Node)
+    ) {
+      // The choice stays: deleted, it is gone from the entries; asked and kept, it is still there.
+      onDelete?.(deletable);
+    } else if (mod && event.key === "]") travel(forward);
     else if (mod && event.key === "ArrowUp" && place.kind === "folder" && place.folder !== "")
       goTo({ ...place, folder: parentOf(place.folder) });
     else if (
@@ -237,13 +261,15 @@ export function ResourceExplorer<R extends Resource>({
       toggle={() => onToggleFavorite(resource.key)}
     />
   );
+  // A list's first column is for pictures and folders: none of either, no column.
+  const pictured = pictureOf !== undefined || entries.some((entry) => entry.kind === "folder");
   const picture = (entry: Entry<R>, className: string) => {
-    const url = entry.kind === "resource" ? pictureOf(entry.resource) : undefined;
+    const url = entry.kind === "resource" ? pictureOf?.(entry.resource) : undefined;
     return url ? (
       <img className={className} src={url} alt="" />
     ) : (
       <span className={className} aria-hidden>
-        {entry.kind === "folder" ? "📁" : ""}
+        {entry.kind === "folder" ? "📁" : entry.resource.name.slice(0, 1).toUpperCase()}
       </span>
     );
   };
@@ -256,11 +282,12 @@ export function ResourceExplorer<R extends Resource>({
       <p className={css.empty}>
         {filter.trim()
           ? `Nothing here matches “${filter.trim()}”.`
-          : place.kind === "favorites"
-            ? "Nothing starred yet: ☆ stars a resource."
-            : place.kind === "recent"
-              ? "Nothing opened yet."
-              : "This folder is empty."}
+          : (emptyMessage(place) ??
+            (place.kind === "favorites"
+              ? "Nothing starred yet: ☆ stars a resource."
+              : place.kind === "recent"
+                ? "Nothing opened yet."
+                : "This folder is empty."))}
       </p>
     );
   else if (tree)
@@ -308,7 +335,7 @@ export function ResourceExplorer<R extends Resource>({
       <table className={css.list} role="grid" aria-label="Resources">
         <thead>
           <tr>
-            <th className={css.listHead} />
+            {pictured && <th className={css.listHead} />}
             <th className={css.listHead}>Name</th>
             <th className={css.listHead}>Kind</th>
             {filtered && <th className={css.listHead}>Where</th>}
@@ -319,7 +346,7 @@ export function ResourceExplorer<R extends Resource>({
         <tbody>
           {entries.map((entry) => (
             <tr key={entryKey(entry)} className={css.listRow} {...select(entry)}>
-              <td className={css.cell}>{picture(entry, css.thumb)}</td>
+              {pictured && <td className={css.cell}>{picture(entry, css.thumb)}</td>}
               <td className={css.cell}>{nameOf(entry)}</td>
               <td className={`${css.cell} ${css.muted}`}>
                 {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
@@ -467,6 +494,11 @@ export function ResourceExplorer<R extends Resource>({
             onPress={() => onToggleFavorite(chosenEntry.resource.key)}
           >
             {shelf.favorites.includes(chosenEntry.resource.key) ? "★ Starred" : "☆ Star"}
+          </Button>
+        )}
+        {onDelete && chosenEntry?.kind === "resource" && canDelete(chosenEntry.resource as R) && (
+          <Button size="sm" intent="ghost" onPress={() => onDelete(chosenEntry.resource as R)}>
+            Delete
           </Button>
         )}
         {onCancel && (
