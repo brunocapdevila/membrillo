@@ -28,7 +28,15 @@ import {
   TreeItem,
   TreeItemContent,
 } from "react-aria-components";
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import * as css from "./explorer.css.ts";
 import {
   back,
@@ -39,10 +47,12 @@ import {
   entriesAt,
   type ExplorerLocation,
   type ExplorerView,
+  type ExplorerSession,
   forward,
   go,
   here,
   layoutOf,
+  matches,
   parentOf,
   type Place,
   type Resource,
@@ -73,10 +83,17 @@ export interface ResourceExplorerProps<R extends Resource> {
   pictureOf?: (resource: R) => string | undefined;
   /** Where it opens: the first location by default. */
   start?: Place;
+  /** Reports navigation, including Back and Forward, so a host can remember where to reopen. */
+  onPlaceChange?: (place: Place) => void;
+  /** Restores selection, filter, expanded folders and scroll as well as the place and view. */
+  resume?: ExplorerSession;
+  onSessionChange?: (session: ExplorerSession) => void;
   view?: ExplorerView;
   onViewChange?: (view: ExplorerView) => void;
   /** What the foot's button says: "Open" by default. */
   openLabel?: string;
+  /** Focus the filter when this explorer mounts (dialogs enable this by default). */
+  autoFocusFilter?: boolean;
 }
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -145,49 +162,84 @@ export function ResourceExplorer<R extends Resource>({
   emptyMessage = () => undefined,
   pictureOf,
   start,
+  onPlaceChange,
+  resume,
+  onSessionChange,
   view: controlledView,
   onViewChange,
   openLabel = "Open",
+  autoFocusFilter = false,
 }: ResourceExplorerProps<R>) {
   const first: Place =
+    resume?.place ??
     start ??
     (locations[0]
       ? { kind: "folder", location: locations[0].id, folder: "" }
       : { kind: "favorites" });
   const [travels, setTravels] = useState(() => startAt(first));
-  const [ownView, setOwnView] = useState<ExplorerView>("grid");
+  const [ownView, setOwnView] = useState<ExplorerView>(resume?.view ?? "grid");
   const view = controlledView ?? ownView;
   const setView = (next: ExplorerView) => {
     setOwnView(next);
     onViewChange?.(next);
   };
-  const [filter, setFilter] = useState("");
-  const [chosen, setChosen] = useState<string>();
+  const [filter, setFilter] = useState(resume?.filter ?? "");
+  const [chosen, setChosen] = useState<string | undefined>(resume?.chosen);
+  const [scrollTop, setScrollTop] = useState(resume?.scrollTop ?? 0);
   const main = useRef<HTMLDivElement>(null);
   const place = here(travels);
   const entries = useMemo(
     () => entriesAt(resources, place, shelf, filter),
     [resources, place, shelf, filter],
   );
-  const layout = layoutOf(view, place, filter);
+  const layout = layoutOf(view, place);
   const treeShown = layout === "tree";
   const tree = useMemo(
     () =>
-      treeShown && place.kind === "folder" ? treeOf(resources, place.location, place.folder) : null,
-    [treeShown, resources, place],
+      treeShown && place.kind === "folder"
+        ? treeOf(
+            resources.filter((resource) => matches(resource.name, filter)),
+            place.location,
+            place.folder,
+          )
+        : null,
+    [treeShown, resources, place, filter],
   );
   /** The tree's unfolded folders, by their entries' keys. */
-  const [open, setOpen] = useState<ReadonlySet<Key>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<Key>>(() => new Set(resume?.expanded));
+  const [searchCollapsed, setSearchCollapsed] = useState<ReadonlySet<Key>>(() => new Set());
+  // Reveal matching descendants without changing the user's unfiltered expansion state.
+  const expanded = useMemo(
+    () =>
+      tree && filter.trim() && place.kind === "folder"
+        ? new Set(
+            rowsOf(tree, place.location, "all")
+              .filter((entry) => entry.kind === "folder")
+              .map(entryKey)
+              .filter((key) => !searchCollapsed.has(key)),
+          )
+        : open,
+    [tree, filter, place, open, searchCollapsed],
+  );
   /** What is shown: the entries, or the tree's rows as unfolded (what the foot counts). */
   const order = useMemo(
-    () => (tree ? rowsOf(tree, place.kind === "folder" ? place.location : "", open) : entries),
-    [tree, entries, open, place],
+    () => (tree ? rowsOf(tree, place.kind === "folder" ? place.location : "", expanded) : entries),
+    [tree, entries, expanded, place],
   );
   const byKey = useMemo(() => new Map(order.map((entry) => [entryKey(entry), entry])), [order]);
   /** The choice, while it is shown (one folded away, or gone, is no choice). */
   const chosenEntry = chosen === undefined ? undefined : byKey.get(chosen);
   /** Whether focus was on the entries when the place changed: then it goes to the new ones. */
   const refocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = scrollTop;
+    // Collections arrive asynchronously; restore again when their rows become available.
+    // The scroll handler owns changes made by the person.
+  }, [order, view, scrollTop]);
+  useEffect(() => {
+    onSessionChange?.({ place, view, chosen, filter, expanded: [...open].map(String), scrollTop });
+  }, [place, view, chosen, filter, open, scrollTop, onSessionChange]);
 
   /**
    * Goes somewhere: what was chosen and the filter are the place left's.
@@ -198,10 +250,12 @@ export function ResourceExplorer<R extends Resource>({
     if (next === travels) return;
     setTravels(next);
     if (samePlace(here(next), place)) return;
+    onPlaceChange?.(here(next));
     // From the entries (a folder opened, or a key pressed on them), focus follows to the new ones.
     refocus.current = fromEntries || (main.current?.contains(document.activeElement) ?? false);
     setChosen(undefined);
     setFilter("");
+    setScrollTop(0);
   };
   const goTo = (next: Place, fromEntries = false) =>
     travel((travels) => go(travels, next), fromEntries);
@@ -359,7 +413,9 @@ export function ResourceExplorer<R extends Resource>({
                 >
                   <span className={css.twisty} />
                   {picture(entry, css.thumb)}
-                  <span className={css.name}>{resource.name}</span>
+                  <span className={css.name} title={resource.description}>
+                    {resource.name}
+                  </span>
                   {star(resource)}
                 </div>
               )}
@@ -372,8 +428,15 @@ export function ResourceExplorer<R extends Resource>({
       <Tree
         {...collection}
         className={css.tree}
-        expandedKeys={open}
-        onExpandedChange={(keys) => setOpen(new Set(keys))}
+        expandedKeys={expanded}
+        onExpandedChange={(keys) => {
+          if (filter.trim()) {
+            const next = new Set(searchCollapsed);
+            for (const key of expanded) if (!keys.has(key)) next.add(key);
+            for (const key of keys) next.delete(key);
+            setSearchCollapsed(next);
+          } else setOpen(new Set(keys));
+        }}
         onAction={act}
       >
         {items(tree)}
@@ -396,7 +459,12 @@ export function ResourceExplorer<R extends Resource>({
           {entries.map((entry) => (
             <Row key={entryKey(entry)} id={entryKey(entry)} className={css.listRow}>
               {pictured ? <Cell className={css.cell}>{picture(entry, css.thumb)}</Cell> : null}
-              <Cell className={css.cell}>{nameOf(entry)}</Cell>
+              <Cell className={css.cell}>
+                {nameOf(entry)}
+                {entry.kind === "resource" && entry.resource.description && (
+                  <div className={css.description}>{entry.resource.description}</div>
+                )}
+              </Cell>
               <Cell className={`${css.cell} ${css.muted}`}>
                 {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
               </Cell>
@@ -435,6 +503,9 @@ export function ResourceExplorer<R extends Resource>({
               </span>
               {entry.kind === "resource" && star(entry.resource, false)}
             </div>
+            {entry.kind === "resource" && entry.resource.description && (
+              <span className={css.description}>{entry.resource.description}</span>
+            )}
             {filtered && entry.kind === "resource" && (
               <span className={css.muted}>{whereOf(entry.resource, locations)}</span>
             )}
@@ -515,12 +586,14 @@ export function ResourceExplorer<R extends Resource>({
           </Toggle>
         </ToggleGroup>
         <SearchField
+          autoFocus={autoFocusFilter}
           className={css.filter}
           aria-label="Filter"
           placeholder="Filter"
           value={filter}
           onChange={(value) => {
             setFilter(value);
+            setSearchCollapsed(new Set());
             setChosen(undefined);
           }}
         />
@@ -533,7 +606,11 @@ export function ResourceExplorer<R extends Resource>({
           sidePlace({ kind: "folder", location: location.id, folder: "" }, "▤", location.label),
         )}
       </nav>
-      <div className={css.main} ref={main}>
+      <div
+        className={css.main}
+        ref={main}
+        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+      >
         {body}
       </div>
       <div className={css.foot}>
@@ -593,12 +670,15 @@ const folderEntry = <R extends Resource>(location: string, folder: TreeFolder<R>
 function rowsOf<R extends Resource>(
   tree: TreeFolder<R>,
   location: string,
-  open: ReadonlySet<Key>,
+  open: ReadonlySet<Key> | "all",
 ): Entry<R>[] {
   return [
     ...tree.folders.flatMap((folder) => {
       const entry = folderEntry(location, folder);
-      return [entry, ...(open.has(entryKey(entry)) ? rowsOf(folder, location, open) : [])];
+      return [
+        entry,
+        ...(open === "all" || open.has(entryKey(entry)) ? rowsOf(folder, location, open) : []),
+      ];
     }),
     ...tree.resources.map((resource) => ({ kind: "resource" as const, resource })),
   ];
@@ -623,7 +703,7 @@ export function ResourceExplorerDialog<R extends Resource>({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog aria-label={title} style={{ outline: "none" }}>
-        <ResourceExplorer {...props} onCancel={onClose} />
+        <ResourceExplorer autoFocusFilter {...props} onCancel={onClose} />
       </Dialog>
     </Modal>
   );

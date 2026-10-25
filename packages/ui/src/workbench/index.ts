@@ -92,6 +92,7 @@ export {
   type Entry as ExplorerEntry,
   type ExplorerLocation,
   type ExplorerView,
+  type ExplorerSession,
   type FolderEntry,
   type Place as ExplorerPlace,
   type Resource,

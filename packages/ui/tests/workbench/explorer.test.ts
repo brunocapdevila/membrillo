@@ -176,11 +176,10 @@ describe("what the review found", () => {
 });
 
 describe("how a place is drawn", () => {
-  it("is a tree only for a folder not filtered: else the grid, as the arrows read it", () => {
-    expect(layoutOf("tree", top, "")).toBe("tree");
-    expect(layoutOf("tree", top, " fi")).toBe("grid");
-    expect(layoutOf("tree", { kind: "favorites" }, "")).toBe("grid");
-    expect(layoutOf("list", { kind: "recent" }, "x")).toBe("list");
-    expect(layoutOf("grid", top, "")).toBe("grid");
+  it("keeps a folder in tree mode; other places use grid rows", () => {
+    expect(layoutOf("tree", top)).toBe("tree");
+    expect(layoutOf("tree", { kind: "favorites" })).toBe("grid");
+    expect(layoutOf("list", { kind: "recent" })).toBe("list");
+    expect(layoutOf("grid", top)).toBe("grid");
   });
 });

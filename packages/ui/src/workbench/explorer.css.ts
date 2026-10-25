@@ -151,6 +151,12 @@ export const name = style({
   whiteSpace: "nowrap",
 });
 export const muted = style({ color: vars.color.fgMuted, fontSize: vars.font.size.xs });
+export const description = style({
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  lineHeight: 1.4,
+  whiteSpace: "normal",
+});
 
 export const list = style({ width: "100%", borderCollapse: "collapse" });
 export const listHead = style({

@@ -18,6 +18,8 @@ export interface Resource {
   folder: string;
   /** What it is, shown in the list (`Effect`, `Template`). */
   kind?: string;
+  /** Short guidance about the resource, shown with its name. */
+  description?: string;
   /** When it was last changed (ms since 1970). */
   modified?: number;
 }
@@ -33,6 +35,16 @@ export type Place =
   | { kind: "folder"; location: string; folder: string };
 
 export type ExplorerView = "grid" | "list" | "tree";
+
+/** A browser's place and presentation, suitable for restoring after it is closed. */
+export interface ExplorerSession {
+  place: Place;
+  view: ExplorerView;
+  chosen?: string;
+  filter: string;
+  expanded: string[];
+  scrollTop: number;
+}
 
 export type Entry<R extends Resource = Resource> =
   | { kind: "folder"; location: string; folder: string; name: string }
@@ -265,6 +277,6 @@ export const treeOf = <R extends Resource>(
   return root;
 };
 
-/** What a place is drawn as: a tree only for a folder, not filtered; else the grid. */
-export const layoutOf = (view: ExplorerView, place: Place, filter: string): ExplorerView =>
-  view === "tree" ? (place.kind === "folder" && filter.trim() === "" ? "tree" : "grid") : view;
+/** What a place is drawn as: folders keep their tree presentation while filtering. */
+export const layoutOf = (view: ExplorerView, place: Place): ExplorerView =>
+  view === "tree" ? (place.kind === "folder" ? "tree" : "grid") : view;
