@@ -21,6 +21,8 @@ import {
   type SubmenuTriggerProps,
 } from "react-aria-components";
 import { withClass } from "./class-names.ts";
+import { ChoiceFilter } from "./choice-filter.tsx";
+import * as filterCss from "./choice-filter.css.ts";
 import { Popover } from "./popover.tsx";
 
 export { MenuTrigger } from "react-aria-components";
@@ -41,6 +43,24 @@ export function Menu<T extends object>({ className, onAction, ...props }: MenuPr
     <MenuAction.Provider value={action}>
       <AriaMenu {...props} onAction={action} className={withClass(menu, className)} />
     </MenuAction.Provider>
+  );
+}
+
+/** A choice menu with a focused quick filter above its scrollable results. */
+export function SearchMenu<T extends object>({
+  filterLabel,
+  className,
+  ...props
+}: MenuProps<T> & { filterLabel?: string }) {
+  return (
+    <ChoiceFilter label={filterLabel}>
+      <Menu
+        {...props}
+        autoFocus={false}
+        className={withClass(filterCss.results, className)}
+        renderEmptyState={() => <div className={filterCss.empty}>No matches</div>}
+      />
+    </ChoiceFilter>
   );
 }
 

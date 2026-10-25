@@ -2,6 +2,7 @@ export { Button, type ButtonProps } from "./button.tsx";
 export { ContextMenu, type ContextMenuProps } from "./context-menu.tsx";
 export {
   Menu,
+  SearchMenu,
   MenuItem,
   MenuSection,
   MenuSeparator,

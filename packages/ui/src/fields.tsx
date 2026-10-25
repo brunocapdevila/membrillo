@@ -55,6 +55,8 @@ import {
 } from "react-aria-components";
 import { withClass } from "./class-names.ts";
 import { useControlledState } from "./controlled-state.ts";
+import { ChoiceFilter } from "./choice-filter.tsx";
+import * as filterCss from "./choice-filter.css.ts";
 import { Popover } from "./popover.tsx";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
@@ -213,9 +215,10 @@ export function Option({
 }
 
 export type SelectProps<T extends object> = Omit<AriaSelectProps<T>, "children"> &
-  FieldParts & { children: ReactNode; placeholder?: string };
+  FieldParts & { children: ReactNode; placeholder?: string; searchable?: boolean };
 
 export function Select<T extends object>({
+  searchable = false,
   label,
   description,
   errorMessage,
@@ -235,7 +238,19 @@ export function Select<T extends object>({
       </AriaButton>
       <Help description={description} errorMessage={errorMessage} />
       <Popover placement="bottom start" style={{ minWidth: "var(--trigger-width)" }}>
-        <ListBox className={menu}>{children}</ListBox>
+        {searchable ? (
+          <ChoiceFilter>
+            <ListBox
+              className={`${menu} ${filterCss.results}`}
+              autoFocus={false}
+              renderEmptyState={() => <div className={filterCss.empty}>No matches</div>}
+            >
+              {children}
+            </ListBox>
+          </ChoiceFilter>
+        ) : (
+          <ListBox className={menu}>{children}</ListBox>
+        )}
       </Popover>
     </AriaSelect>
   );
