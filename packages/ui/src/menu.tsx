@@ -1,9 +1,11 @@
 import {
   menu,
   menuCheck,
+  menuDescription,
   menuHeader,
   menuItem,
   menuLabel,
+  menuLabelStacked,
   menuSeparator,
   menuTrailing,
 } from "membrillo-design/styles/menu";
@@ -15,6 +17,7 @@ import {
   MenuSection as AriaMenuSection,
   Separator,
   SubmenuTrigger as AriaSubmenuTrigger,
+  Text,
   type MenuItemProps as AriaMenuItemProps,
   type MenuProps,
   type MenuSectionProps as AriaMenuSectionProps,
@@ -68,12 +71,15 @@ export interface MenuItemProps<T> extends Omit<AriaMenuItemProps<T>, "children">
   children: ReactNode;
   /** A keyboard shortcut shown at the end, such as "⌘S". */
   shortcut?: string;
+  /** A second, muted line under the label, read out as the item's description. */
+  description?: ReactNode;
 }
 
-/** An item: its label, a check when selectable, a shortcut or a chevron when it opens a submenu. */
+/** An item: its label (and a description under it), a check when selectable, a shortcut or a chevron when it opens a submenu. */
 export function MenuItem<T extends object>({
   children,
   shortcut,
+  description,
   className,
   textValue,
   ...props
@@ -91,7 +97,16 @@ export function MenuItem<T extends object>({
               {isSelected ? (selectionMode === "single" ? "●" : "✓") : ""}
             </span>
           )}
-          <span className={menuLabel}>{children}</span>
+          {description ? (
+            <span className={menuLabelStacked}>
+              <Text slot="label">{children}</Text>
+              <Text slot="description" className={menuDescription}>
+                {description}
+              </Text>
+            </span>
+          ) : (
+            <span className={menuLabel}>{children}</span>
+          )}
           {hasSubmenu ? (
             <span className={menuTrailing} aria-hidden>
               ›

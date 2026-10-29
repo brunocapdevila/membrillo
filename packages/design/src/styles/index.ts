@@ -3,9 +3,11 @@ export { focusRing } from "./focus.ts";
 export {
   menu,
   menuCheck,
+  menuDescription,
   menuHeader,
   menuItem,
   menuLabel,
+  menuLabelStacked,
   menuSeparator,
   menuTrailing,
 } from "./menu.css.ts";

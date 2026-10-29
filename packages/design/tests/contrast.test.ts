@@ -76,6 +76,19 @@ describe("contrast", () => {
         }
       });
 
+      // A menu item's description: muted on the menu, the fill's text colour on a focused item.
+      // The second pair is the title's own, at 3:1: the dark accent fill (its 500 step) keeps
+      // white text at 3.3 to 3.7:1, short of AA, for buttons as for menus.
+      it("keeps a menu item's description readable, on the menu and on a focused item", () => {
+        const { accent } = tokens.color.intent;
+        for (const side of [0, 1] as const) {
+          const on = (fg: string, bg: string) =>
+            contrastRatio(sidesOf(fg)[side], sidesOf(bg)[side]);
+          expect(on(tokens.color.fgMuted, tokens.color.overlay)).toBeGreaterThanOrEqual(4.5);
+          expect(on(accent.onSolid, accent.solid)).toBeGreaterThanOrEqual(3);
+        }
+      });
+
       for (const intent of intents)
         it(`keeps ${intent} text readable on its fill and its surface`, () => {
           const colors = tokens.color.intent[intent];

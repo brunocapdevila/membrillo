@@ -6,6 +6,9 @@ import { disabled, focused, open } from "./states.ts";
 
 export const menu = style({
   display: "grid",
+  // Rows as tall as their items: a menu with a max height (the command palette) scrolls
+  // rather than squeezing items with a description into one line's height.
+  gridAutoRows: "max-content",
   minWidth: "11rem",
   outline: "none",
   fontSize: vars.font.size.control,
@@ -33,6 +36,29 @@ export const menuItem = style({
 });
 
 export const menuLabel = style({ flex: "1 1 auto" });
+
+/** A label with a description under it. */
+export const menuLabelStacked = style({
+  display: "grid",
+  gap: "1px",
+  flex: "1 1 auto",
+  paddingBlock: vars.space["1"],
+});
+
+/**
+ * An item's second line: smaller and muted, wrapping rather than widening the
+ * menu. Muted by a colour token, not opacity: on a focused item it takes the
+ * accent fill's text colour at full strength (both pairs are in the contrast tests).
+ */
+export const menuDescription = style({
+  maxWidth: "26rem",
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  whiteSpace: "normal",
+  selectors: {
+    [`${menuItem}[data-focused] &`]: { color: vars.color.intent.accent.onSolid },
+  },
+});
 
 /** A keyboard shortcut or submenu chevron, pushed to the end of the item. */
 export const menuTrailing = style({
