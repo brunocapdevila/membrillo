@@ -6,6 +6,9 @@ createGlobalDesignSystem();
 
 export const fill = style({ height: "100%" });
 
+/** A panel's help, opened from its "?" in the tab strip. */
+export const help = style({ width: "20rem", maxWidth: "calc(100vw - 2rem)" });
+
 export const pad = style({
   display: "grid",
   alignContent: "start",

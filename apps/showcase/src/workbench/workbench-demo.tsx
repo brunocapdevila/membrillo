@@ -4,7 +4,9 @@ import { presetThemes } from "membrillo-design/presets/themes";
 import {
   Button,
   DialogBody,
+  DialogTrigger,
   Modal,
+  Popover,
   PortalProvider,
   TextField,
   Toasts,
@@ -197,6 +199,20 @@ const panels: Record<string, PanelSpec> = {
   inspector: { title: "Inspector", render: () => <SceneInspector /> },
   console: {
     title: "Console",
+    // Its own button, in the tab strip while it is the active tab.
+    actions: (
+      <DialogTrigger>
+        <Button size="xs" intent="ghost" iconOnly aria-label="About the console">
+          ?
+        </Button>
+        <Popover placement="bottom end">
+          <DialogBody title="Console" className={css.help}>
+            What the world and the shader graph said, newest last. Its "?" sits in the tab strip: a
+            panel's actions, shown while its tab is the active one.
+          </DialogBody>
+        </Popover>
+      </DialogTrigger>
+    ),
     render: () => (
       <pre className={css.log}>
         {"[12:00:01] world loaded: 64×64×16, 3 materials\n"}
