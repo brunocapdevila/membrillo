@@ -54,6 +54,7 @@ import {
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NodeGraph } from "./node-graph-demo.tsx";
+import { AssetsPanel } from "./workbench-assets.tsx";
 import { SceneInspector, SceneTree, SceneViewport } from "./workbench-scene.tsx";
 import * as css from "./workbench-demo.css.ts";
 
@@ -77,7 +78,7 @@ const codeLayout = (): Layout => ({
         "s2",
         "column",
         [
-          tabs("editors", ["scene", "graph"]),
+          tabs("editors", ["scene", "graph", "assets"]),
           { ...tabs("bottom", ["console", "problems"]), basis: 200 },
         ],
         [0.72, 0.28],
@@ -197,6 +198,7 @@ const panels: Record<string, PanelSpec> = {
     ),
   },
   inspector: { title: "Inspector", render: () => <SceneInspector /> },
+  assets: { title: "Assets", render: () => <AssetsPanel /> },
   console: {
     title: "Console",
     // Its own button, in the tab strip while it is the active tab.

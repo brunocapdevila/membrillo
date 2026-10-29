@@ -59,3 +59,17 @@ export const sceneObject = style({
     },
   },
 });
+
+/** The Assets panel: a bar, then the explorer filling the rest. */
+export const assets = style({ display: "flex", flexDirection: "column", height: "100%" });
+
+export const assetsBar = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: vars.space["2"],
+  paddingInline: vars.space["2"],
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+});
