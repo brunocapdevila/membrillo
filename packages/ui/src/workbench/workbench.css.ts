@@ -202,6 +202,15 @@ export const tabStrip = style({
   scrollbarWidth: "none",
 });
 
+/** The active panel's own buttons, after the tabs and before the overflow button. */
+export const panelActions = style({
+  display: "flex",
+  alignItems: "center",
+  flexShrink: 0,
+  gap: vars.space["0.5"],
+  paddingInline: vars.space["1"],
+});
+
 export const overflowButton = style({
   alignSelf: "center",
   flexShrink: 0,

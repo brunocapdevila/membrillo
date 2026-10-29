@@ -55,6 +55,13 @@ export interface PanelSpec {
   render: () => ReactNode;
   /** Whether it can be closed; true by default. */
   closable?: boolean;
+  /**
+   * The panel's own buttons, such as a "?" or a filter, at the end of its
+   * group's tab strip while it is the active tab (as a view's actions in VS
+   * Code). They are not tabs: Tab reaches them after the strip, and the
+   * strip's arrows and Delete leave them alone.
+   */
+  actions?: ReactNode;
 }
 
 export interface DockViewProps {
@@ -360,6 +367,7 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
     event.stopPropagation();
   };
   const maximize = () => context.change(toggleMaximizedGroup(context.layout(), group.id));
+  const actions = context.panels[group.active]?.actions;
 
   return (
     <Tabs
@@ -401,6 +409,11 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
             ))}
           </TabList>
         </ContextMenu>
+        {actions && (
+          <div className={css.panelActions} data-panel-actions={group.active}>
+            {actions}
+          </div>
+        )}
         {overflowing && (
           <MenuTrigger>
             <Button
