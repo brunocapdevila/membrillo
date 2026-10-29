@@ -8,7 +8,10 @@
  * down a tree); ⌘[ and ⌘] go back and forward, ⌘↑ to the folder above;
  * ⌘D (or the foot's Star) stars the one chosen, ⌘⌫ deletes it where the
  * app lets it. It shows what it is given and says what was asked: the app
- * keeps the resources, their pictures and its shelf.
+ * keeps the resources, their pictures and its shelf. A dialog's size by
+ * default (`ResourceExplorerDialog`); `fill` fits it to a dock panel, where
+ * `places={false}` drops the sidebar, `onChoose` follows the choice and
+ * `selected` chooses one for it.
  */
 import { Button, Dialog, Modal, SearchField, Toggle, ToggleGroup } from "membrillo-ui";
 import {
@@ -48,6 +51,7 @@ import {
   type ExplorerLocation,
   type ExplorerView,
   type ExplorerSession,
+  foldersTo,
   forward,
   go,
   here,
@@ -94,6 +98,30 @@ export interface ResourceExplorerProps<R extends Resource> {
   openLabel?: string;
   /** Focus the filter when this explorer mounts (dialogs enable this by default). */
   autoFocusFilter?: boolean;
+  /**
+   * Fills its container (a dock panel) instead of taking a dialog's size.
+   * False by default.
+   */
+  fill?: boolean;
+  /** Shows the sidebar of places (favorites, recent, the locations). True by default. */
+  places?: boolean;
+  /** A class for its root, after its own. */
+  className?: string;
+  /**
+   * The chosen resource changed by hand: one clicked or reached with the
+   * arrows, or none (unchosen, a folder chosen, the place or the filter
+   * changed). Told once per change.
+   */
+  onChoose?: (resource: R | undefined) => void;
+  /**
+   * The chosen resource, by key: controlled, so pair it with `onChoose`. While
+   * it is given and differs from the choice, the explorer goes to it (unfolds
+   * the tree down to it, or goes to its folder, clearing a filter that hides
+   * it), chooses it and scrolls it into sight; a key not among the resources
+   * yet is chosen once it arrives. Hand choices go out through `onChoose`, for
+   * the host to echo back. Unset, the explorer keeps its own choice.
+   */
+  selected?: string;
 }
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -169,6 +197,11 @@ export function ResourceExplorer<R extends Resource>({
   onViewChange,
   openLabel = "Open",
   autoFocusFilter = false,
+  fill = false,
+  places = true,
+  className,
+  onChoose,
+  selected,
 }: ResourceExplorerProps<R>) {
   const first: Place =
     resume?.place ??
@@ -231,6 +264,14 @@ export function ResourceExplorer<R extends Resource>({
   const chosenEntry = chosen === undefined ? undefined : byKey.get(chosen);
   /** Whether focus was on the entries when the place changed: then it goes to the new ones. */
   const refocus = useRef(false);
+  /** The resource `onChoose` last told, so it tells each change once. */
+  const told = useRef<string | undefined>(resume?.chosen);
+  /** Tells the host the resource now chosen by hand, or none, if that changed. */
+  const tell = (resource: R | undefined) => {
+    if (told.current === resource?.key) return;
+    told.current = resource?.key;
+    onChoose?.(resource);
+  };
 
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = scrollTop;
@@ -254,6 +295,7 @@ export function ResourceExplorer<R extends Resource>({
     // From the entries (a folder opened, or a key pressed on them), focus follows to the new ones.
     refocus.current = fromEntries || (main.current?.contains(document.activeElement) ?? false);
     setChosen(undefined);
+    tell(undefined);
     setFilter("");
     setScrollTop(0);
   };
@@ -264,14 +306,76 @@ export function ResourceExplorer<R extends Resource>({
       goTo({ kind: "folder", location: entry.location, folder: entry.folder }, true);
     else onOpen(entry.resource);
   };
-  // Gone somewhere from the entries: focus on the new place's first entry, not lost to the page.
+  // Gone somewhere from the entries: focus on the new place's chosen entry (one `selected` went
+  // to) or its first, not lost to the page.
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
     (
-      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected]') ?? main.current
+      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
+      main.current?.querySelector<HTMLElement>('[role="row"]') ??
+      main.current
     )?.focus();
   }, [travels]);
+
+  // `selected`, controlled: while it differs from the choice, the explorer goes to it and chooses it.
+  const reveal = useRef<string | undefined>(undefined);
+  const resource = useMemo(
+    () => (selected === undefined ? undefined : resources.find((one) => one.key === selected)),
+    [selected, resources],
+  );
+  useEffect(() => {
+    if (!resource || resource.key === chosen) return;
+    const key = resource.key;
+    reveal.current = key;
+    told.current = key;
+    if (!byKey.has(key)) {
+      // Out of sight: no filter hides it, and the tree unfolds down to it or it goes to its folder.
+      if (filter !== "") setFilter("");
+      if (searchCollapsed.size > 0) setSearchCollapsed(new Set());
+      const unfold =
+        layout === "tree" && place.kind === "folder" && place.location === resource.location
+          ? foldersTo(place.folder, resource.folder)
+          : undefined;
+      const folded = (unfold ?? [])
+        .map((folder) => `folder:${resource.location}/${folder}`)
+        .filter((folderKey) => !open.has(folderKey));
+      if (folded.length > 0) setOpen(new Set([...open, ...folded]));
+      else if (!unfold) {
+        const next = go(travels, {
+          kind: "folder",
+          location: resource.location,
+          folder: resource.folder,
+        });
+        if (next !== travels) {
+          setTravels(next);
+          onPlaceChange?.(here(next));
+          refocus.current = main.current?.contains(document.activeElement) ?? false;
+          setScrollTop(0);
+        }
+      }
+    }
+    setChosen(key);
+  }, [
+    resource,
+    chosen,
+    byKey,
+    filter,
+    searchCollapsed,
+    layout,
+    place,
+    open,
+    travels,
+    onPlaceChange,
+  ]);
+  // The resource `selected` went to scrolls into sight once it is drawn.
+  useEffect(() => {
+    if (reveal.current === undefined) return;
+    const row = main.current?.querySelector(`[data-key="${CSS.escape(reveal.current)}"]`);
+    if (!row) return;
+    reveal.current = undefined;
+    row.scrollIntoView({ block: "nearest" });
+  }, [order, chosen]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const mod = event.metaKey || event.ctrlKey;
@@ -317,6 +421,8 @@ export function ResourceExplorer<R extends Resource>({
     onSelectionChange: (keys: Selection) => {
       const [key] = keys === "all" ? [] : [...keys];
       setChosen(key === undefined ? undefined : String(key));
+      const entry = key === undefined ? undefined : byKey.get(String(key));
+      tell(entry?.kind === "resource" ? entry.resource : undefined);
     },
   };
   const act = (key: Key) => {
@@ -531,7 +637,18 @@ export function ResourceExplorer<R extends Resource>({
 
   return (
     // The keys are the explorer's own while focus is in it.
-    <div className={css.explorer} onKeyDown={onKeyDown}>
+    <div
+      data-explorer
+      className={[
+        css.explorer,
+        fill ? css.explorerFill : "",
+        places ? "" : css.explorerWithoutPlaces,
+        className ?? "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      onKeyDown={onKeyDown}
+    >
       <div className={css.top}>
         <Button
           size="sm"
@@ -595,17 +712,20 @@ export function ResourceExplorer<R extends Resource>({
             setFilter(value);
             setSearchCollapsed(new Set());
             setChosen(undefined);
+            tell(undefined);
           }}
         />
       </div>
-      <nav className={css.side} aria-label="Places">
-        {sidePlace({ kind: "favorites" }, "★", "Favorites")}
-        {sidePlace({ kind: "recent" }, "◷", "Recent")}
-        <div className={css.sideHeading}>Locations</div>
-        {locations.map((location) =>
-          sidePlace({ kind: "folder", location: location.id, folder: "" }, "▤", location.label),
-        )}
-      </nav>
+      {places && (
+        <nav className={css.side} aria-label="Places">
+          {sidePlace({ kind: "favorites" }, "★", "Favorites")}
+          {sidePlace({ kind: "recent" }, "◷", "Recent")}
+          <div className={css.sideHeading}>Locations</div>
+          {locations.map((location) =>
+            sidePlace({ kind: "folder", location: location.id, folder: "" }, "▤", location.label),
+          )}
+        </nav>
+      )}
       <div
         className={css.main}
         ref={main}

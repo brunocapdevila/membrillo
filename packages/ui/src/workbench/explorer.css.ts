@@ -22,6 +22,20 @@ export const explorer = style({
   outline: "none",
 });
 
+/** Filling its container, a dock panel's body, instead of a dialog's size. */
+export const explorerFill = style({
+  width: "100%",
+  height: "100%",
+  minWidth: 0,
+  minHeight: 0,
+});
+
+/** Without the sidebar of places: the entries take its column. */
+export const explorerWithoutPlaces = style({
+  gridTemplateAreas: `"top" "main" "foot"`,
+  gridTemplateColumns: "minmax(0, 1fr)",
+});
+
 export const top = style({
   gridArea: "top",
   display: "flex",

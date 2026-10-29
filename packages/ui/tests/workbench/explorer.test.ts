@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  foldersTo,
   back,
   canGoBack,
   canGoForward,
@@ -172,6 +173,18 @@ describe("what the review found", () => {
     expect(tree).toMatchObject({ name: "hot", folder: "hot" });
     expect(tree.folders.map((one) => one.name)).toEqual(["small"]);
     expect(tree.resources.map((one) => one.key)).toEqual(["Fire", "Sparks"]);
+  });
+});
+
+describe("the folders to unfold", () => {
+  it("are each folder from the tree's top down to the one asked, or none when not under it", () => {
+    expect(foldersTo("", "a/b")).toEqual(["a", "a/b"]);
+    expect(foldersTo("a", "a/b/c")).toEqual(["a/b", "a/b/c"]);
+    expect(foldersTo("/a/", "a//b")).toEqual(["a/b"]);
+    expect(foldersTo("a", "a")).toEqual([]);
+    expect(foldersTo("", "")).toEqual([]);
+    expect(foldersTo("a", "ab")).toBeUndefined();
+    expect(foldersTo("a/b", "a")).toBeUndefined();
   });
 });
 

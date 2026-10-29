@@ -277,6 +277,19 @@ export const treeOf = <R extends Resource>(
   return root;
 };
 
+/**
+ * The folders to unfold, from `within` down, for `folder` to show in a tree
+ * of `within`: each one under `within` to `folder` itself (none when they
+ * are the same); undefined when `folder` is not under `within`.
+ */
+export const foldersTo = (within: string, folder: string): string[] | undefined => {
+  const top = tidy(within);
+  const to = tidy(folder);
+  if (!under(to, top)) return undefined;
+  const below = (top === "" ? to : to.slice(top.length)).split("/").filter(Boolean);
+  return below.map((_, at) => [...(top === "" ? [] : [top]), ...below.slice(0, at + 1)].join("/"));
+};
+
 /** What a place is drawn as: folders keep their tree presentation while filtering. */
 export const layoutOf = (view: ExplorerView, place: Place): ExplorerView =>
   view === "tree" ? (place.kind === "folder" ? "tree" : "grid") : view;
