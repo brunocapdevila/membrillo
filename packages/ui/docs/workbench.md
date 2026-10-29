@@ -1,0 +1,81 @@
+# membrillo-workbench
+
+An editor's shell for React, on membrillo-ui: the frame, a menu bar and a command palette over one registry of
+commands, dockable panels in tab groups and floating windows, a pan-and-zoom viewport, an inspector and a resource
+explorer. The models are plain data and pure functions (`commands.ts`, `dock.ts`, `windows.ts`, `viewport.ts`,
+`explorer.ts`, tested whole); the views draw them.
+
+## The rule: pure view
+
+Props in, callbacks out. A view keeps no app state and imports nothing of an app: the layout, the open windows, the
+resources, what is chosen and what is starred belong to the app, which passes them in and is told what changed. Where
+a view keeps a state of its own (the explorer's place and filter), the app can restore it (`resume`) or control it.
+App models live in the app or its `milundo-*` packages, never here.
+
+## The shell
+
+- **`Workbench`**: the frame, `menuBar`, `toolbar`, `activityBar`, `statusBar` (each optional) around its children,
+  usually a `DockView` with a `WindowLayer` over it. `ActivityBar` and `StatusBar` (`end` for its right side) fill
+  two of its slots.
+- **Commands.** `createCommandRegistry(platform)` holds the app's `Command`s and `CommandsProvider` hands it down;
+  `useCommand` registers one while a component is mounted. A `Command` is `id`, `title`, `run`, and optionally
+  `category` (the palette's group), `keybinding` (`"Mod+S"`, a chord `"Mod+K Mod+S"`), `enabled()` and `description`:
+  a line on what it does, shown under its title in the menu bar and the palette, and searched by the palette.
+- **`MenuBar`**: `menus` as `MenuSpec`s (a label, then entries: a command by id, a separator or a submenu); one open,
+  the others open as the pointer moves over them.
+- **`CommandPalette`**: every command, filtered as you type (category, title and description), on ⇧⌘P and F1.
+
+## Panels
+
+**`DockView`** draws a `Layout` (tab groups in splits, floating windows, a maximised group) and gives back every
+change through `onLayoutChange`; `dock.ts` has the operations an app runs itself (`addPanel`, `revealPanel`,
+`movePanel`, `floatPanel`…). Tabs are dragged to join a group, split beside it, dock along an edge or float; F6
+steps between groups. Its `panels` say what each panel is, a `PanelSpec`:
+
+| Field      | What it does                                                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`    | The tab's text                                                                                                                                                                                                                                         |
+| `render`   | The panel's content                                                                                                                                                                                                                                    |
+| `closable` | False keeps it open; true by default                                                                                                                                                                                                                   |
+| `actions`  | The panel's own buttons (a "?", a filter) at the end of its group's tab strip while it is the active tab, before "All tabs", as a view's actions in VS Code; in floating windows and a maximised group too; not tabs: Tab reaches them after the strip |
+
+`WindowLayer` and `Window` are free-floating windows of their own (`createWindowStore`, `openWindowIn`).
+
+## Views
+
+- **`Viewport`**: a world that pans and zooms over a grid; `view` controlled or `defaultView`, `bounds` to fit,
+  `overlay` for screen-space content, `grid`, `controls`, `panWithPrimary`.
+- **`Inspector`**: `schema` (`Property`s) over the selected `objects`, mixed values shown as such, `onChange(key,
+update)` applied to each.
+- **`ResourceExplorer`**: a simplified Finder over an app's `Resource`s in `locations` and folders: grid, list or
+  tree, a filter, back and forward, favorites and recent from the app's `shelf`. `ResourceExplorerDialog` is the
+  same in a modal (an app's Open…). The explorer's own props:
+
+| Prop                        | What it does                                                                                                                                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onOpen`, `onDelete`        | A resource opened (double click, Enter, the foot's button), or deleted where `canDelete` lets it                                                                                                                                                          |
+| `onToggleFavorite`          | A star toggled; the app keeps the `shelf`                                                                                                                                                                                                                 |
+| `fill`                      | Fills its container (a dock panel) instead of a dialog's size; false by default                                                                                                                                                                           |
+| `places`                    | The sidebar of places (favorites, recent, locations); true by default. Hidden, a Places menu in the top bar reaches them all                                                                                                                              |
+| `selected` + `onChoose`     | The chosen resource, controlled: while `selected` differs from the choice, the explorer goes to it (unfolds the tree, or goes to its folder) and scrolls it into sight; `onChoose(resource or undefined)` tells each hand choice for the app to echo back |
+| `resume`, `onSessionChange` | Its place, view, filter, open folders and scroll, to restore when it opens again                                                                                                                                                                          |
+| `className`                 | A class on its root, which carries `data-explorer`                                                                                                                                                                                                        |
+
+The membrillo site's workbench (`membrillo/apps/playground`, `workbench.html`) uses every part, and `vp run check:ui`
+drives it in a browser.
+
+## References
+
+Outside:
+
+- [VS Code's workbench](https://code.visualstudio.com/docs/getstarted/userinterface): the menu bar, command palette,
+  activity bar, and a view's actions in its title.
+- [Dockview](https://dockview.dev/) and Unity's editor: tab groups that split, dock along edges and float.
+- macOS Finder: the explorer's places, path, views and back and forward.
+
+Our docs:
+
+- [membrillo-ui](../membrillo-ui/README.md): the components it is built from.
+- [docs/milundo-kit.md](../../../docs/milundo-kit.md): the editors built on it, and where their models live.
+- [The motas editor](../../../motas/README.md) and the assets playground (`milundo-kit/apps/assets-playground`): apps
+  on the workbench.
