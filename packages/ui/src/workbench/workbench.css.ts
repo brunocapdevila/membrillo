@@ -1,5 +1,6 @@
 import { createVar, style } from "@vanilla-extract/css";
 import { focusRing } from "membrillo-design/styles/focus";
+import { menuItem } from "membrillo-design/styles/menu";
 import { nestedRadius, vars } from "membrillo-design/theme";
 
 // The shell: fixed regions around the dock, a CSS grid sized by variables.
@@ -315,9 +316,13 @@ export const paletteBody = style({
 
 export const paletteList = style({ maxHeight: "50vh", overflow: "auto" });
 
+/** A command's category before its title: muted, and the fill's text colour on a focused item. */
 export const paletteCategory = style({
-  color: vars.color.fgSubtle,
+  color: vars.color.fgMuted,
   marginInlineEnd: vars.space["1"],
+  selectors: {
+    [`${menuItem}[data-focused] &`]: { color: vars.color.intent.accent.onSolid },
+  },
 });
 
 // The viewport: a world that pans and zooms over a grid, screen-space overlays on top.
