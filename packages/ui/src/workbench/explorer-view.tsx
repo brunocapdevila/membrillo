@@ -13,7 +13,19 @@
  * `places={false}` drops the sidebar, `onChoose` follows the choice and
  * `selected` chooses one for it.
  */
-import { Button, Dialog, Modal, SearchField, Toggle, ToggleGroup } from "membrillo-ui";
+import {
+  Button,
+  Dialog,
+  Menu,
+  MenuItem,
+  MenuSection,
+  MenuTrigger,
+  Modal,
+  Popover,
+  SearchField,
+  Toggle,
+  ToggleGroup,
+} from "membrillo-ui";
 import {
   Button as AriaButton,
   Cell,
@@ -620,20 +632,33 @@ export function ResourceExplorer<R extends Resource>({
       </GridList>
     );
 
-  const sidePlace = (target: Place, icon: string, label: string) => (
+  // The places, for the sidebar or, with it hidden, the places menu.
+  const links = placeLinks(locations);
+  const shelfLinks = links.filter((link) => link.place.kind !== "folder");
+  const locationLinks = links.filter((link) => link.place.kind === "folder");
+  const sidePlace = (link: PlaceLink) => (
     <button
-      key={label}
+      key={link.key}
       type="button"
       className={css.place}
-      aria-current={samePlace(place, target) || undefined}
-      onClick={() => goTo(target)}
+      aria-current={samePlace(place, link.place) || undefined}
+      onClick={() => goTo(link.place)}
     >
       <span className={css.placeIcon} aria-hidden>
-        {icon}
+        {link.icon}
       </span>
-      {label}
+      {link.label}
     </button>
   );
+  const menuPlace = (link: PlaceLink) => (
+    <MenuItem key={link.key} id={link.key} textValue={link.label}>
+      <span className={css.menuPlaceIcon} aria-hidden>
+        {link.icon}
+      </span>
+      {link.label}
+    </MenuItem>
+  );
+  const holding = links.find((link) => holds(link, place));
 
   return (
     // The keys are the explorer's own while focus is in it.
@@ -670,6 +695,29 @@ export function ResourceExplorer<R extends Resource>({
         >
           ›
         </Button>
+        {!places && (
+          // The sidebar hidden, its places are a menu: every one still reachable, the current marked.
+          <MenuTrigger>
+            <Button size="sm" intent="ghost" iconOnly aria-label="Places">
+              ▤
+            </Button>
+            <Popover placement="bottom start">
+              <Menu
+                aria-label="Places"
+                selectionMode="single"
+                selectedKeys={holding ? [holding.key] : []}
+                onAction={(key) => {
+                  // The place it is in (a folder of that location, too) goes nowhere.
+                  const link = links.find((one) => one.key === key);
+                  if (link && link !== holding) goTo(link.place);
+                }}
+              >
+                {shelfLinks.map(menuPlace)}
+                <MenuSection title="Locations">{locationLinks.map(menuPlace)}</MenuSection>
+              </Menu>
+            </Popover>
+          </MenuTrigger>
+        )}
         <nav className={css.crumbs} aria-label="Path">
           {crumbsOf(place, locations).map((crumb, at, all) => (
             <span key={at} className={css.crumb}>
@@ -718,12 +766,9 @@ export function ResourceExplorer<R extends Resource>({
       </div>
       {places && (
         <nav className={css.side} aria-label="Places">
-          {sidePlace({ kind: "favorites" }, "★", "Favorites")}
-          {sidePlace({ kind: "recent" }, "◷", "Recent")}
+          {shelfLinks.map(sidePlace)}
           <div className={css.sideHeading}>Locations</div>
-          {locations.map((location) =>
-            sidePlace({ kind: "folder", location: location.id, folder: "" }, "▤", location.label),
-          )}
+          {locationLinks.map(sidePlace)}
         </nav>
       )}
       <div
@@ -771,6 +816,31 @@ export function ResourceExplorer<R extends Resource>({
     </div>
   );
 }
+
+/** A place the sidebar and the places menu go to: the favorites, the recent, a location's top. */
+interface PlaceLink {
+  key: string;
+  place: Place;
+  icon: string;
+  label: string;
+}
+
+const placeLinks = (locations: readonly ExplorerLocation[]): PlaceLink[] => [
+  { key: "favorites", place: { kind: "favorites" }, icon: "★", label: "Favorites" },
+  { key: "recent", place: { kind: "recent" }, icon: "◷", label: "Recent" },
+  ...locations.map((location) => ({
+    key: `location:${location.id}`,
+    place: { kind: "folder" as const, location: location.id, folder: "" },
+    icon: "▤",
+    label: location.label,
+  })),
+];
+
+/** Whether `place` is in a link's place: a location holds every folder in it. */
+const holds = (link: PlaceLink, place: Place) =>
+  link.place.kind === "folder"
+    ? place.kind === "folder" && place.location === link.place.location
+    : samePlace(link.place, place);
 
 /** Where a resource is: its location and folders, as the path shows them. */
 const whereOf = (resource: Resource, locations: readonly ExplorerLocation[]) =>

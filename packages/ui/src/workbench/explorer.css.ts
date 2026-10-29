@@ -109,6 +109,14 @@ export const place = style({
 });
 export const placeIcon = style({ width: "1rem", textAlign: "center", color: vars.color.fgMuted });
 
+/** A place's glyph in the places menu: in the item's own colour, focused or not. */
+export const menuPlaceIcon = style({
+  display: "inline-block",
+  width: "1rem",
+  marginInlineEnd: vars.space["1.5"],
+  textAlign: "center",
+});
+
 export const main = style({
   gridArea: "main",
   minHeight: 0,
