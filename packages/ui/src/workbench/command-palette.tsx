@@ -8,7 +8,8 @@ import { useCommand, useCommandRegistry, useCommands } from "./keyboard.tsx";
 import * as css from "./workbench.css.ts";
 
 /**
- * The command palette: every command, searchable, with its shortcut. Opens
+ * The command palette: every command, searchable, with its shortcut and
+ * its description. Opens
  * on ⇧⌘P (Ctrl+Shift+P) or F1; Enter runs the chosen command.
  */
 export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: string }) {
@@ -58,10 +59,11 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
               <MenuItem
                 key={command.id}
                 id={command.id}
-                textValue={`${command.category ?? ""} ${command.title}`}
+                textValue={`${command.category ?? ""} ${command.title} ${command.description ?? ""}`}
                 shortcut={
                   command.keybinding && formatKeybinding(command.keybinding, registry.platform)
                 }
+                description={command.description}
                 isDisabled={command.enabled ? !command.enabled() : false}
               >
                 {command.category && (

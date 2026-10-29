@@ -6,6 +6,8 @@
 export interface Command {
   id: string;
   title: string;
+  /** A line on what it does, under its title in menus and the palette. */
+  description?: string;
   /** Groups commands in the palette, such as "File" or "View". */
   category?: string;
   /** Keys that run it: "Mod+S", "Shift+Alt+F", a chord "Mod+K Mod+S", or "F1". */

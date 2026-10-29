@@ -31,7 +31,7 @@ function entries(items: MenuEntry[], key = ""): ReactNode[] {
   });
 }
 
-/** A command as a menu item: its title, its shortcut, disabled while it cannot run. */
+/** A command as a menu item: its title and description, its shortcut, disabled while it cannot run. */
 function CommandItem({ id }: { id: string }) {
   const registry = useCommandRegistry();
   useCommands();
@@ -41,6 +41,7 @@ function CommandItem({ id }: { id: string }) {
     <MenuItem
       id={id}
       shortcut={command.keybinding && formatKeybinding(command.keybinding, registry.platform)}
+      description={command.description}
       isDisabled={command.enabled ? !command.enabled() : false}
     >
       {command.title}
