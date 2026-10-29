@@ -1,5 +1,6 @@
+import { lightnessFor } from "./contrast.ts";
 import { elevations, layeredShadow } from "./shadows.ts";
-import { lightDark, oklch, ramp, type Ramp } from "./palette.ts";
+import { lightDark, lightnessOf, oklch, ramp, rampColor, type Ramp } from "./palette.ts";
 
 /**
  * Every token of a design system, and how a partial one falls back to stock.
@@ -47,19 +48,29 @@ const intentNames = ["accent", "danger", "warning", "success", "info"] as const;
 export type Intent = (typeof intentNames)[number];
 
 /**
- * Colours for one intent: a solid fill, its text, and a quiet surface. In
+ * Colours for one intent: a solid fill (white text on it at AA), its text, and a quiet surface. In
  * dark mode the surface is a faint tint, not the ramp's darkest (and most
  * saturated) step.
  */
-const intentFrom = (r: Ramp, hue: number, chroma: number) => ({
-  solid: lightDark(r[600], r[500]),
-  solidHover: lightDark(r[700], r[400]),
-  solidActive: lightDark(r[800], r[300]),
-  onSolid: oklch(0.99, 0, 0),
-  text: lightDark(r[700], r[300]),
-  surface: lightDark(r[50], oklch(0.25, chroma * 0.25, hue)),
-  border: lightDark(r[200], r[800]),
-});
+const intentFrom = (r: Ramp, hue: number, chroma: number) => {
+  const onSolid = oklch(0.99, 0, 0);
+  const along = (lightness: number) => rampColor(hue, chroma, lightness);
+  // The fill keeps its text at AA in both modes: the ramp's 600 step (light) and 500 (dark),
+  // darkened along the ramp only as far as that takes. Hovered and pressed, a little darker still.
+  const [light, dark] = ([600, 500] as const).map((step) =>
+    lightnessFor(onSolid, lightnessOf[step], along, 4.5),
+  ) as [number, number];
+  const fill = (darker: number) => lightDark(along(light - darker), along(dark - darker));
+  return {
+    solid: fill(0),
+    solidHover: fill(0.04),
+    solidActive: fill(0.08),
+    onSolid,
+    text: lightDark(r[700], r[300]),
+    surface: lightDark(r[50], oklch(0.25, chroma * 0.25, hue)),
+    border: lightDark(r[200], r[800]),
+  };
+};
 
 /** A surface level's lightness, in light mode and in dark mode. */
 const surfaceLightness = (level: number, surfaceStep: number) =>

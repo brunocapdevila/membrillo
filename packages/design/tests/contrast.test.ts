@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { contrastRatio, luminance, sidesOf } from "../src/theme/contrast.ts";
+import { contrastRatio, lightnessFor, luminance, sidesOf } from "../src/theme/contrast.ts";
+import { rampColor } from "../src/theme/palette.ts";
 import { presets } from "../src/presets/presets.ts";
 import { resolveTokens, type DesignSystemInput, type Intent } from "../src/theme/tokens.ts";
 
@@ -18,6 +19,17 @@ describe("contrast", () => {
   it("measures black on white as 21 and a colour on itself as 1", () => {
     expect(contrastRatio("oklch(0 0 0)", "oklch(1 0 0)")).toBeCloseTo(21, 1);
     expect(contrastRatio("oklch(0.5 0.1 200)", "oklch(0.5 0.1 200)")).toBe(1);
+  });
+
+  it("darkens a fill along its ramp only as far as its text needs, or says it cannot", () => {
+    const white = "oklch(0.99 0 0)";
+    const along = (lightness: number) => rampColor(255, 0.17, lightness);
+    const lightness = lightnessFor(white, 0.62, along, 4.5);
+    expect(lightness).toBeLessThan(0.62);
+    expect(contrastRatio(white, along(lightness))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(white, along(lightness + 0.005))).toBeLessThan(4.5);
+    expect(lightnessFor(white, 0.4, along, 4.5)).toBe(0.4);
+    expect(() => lightnessFor(white, 0.62, along, 30)).toThrow(/No lightness under 0.62/);
   });
 
   it("refuses colours it cannot read", () => {
@@ -76,16 +88,15 @@ describe("contrast", () => {
         }
       });
 
-      // A menu item's description: muted on the menu, the fill's text colour on a focused item.
-      // The second pair is the title's own, at 3:1: the dark accent fill (its 500 step) keeps
-      // white text at 3.3 to 3.7:1, short of AA, for buttons as for menus.
-      it("keeps a menu item's description readable, on the menu and on a focused item", () => {
+      // A menu item's description and a palette item's category: muted on the menu, the fill's
+      // text colour on a focused item.
+      it("keeps a menu item's second text at AA, on the menu and on a focused item", () => {
         const { accent } = tokens.color.intent;
         for (const side of [0, 1] as const) {
           const on = (fg: string, bg: string) =>
             contrastRatio(sidesOf(fg)[side], sidesOf(bg)[side]);
           expect(on(tokens.color.fgMuted, tokens.color.overlay)).toBeGreaterThanOrEqual(4.5);
-          expect(on(accent.onSolid, accent.solid)).toBeGreaterThanOrEqual(3);
+          expect(on(accent.onSolid, accent.solid)).toBeGreaterThanOrEqual(4.5);
         }
       });
 
@@ -95,7 +106,9 @@ describe("contrast", () => {
           for (const side of [0, 1] as const) {
             const on = (fg: string, bg: string) =>
               contrastRatio(sidesOf(fg)[side], sidesOf(bg)[side]);
-            expect(on(colors.onSolid, colors.solid)).toBeGreaterThanOrEqual(3);
+            // A fill carries text (a button, a focused menu item): AA, hovered and pressed too.
+            for (const fill of [colors.solid, colors.solidHover, colors.solidActive])
+              expect(on(colors.onSolid, fill)).toBeGreaterThanOrEqual(4.5);
             expect(on(colors.text, colors.surface)).toBeGreaterThanOrEqual(4.5);
           }
         });

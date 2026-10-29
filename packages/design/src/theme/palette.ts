@@ -8,7 +8,7 @@ export type RampStep = (typeof rampSteps)[number];
 export type Ramp = Record<RampStep, string>;
 
 /** Perceived lightness of each step, near white at 50 to near black at 950. */
-const lightnessOf: Record<RampStep, number> = {
+export const lightnessOf: Record<RampStep, number> = {
   50: 0.975,
   100: 0.94,
   200: 0.88,
@@ -36,12 +36,14 @@ export const oklch = (lightness: number, chroma: number, hue: number, alpha?: nu
  */
 export function ramp(hue: number, chroma: number): Ramp {
   const out = {} as Ramp;
-  for (const step of rampSteps) {
-    const lightness = lightnessOf[step];
-    const fade = Math.max(0.15, 4 * lightness * (1 - lightness));
-    out[step] = oklch(lightness, chroma * fade, hue);
-  }
+  for (const step of rampSteps) out[step] = rampColor(hue, chroma, lightnessOf[step]);
   return out;
+}
+
+/** A ramp's colour at any lightness, not only at its steps: its chroma faded as theirs is. */
+export function rampColor(hue: number, chroma: number, lightness: number): string {
+  const fade = Math.max(0.15, 4 * lightness * (1 - lightness));
+  return oklch(lightness, chroma * fade, hue);
 }
 
 /** A value that follows the colour scheme: `light` in light mode, `dark` in dark. */

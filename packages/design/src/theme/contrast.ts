@@ -2,7 +2,6 @@
  * WCAG contrast between colours written as `oklch(L C H)`, the form the
  * palette produces. Colours outside sRGB are clipped, as a screen would.
  */
-
 const parse = (color: string) => {
   const match = /oklch\(([\d.]+) ([\d.]+) ([\d.]+)/.exec(color);
   if (!match) throw new Error(`Not an oklch() colour: ${color}`);
@@ -35,4 +34,24 @@ export function contrastRatio(one: string, other: string): number {
 export function sidesOf(value: string): [light: string, dark: string] {
   const match = /^light-dark\((oklch\([^)]*\)), (oklch\([^)]*\))\)$/.exec(value);
   return match ? [match[1]!, match[2]!] : [value, value];
+}
+
+/**
+ * The lightest lightness, from `start` down in steps of 0.005, at which light
+ * `text` on `colorAt(lightness)` reaches `ratio`: a fill darkened only as far
+ * as its text needs, along its ramp. Throws when not even its black does.
+ */
+export function lightnessFor(
+  text: string,
+  start: number,
+  colorAt: (lightness: number) => string,
+  ratio: number,
+): number {
+  for (
+    let lightness = start;
+    lightness >= 0;
+    lightness = Math.round((lightness - 0.005) * 1000) / 1000
+  )
+    if (contrastRatio(text, colorAt(lightness)) >= ratio) return lightness;
+  throw new Error(`No lightness under ${start} makes ${text} reach ${ratio}:1`);
 }
