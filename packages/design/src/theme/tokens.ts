@@ -61,16 +61,22 @@ const intentFrom = (r: Ramp, hue: number, chroma: number) => ({
   border: lightDark(r[200], r[800]),
 });
 
+/** A surface level's lightness, in light mode and in dark mode. */
+const surfaceLightness = (level: number, surfaceStep: number) =>
+  [0.99 - level * surfaceStep, 0.18 + level * surfaceStep * 1.3] as const;
+
 /**
  * Tonal surfaces, as Material 3's surface containers: each nesting level a
  * step darker in light mode and a step lighter in dark mode.
  */
 function surfacesFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
-  const surface = (level: number) =>
-    lightDark(
-      oklch(0.99 - level * surfaceStep, neutralChroma, neutralHue),
-      oklch(0.18 + level * surfaceStep * 1.3, neutralChroma, neutralHue),
+  const surface = (level: number) => {
+    const [light, dark] = surfaceLightness(level, surfaceStep);
+    return lightDark(
+      oklch(light, neutralChroma, neutralHue),
+      oklch(dark, neutralChroma, neutralHue),
     );
+  };
   return {
     "0": surface(0),
     "1": surface(1),
@@ -79,6 +85,17 @@ function surfacesFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
     "4": surface(4),
     "5": surface(5),
   };
+}
+
+/**
+ * Popovers, menus, tooltips, modals and toasts: opaque, and clear of every
+ * surface they can float over. White in light mode; in dark mode a step above
+ * the highest surface (5), so a menu over a raised panel still stands apart
+ * without its shadow (the glyph preset has none).
+ */
+function overlayFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
+  const [, dark] = surfaceLightness(6, surfaceStep);
+  return lightDark(oklch(1, 0, 0), oklch(dark, neutralChroma, neutralHue));
 }
 
 /** Spacing is a 4px grid scaled by density. */
@@ -118,7 +135,7 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       focusRing: palette.accent[500],
       selection: `color-mix(in oklch, ${palette.accent[500]} 30%, transparent)`,
       surface: surfacesFrom(seeds),
-      overlay: lightDark(oklch(1, 0, 0), oklch(0.26, seeds.neutralChroma, seeds.neutralHue)),
+      overlay: overlayFrom(seeds),
       scrim: oklch(0, 0, 0, 0.45),
       shadow: lightDark(
         oklch(0.5, seeds.neutralChroma * 2, seeds.neutralHue),

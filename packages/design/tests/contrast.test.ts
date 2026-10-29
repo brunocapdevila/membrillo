@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { contrastRatio, sidesOf } from "../src/theme/contrast.ts";
+import { contrastRatio, luminance, sidesOf } from "../src/theme/contrast.ts";
 import { presets } from "../src/presets/presets.ts";
 import { resolveTokens, type DesignSystemInput, type Intent } from "../src/theme/tokens.ts";
 
@@ -53,6 +53,27 @@ describe("contrast", () => {
 
       it("keeps subtle text at 3:1, for large text and hints, on every surface", () => {
         expect(worstOnSurfaces(tokens, tokens.color.fgSubtle)).toBeGreaterThanOrEqual(3);
+      });
+
+      it("keeps overlays opaque, and clear of every surface they float over", () => {
+        const [light, dark] = sidesOf(tokens.color.overlay);
+        expect(light).not.toContain("/");
+        expect(dark).not.toContain("/");
+        const surfaces = Object.values(tokens.color.surface).map(sidesOf);
+        for (const surface of surfaces) {
+          expect(luminance(light)).toBeGreaterThan(luminance(surface[0]));
+          expect(luminance(dark)).toBeGreaterThan(luminance(surface[1]));
+        }
+      });
+
+      it("keeps body text at AAA and muted text at AA on an overlay", () => {
+        for (const side of [0, 1] as const) {
+          const overlay = sidesOf(tokens.color.overlay)[side];
+          expect(contrastRatio(sidesOf(tokens.color.fg)[side], overlay)).toBeGreaterThanOrEqual(7);
+          expect(
+            contrastRatio(sidesOf(tokens.color.fgMuted)[side], overlay),
+          ).toBeGreaterThanOrEqual(4.5);
+        }
       });
 
       for (const intent of intents)
