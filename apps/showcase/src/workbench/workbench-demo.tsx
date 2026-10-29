@@ -368,6 +368,7 @@ function Editor({
       {
         id: "file.new",
         title: "New scene",
+        description: "An empty world: terrain, a camera and a sun.",
         category: "File",
         keybinding: "Mod+Alt+N",
         run: () => toasts.add({ title: "New scene" }, { timeout: 2500 }),
@@ -375,6 +376,7 @@ function Editor({
       {
         id: "file.save",
         title: "Save",
+        description: "Writes forest.scene; the layout is kept on its own.",
         category: "File",
         keybinding: "Mod+S",
         run: () => toasts.add({ title: "Saved", description: "forest.scene" }, { timeout: 2500 }),
