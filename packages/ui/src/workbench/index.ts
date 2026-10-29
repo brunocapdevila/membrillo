@@ -11,6 +11,7 @@ export {
   activate,
   addPanel,
   areaOf,
+  freshId,
   closeFloating,
   dockPanel,
   dockToEdge,
