@@ -1,0 +1,51 @@
+# membrillo-ui
+
+membrillo's components for React: React Aria Components given membrillo-design's look. Behaviour, keyboard and
+accessibility come from React Aria; the look comes from the recipes of `membrillo-design/styles/*`, one per component,
+so a page ships the CSS of what it uses only.
+
+## The rule: pure view
+
+A component takes props and calls back. It keeps no app state and imports nothing of an app (no milundo, no
+melidrome): what is chosen, open or saved belongs to the caller, as a controlled prop or a callback. A component
+holds UI state of its own only where React Aria does (a menu open, a field's text while typed), and every such state
+can be controlled instead.
+
+## What is in it
+
+Most components are React Aria's of the same name, with the same props, plus a few of their own:
+
+| Component                                                                                                     | Its own props                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                                                                                      | `intent` (`primary`, `secondary`, `ghost`, `danger`), `size` (`xs` to `lg`), `iconOnly`                                                                                                                                               |
+| `Menu`, `MenuTrigger`, `Submenu`, `MenuSection`, `MenuSeparator`, `SearchMenu`                                | A submenu inherits its menu's `onAction`; `MenuSection` has a `title`; `SearchMenu` puts a quick filter over its results (`filterLabel`)                                                                                              |
+| `MenuItem`                                                                                                    | `shortcut` (shown at the end, "⌘S"); `description`: a second, muted line under the label, read out as the item's description (its `aria-describedby`); on a focused item it takes the accent fill's text colour, at AA like the label |
+| `ContextMenu`                                                                                                 | `menu(target)`: the Menu to open on right-click, Shift+F10 or the Menu key, given the element it opened on                                                                                                                            |
+| `Popover`, `DialogTrigger`, `Dialog`, `DialogBody`, `Modal`, `Tooltip`, `toasts` and `Toasts`                 | `DialogBody` has a `title` and `actions` at its foot; `toasts.add({ title, description })` from anywhere, `<Toasts />` once                                                                                                           |
+| `TextField`, `NumberField`, `SearchField`, `TextArea`, `Select`, `ComboBox`, `TokenField`, `VectorField`      | `label`, `description`, `errorMessage`; `NumberField` drags to scrub and has `steppers`; `VectorField` edits a vector, with `mixed` axes for a selection                                                                              |
+| `Checkbox`, `Switch`, `Radio(Group)`, `CheckboxGroup`, `Slider`                                               | `label` on the groups                                                                                                                                                                                                                 |
+| `Tabs`, `Toggle`, `ToggleGroup`, `Toolbar`, `Breadcrumbs`, `Tree`, `NavigationTree`, `Foldout`, `Link`, `Kbd` | `Foldout` is a titled section that folds                                                                                                                                                                                              |
+| `ListBox`, `GridList`, `Table`, `TagGroup`                                                                    | membrillo's rows and cells; `TableContainer` makes columns resizable                                                                                                                                                                  |
+| `Panel`, `SplitView`                                                                                          | `Panel`: `variant` (`bordered`, `borderless`, `elevated`), `padding`, `radius`, nesting depth from its context; `SplitView`: `direction`, controlled `panes` (sizes, collapsed)                                                       |
+| Colours, dates, `ProgressBar`, `Meter`, `Spinner`, `DropZone`                                                 | As React Aria's                                                                                                                                                                                                                       |
+
+React Aria's parts with no look of their own (`Autocomplete`, `Virtualizer`, `useFilter`, `useListData`, `Key`,
+`Selection`…) are re-exported as they are, so an app reaches everything through this package, and `PortalProvider`
+keeps a themed subtree's overlays inside it.
+
+Every component is shown on the membrillo site's components page (`membrillo/apps/playground`, `ui.html`), and checked
+in a browser by `vp run check:ui`.
+
+## References
+
+Outside:
+
+- [React Aria Components](https://react-spectrum.adobe.com/react-aria/components.html): the behaviour, keyboard and
+  accessibility of every component here.
+- [WCAG 2.2 contrast (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html): AA, the bar for
+  text on every surface and fill.
+
+Our docs:
+
+- [membrillo-design](../membrillo-design/): the tokens and recipes these components wear.
+- [membrillo-workbench](../membrillo-workbench/README.md): the editor shell built from them.
