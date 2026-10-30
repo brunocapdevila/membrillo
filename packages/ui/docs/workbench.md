@@ -44,7 +44,7 @@ steps between groups. Its `panels` say what each panel is, a `PanelSpec`:
 ## Views
 
 - **`Viewport`**: a world that pans and zooms over a grid; `view` controlled or `defaultView`, `bounds` to fit,
-  `overlay` for screen-space content, `grid`, `controls`, `panWithPrimary`.
+  `overlay` for screen-space content (a host wanting world-space gizmos there lays gizmundo's out through an `orthographic` camera made from the view), `grid`, `controls`, `panWithPrimary`.
 - **`Inspector`**: `schema` (`Property`s) over the selected `objects`, mixed values shown as such, `onChange(key,
 update)` applied to each.
 - **`ResourceExplorer`**: a simplified Finder over an app's `Resource`s in `locations` and folders: grid, list or
