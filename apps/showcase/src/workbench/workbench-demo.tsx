@@ -14,42 +14,41 @@ import {
   ToggleGroup,
   toasts,
 } from "membrillo-ui";
+import { type Command, createCommands } from "milundo-commands";
 import {
   ActivityBar,
-  CommandPalette,
-  CommandsProvider,
-  DockView,
-  MenuBar,
-  StatusBar,
-  WindowLayer,
-  Workbench,
   addPanel,
   cascadeRects,
-  createCommandRegistry,
+  CommandPalette,
+  CommandsProvider,
   createWindowStore,
   detectPlatform,
   dockPanel,
+  DockView,
   floatPanel,
   focusedPanel,
   groupOf,
+  type Layout,
+  MenuBar,
+  type MenuSpec,
   openWindowIn,
+  type PanelSpec,
   parseLayout,
+  type Rect,
   removePanel,
   revealPanel,
   serializeLayout,
   sidebarOf,
   split,
+  StatusBar,
   tabs,
   tileRects,
   toggleCollapsedNode,
   toggleMaximizedGroup,
-  useCommandRegistry,
+  useCommandList,
   useKeybindingLabel,
-  type Command,
-  type Layout,
-  type MenuSpec,
-  type PanelSpec,
-  type Rect,
+  WindowLayer,
+  Workbench,
 } from "membrillo-workbench";
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -294,15 +293,6 @@ const menusFor = (saved: string[]): MenuSpec[] => [
 
 const windows = createWindowStore();
 
-/** Registers a list of commands while mounted, replacing them when the list changes. */
-function useCommands(list: Command[]) {
-  const registry = useCommandRegistry();
-  useEffect(() => {
-    const removers = list.map((command) => registry.register(command));
-    return () => removers.forEach((remove) => remove());
-  }, [registry, list]);
-}
-
 /** Where the editor's theme and mode go, and what it starts with. */
 interface Scope {
   /** The element the theme and mode classes go on. */
@@ -373,7 +363,7 @@ function Editor({
         description: "An empty world: terrain, a camera and a sun.",
         category: "File",
         keybinding: "Mod+Alt+N",
-        run: () => toasts.add({ title: "New scene" }, { timeout: 2500 }),
+        run: () => void toasts.add({ title: "New scene" }, { timeout: 2500 }),
       },
       {
         id: "file.save",
@@ -381,7 +371,8 @@ function Editor({
         description: "Writes forest.scene; the layout is kept on its own.",
         category: "File",
         keybinding: "Mod+S",
-        run: () => toasts.add({ title: "Saved", description: "forest.scene" }, { timeout: 2500 }),
+        run: () =>
+          void toasts.add({ title: "Saved", description: "forest.scene" }, { timeout: 2500 }),
       },
       {
         id: "window.about",
@@ -505,7 +496,7 @@ function Editor({
     // Rebuilt with the layout they act on.
     [layout, saved],
   );
-  useCommands(commands);
+  useCommandList(commands);
 
   return (
     <Workbench
@@ -588,7 +579,7 @@ function Editor({
 }
 
 function App({ scope }: { scope: Scope }) {
-  const registry = useMemo(() => createCommandRegistry(detectPlatform()), []);
+  const registry = useMemo(() => createCommands({ platform: detectPlatform() }), []);
   const [layout, setLayout] = useState(loadLayout);
   useEffect(() => {
     try {
