@@ -3,8 +3,14 @@ import { groupedInput, inputGroup } from "membrillo-design/styles/field";
 import { useMemo, useState } from "react";
 import { useFilter } from "react-aria";
 import { Autocomplete, Dialog, Input, SearchField } from "react-aria-components";
-import { formatKeybinding } from "./commands.ts";
-import { useCommand, useCommandRegistry, useCommands } from "./keyboard.tsx";
+import {
+  shortcutOf,
+  useAvailableIds,
+  useCommand,
+  useCommandRegistry,
+  useCommands,
+  useRunCommand,
+} from "./keyboard.tsx";
 import * as css from "./workbench.css.ts";
 
 /**
@@ -13,8 +19,6 @@ import * as css from "./workbench.css.ts";
  * on ⇧⌘P (Ctrl+Shift+P) or F1; Enter runs the chosen command.
  */
 export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: string }) {
-  const registry = useCommandRegistry();
-  const commands = useCommands();
   const [isOpen, setOpen] = useState(false);
   const { contains } = useFilter({ sensitivity: "base" });
   useCommand(
@@ -40,7 +44,6 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
       [],
     ),
   );
-  const listed = commands.filter((command) => command.id !== "workbench.commandPaletteF1");
   return (
     <Modal isOpen={isOpen} onOpenChange={setOpen} className={css.palette}>
       <Dialog aria-label="Command palette" className={css.paletteBody}>
@@ -48,33 +51,42 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
           <SearchField aria-label="Search commands" autoFocus className={inputGroup}>
             <Input className={groupedInput} placeholder="Type a command…" />
           </SearchField>
-          <Menu
-            className={css.paletteList}
-            onAction={(id) => {
-              setOpen(false);
-              registry.run(String(id));
-            }}
-          >
-            {listed.map((command) => (
-              <MenuItem
-                key={command.id}
-                id={command.id}
-                textValue={`${command.category ?? ""} ${command.title} ${command.description ?? ""}`}
-                shortcut={
-                  command.keybinding && formatKeybinding(command.keybinding, registry.platform)
-                }
-                description={command.description}
-                isDisabled={command.enabled ? !command.enabled() : false}
-              >
-                {command.category && (
-                  <span className={css.paletteCategory}>{command.category}:</span>
-                )}
-                {command.title}
-              </MenuItem>
-            ))}
-          </Menu>
+          <PaletteList close={() => setOpen(false)} />
         </Autocomplete>
       </Dialog>
     </Modal>
+  );
+}
+
+/** The palette's commands, drawn only while it is open: availability is asked then, not on every notice. */
+function PaletteList({ close }: { close: () => void }) {
+  const registry = useCommandRegistry();
+  const commands = useCommands();
+  const available = useAvailableIds();
+  const enabled = useMemo(() => new Set(available.split("\n")), [available]);
+  const run = useRunCommand();
+  const listed = commands.filter((command) => command.id !== "workbench.commandPaletteF1");
+  return (
+    <Menu
+      className={css.paletteList}
+      onAction={(id) => {
+        close();
+        run(String(id));
+      }}
+    >
+      {listed.map((command) => (
+        <MenuItem
+          key={command.id}
+          id={command.id}
+          textValue={`${command.category ?? ""} ${command.title} ${command.description ?? ""}`}
+          shortcut={shortcutOf(registry, command)}
+          description={command.description}
+          isDisabled={!enabled.has(command.id)}
+        >
+          {command.category && <span className={css.paletteCategory}>{command.category}:</span>}
+          {command.title}
+        </MenuItem>
+      ))}
+    </Menu>
   );
 }

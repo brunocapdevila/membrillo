@@ -1,9 +1,9 @@
 # membrillo-workbench
 
-An editor's shell for React, on membrillo-ui: the frame, a menu bar and a command palette over one registry of
-commands, dockable panels in tab groups and floating windows, a pan-and-zoom viewport, an inspector and a resource
-explorer. The models are plain data and pure functions (`commands.ts`, `dock.ts`, `windows.ts`, `viewport.ts`,
-`explorer.ts`, tested whole); the views draw them.
+An editor's shell for React, on membrillo-ui: the frame, a menu bar and a command palette over the app's
+[`milundo-commands`](../../../milundo-kit/packages/milundo-commands/README.md) registry, dockable panels in tab groups
+and floating windows, a pan-and-zoom viewport, an inspector and a resource explorer. The view-local models are plain
+data and pure functions (`dock.ts`, `windows.ts`, `viewport.ts`, `explorer.ts`, tested whole); the views draw them.
 
 ## The rule: pure view
 
@@ -17,10 +17,21 @@ App models live in the app or its `milundo-*` packages, never here.
 - **`Workbench`**: the frame, `menuBar`, `toolbar`, `activityBar`, `statusBar` (each optional) around its children,
   usually a `DockView` with a `WindowLayer` over it. `ActivityBar` and `StatusBar` (`end` for its right side) fill
   two of its slots.
-- **Commands.** `createCommandRegistry(platform)` holds the app's `Command`s and `CommandsProvider` hands it down;
-  `useCommand` registers one while a component is mounted. A `Command` is `id`, `title`, `run`, and optionally
-  `category` (the palette's group), `keybinding` (`"Mod+S"`, a chord `"Mod+K Mod+S"`), `enabled()` and `description`:
-  a line on what it does, shown under its title in the menu bar and the palette, and searched by the palette.
+- **Commands.** The app's commands are a `milundo-commands` registry, `createCommands({ platform: detectPlatform() })`:
+  a `Command` is `id`, `title`, `run`, and optionally `category` (the palette's group), `keybinding` (`"Mod+S"`, a
+  chord `"Mod+K Mod+S"`, or several; menus show the first), `when` over its context keys, `enabled()` and
+  `description`: a line on what it does, shown under its title in the menu bar and the palette, and searched by the
+  palette. The grammar, chords and labels are that package's; the workbench keeps no command model of its own.
+  `CommandsProvider` hands the registry down, feeds it the window's keys (the event as it is) and keeps its `typing`
+  context key from focus, read again from the focused element before each press (`isTextField`: a text input, a
+  text area, anything editable), so a focused text field keeps its own keys (`Mod+Z`, Backspace, letters). A
+  focused select keeps only its plain keys (no Mod, Ctrl or Alt); every chord, ⌘Z and ⌘C too, still runs commands.
+  `useCommand` and `useCommandList` register commands while a component is mounted, each replacing one of its id
+  (the one before answers again after); one that does not parse goes to the provider's `onError` (`console.error`).
+  So does a command that fails, run from a menu, the palette or a key (unless the registry has its own `onError`);
+  one no longer available when chosen does nothing. `useCommands`, `useCommandById`, `useAvailable`,
+  `useAvailableIds`, `useRunCommand` and `useKeybindingLabel` read it, safely under the React Compiler: availability
+  is asked again on every render, since `enabled()` may read app state the registry is not told of.
 - **`MenuBar`**: `menus` as `MenuSpec`s (a label, then entries: a command by id, a separator or a submenu); one open,
   the others open as the pointer moves over them.
 - **`CommandPalette`**: every command, filtered as you type (category, title and description), on ⇧⌘P and F1.

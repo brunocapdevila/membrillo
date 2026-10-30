@@ -1,7 +1,12 @@
 import { Button, Menu, MenuItem, MenuSeparator, MenuTrigger, Popover, Submenu } from "membrillo-ui";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { formatKeybinding } from "./commands.ts";
-import { useCommandRegistry, useCommands } from "./keyboard.tsx";
+import {
+  shortcutOf,
+  useAvailable,
+  useCommandRegistry,
+  useCommandById,
+  useRunCommand,
+} from "./keyboard.tsx";
 import * as css from "./workbench.css.ts";
 
 /** A menu entry: a command by id, a separator, or a submenu. */
@@ -34,15 +39,15 @@ function entries(items: MenuEntry[], key = ""): ReactNode[] {
 /** A command as a menu item: its title and description, its shortcut, disabled while it cannot run. */
 function CommandItem({ id }: { id: string }) {
   const registry = useCommandRegistry();
-  useCommands();
-  const command = registry.get(id);
+  const command = useCommandById(id);
+  const available = useAvailable(id);
   if (!command) return null;
   return (
     <MenuItem
       id={id}
-      shortcut={command.keybinding && formatKeybinding(command.keybinding, registry.platform)}
+      shortcut={shortcutOf(registry, command)}
       description={command.description}
-      isDisabled={command.enabled ? !command.enabled() : false}
+      isDisabled={!available}
     >
       {command.title}
     </MenuItem>
@@ -54,7 +59,7 @@ function CommandItem({ id }: { id: string }) {
  * over them; left and right arrows walk between menus.
  */
 export function MenuBar({ menus }: { menus: MenuSpec[] }) {
-  const registry = useCommandRegistry();
+  const run = useRunCommand();
   const [open, setOpen] = useState<number | null>(null);
   const bar = useRef<HTMLElement>(null);
   // Non-modal menus don't close on a click elsewhere by themselves: this does. In the
@@ -100,7 +105,7 @@ export function MenuBar({ menus }: { menus: MenuSpec[] }) {
                 if (event.key === "ArrowLeft") step(event, -1);
               }}
             >
-              <Menu data-menubar-menu autoFocus="first" onAction={(id) => registry.run(String(id))}>
+              <Menu data-menubar-menu autoFocus="first" onAction={(id) => run(String(id))}>
                 {entries(menu.items, menu.label)}
               </Menu>
             </div>

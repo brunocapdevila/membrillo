@@ -1,13 +1,5 @@
 export { CommandPalette } from "./command-palette.tsx";
 export {
-  createCommandRegistry,
-  formatKeybinding,
-  parseKeybinding,
-  type Command,
-  type CommandRegistry,
-  type Platform,
-} from "./commands.ts";
-export {
   activate,
   addPanel,
   areaOf,
@@ -45,10 +37,16 @@ export { DockView, focusedPanel, type DockViewProps, type PanelSpec } from "./do
 export {
   CommandsProvider,
   detectPlatform,
+  isTextField,
+  useAvailable,
+  useAvailableIds,
   useCommand,
+  useCommandById,
+  useCommandList,
   useCommandRegistry,
   useCommands,
   useKeybindingLabel,
+  useRunCommand,
 } from "./keyboard.tsx";
 export { MenuBar, type MenuEntry, type MenuSpec } from "./menu-bar.tsx";
 export { ActivityBar, StatusBar, Workbench, type Activity, type WorkbenchProps } from "./shell.tsx";
