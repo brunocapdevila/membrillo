@@ -319,13 +319,14 @@ export function ResourceExplorer<R extends Resource>({
     else onOpen(entry.resource);
   };
   // Gone somewhere from the entries: focus on the new place's chosen entry (one `selected` went
-  // to) or its first, not lost to the page.
+  // to) or its first, not lost to the page. Entries are the rows with aria-selected: the list's
+  // header is a row too.
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
     (
       main.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
-      main.current?.querySelector<HTMLElement>('[role="row"]') ??
+      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected]') ??
       main.current
     )?.focus();
   }, [travels]);
