@@ -241,6 +241,8 @@ export const dockTab = style({
   cursor: "default",
   userSelect: "none",
   selectors: {
+    // Without a close button after its label, the label's own room on its end too.
+    "&:not([data-closable])": { paddingInlineEnd: vars.space["3"] },
     "&[data-hovered]": { color: vars.color.fg, background: vars.color.surface["3"] },
     "&[data-selected]": { color: vars.color.fg, background: vars.color.surface["1"] },
     [`${group}[data-focus-within] &[data-selected]`]: {

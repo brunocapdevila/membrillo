@@ -385,7 +385,12 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
         >
           <TabList ref={strip} className={css.tabStrip} data-tab-strip aria-label="Panels">
             {group.panels.map((panel) => (
-              <Tab key={panel} id={panel} className={css.dockTab}>
+              <Tab
+                key={panel}
+                id={panel}
+                className={css.dockTab}
+                data-closable={closable(context, panel) || undefined}
+              >
                 <span
                   className={css.dockTabLabel}
                   data-panel={panel}
