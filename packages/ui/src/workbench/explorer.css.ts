@@ -36,9 +36,11 @@ export const explorerWithoutPlaces = style({
   gridTemplateColumns: "minmax(0, 1fr)",
 });
 
+/** The bar: in a narrow panel it wraps, so the path keeps its room rather than shrinking to nothing. */
 export const top = style({
   gridArea: "top",
   display: "flex",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: vars.space["1"],
   padding: vars.space["2"],
@@ -46,7 +48,7 @@ export const top = style({
 });
 
 export const crumbs = style({
-  flex: 1,
+  flex: "1 1 8rem",
   minWidth: 0,
   display: "flex",
   alignItems: "center",

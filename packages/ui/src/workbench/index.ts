@@ -48,7 +48,7 @@ export {
   useKeybindingLabel,
   useRunCommand,
 } from "./keyboard.tsx";
-export { MenuBar, type MenuEntry, type MenuSpec } from "./menu-bar.tsx";
+export { MenuBar, type MenuBarProps, type MenuEntry, type MenuSpec } from "./menu-bar.tsx";
 export { ActivityBar, StatusBar, Workbench, type Activity, type WorkbenchProps } from "./shell.tsx";
 export { createStore, useStore, type Store } from "./store.ts";
 export { Window, type WindowProps } from "./window.tsx";

@@ -97,6 +97,11 @@ export interface ResourceExplorerProps<R extends Resource> {
   emptyMessage?: (place: Place) => string | undefined;
   /** A resource's picture (a URL), asked as it is shown; none while it is drawn. */
   pictureOf?: (resource: R) => string | undefined;
+  /**
+   * More of a resource, the app's own: badges, a size, live numbers. Drawn
+   * under its name on a tile and in a list's row, after it in a tree's.
+   */
+  detailOf?: (resource: R) => ReactNode;
   /** Where it opens: the first location by default. */
   start?: Place;
   /** Reports navigation, including Back and Forward, so a host can remember where to reopen. */
@@ -201,6 +206,7 @@ export function ResourceExplorer<R extends Resource>({
   canDelete = () => true,
   emptyMessage = () => undefined,
   pictureOf,
+  detailOf,
   start,
   onPlaceChange,
   resume,
@@ -535,6 +541,7 @@ export function ResourceExplorer<R extends Resource>({
                   <span className={css.name} title={resource.description}>
                     {resource.name}
                   </span>
+                  {detailOf?.(resource)}
                   {star(resource)}
                 </div>
               )}
@@ -583,6 +590,7 @@ export function ResourceExplorer<R extends Resource>({
                 {entry.kind === "resource" && entry.resource.description && (
                   <div className={css.description}>{entry.resource.description}</div>
                 )}
+                {entry.kind === "resource" && detailOf?.(entry.resource)}
               </Cell>
               <Cell className={`${css.cell} ${css.muted}`}>
                 {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
@@ -625,6 +633,7 @@ export function ResourceExplorer<R extends Resource>({
             {entry.kind === "resource" && entry.resource.description && (
               <span className={css.description}>{entry.resource.description}</span>
             )}
+            {entry.kind === "resource" && detailOf?.(entry.resource)}
             {filtered && entry.kind === "resource" && (
               <span className={css.muted}>{whereOf(entry.resource, locations)}</span>
             )}

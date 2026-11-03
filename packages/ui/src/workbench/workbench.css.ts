@@ -25,6 +25,7 @@ export const shell = style({
 
 export const menubar = style({
   gridArea: "menubar",
+  position: "relative",
   display: "flex",
   alignItems: "center",
   gap: vars.space["0.5"],
@@ -32,6 +33,27 @@ export const menubar = style({
   minHeight: vars.size.control.md,
   background: vars.color.surface["1"],
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+});
+
+/** The bar's centre: its controls in a row, in the middle of the bar whatever the menus. */
+export const menubarCenter = style({
+  position: "absolute",
+  left: "50%",
+  transform: "translateX(-50%)",
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["0.5"],
+});
+
+/** The bar's end: what is open, quiet, cut short when tight. */
+export const menubarEnd = style({
+  marginInlineStart: "auto",
+  minWidth: 0,
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+  color: vars.color.fgMuted,
+  paddingInlineEnd: vars.space["1"],
 });
 
 export const toolbarRegion = style({

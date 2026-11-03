@@ -407,7 +407,10 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => close(panel)}
                   >
-                    ×
+                    {/* Drawn, not the × glyph: a glyph sits on the text's baseline, below the label's middle. */}
+                    <svg viewBox="0 0 8 8" width="8" height="8">
+                      <path d="M1 1 7 7M7 1 1 7" stroke="currentColor" strokeWidth="1.25" />
+                    </svg>
                   </span>
                 )}
               </Tab>

@@ -54,11 +54,21 @@ function CommandItem({ id }: { id: string }) {
   );
 }
 
+export interface MenuBarProps {
+  menus: MenuSpec[];
+  /** Centred in the bar: a few controls always at hand (a transport), so no row below is needed. */
+  center?: ReactNode;
+  /** At the bar's end: what is open (a document's name), quiet. */
+  end?: ReactNode;
+}
+
 /**
  * A desktop menu bar: open one menu and the others open as the pointer moves
- * over them; left and right arrows walk between menus.
+ * over them; left and right arrows walk between menus. A `center` and an
+ * `end` share the bar, so an app needs no toolbar row for them; the centre
+ * is the bar's, not what the menus leave, so it stays put as menus change.
  */
-export function MenuBar({ menus }: { menus: MenuSpec[] }) {
+export function MenuBar({ menus, center, end }: MenuBarProps) {
   const run = useRunCommand();
   const [open, setOpen] = useState<number | null>(null);
   const bar = useRef<HTMLElement>(null);
@@ -112,6 +122,8 @@ export function MenuBar({ menus }: { menus: MenuSpec[] }) {
           </Popover>
         </MenuTrigger>
       ))}
+      {center && <div className={css.menubarCenter}>{center}</div>}
+      <div className={css.menubarEnd}>{end}</div>
     </nav>
   );
 }
