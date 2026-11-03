@@ -1,3 +1,4 @@
+import { lightDark } from "../theme/palette.ts";
 import type { DesignSystemInput } from "../theme/tokens.ts";
 
 /**
@@ -51,5 +52,60 @@ export const quince: DesignSystemInput = {
   font: { family: { prose: 'Charter, "Iowan Old Style", Georgia, serif' } },
 };
 
-export const presets = { workbench, pro, glyph, quince };
+/**
+ * Paper, ink and a teal accent, in both colour modes: the field guides' look
+ * (`genome/docs`, `milundo-kit/docs`), worn by milundo's home and the pages
+ * that open from it. In oklch, as membrillo's contrast checks read it.
+ */
+const paper = lightDark("oklch(0.964 0.010 93.6)", "oklch(0.237 0.019 213.6)");
+const leaf = lightDark("oklch(0.996 0.007 97.3)", "oklch(0.272 0.021 206.4)");
+const teal = lightDark("oklch(0.475 0.082 184.6)", "oklch(0.816 0.079 172.2)");
+const wash = lightDark("oklch(0.937 0.017 162.7)", "oklch(0.345 0.033 174.7)");
+export const fieldGuide: DesignSystemInput = {
+  seeds: { neutralHue: 170, neutralChroma: 0.012, accentHue: 172, accentChroma: 0.1 },
+  color: {
+    // Raised: the leaf. Sunk (a panel's well, a hover, a pressed row): the paper a step
+    // deeper each, still light enough for muted text at AA.
+    surface: {
+      "0": paper,
+      "1": leaf,
+      "2": leaf,
+      "3": lightDark("oklch(0.948 0.012 110)", "oklch(0.300 0.021 206)"),
+      "4": lightDark("oklch(0.937 0.012 130)", "oklch(0.328 0.021 200)"),
+      "5": lightDark("oklch(0.926 0.012 150)", "oklch(0.356 0.021 195)"),
+    },
+    // A menu or a popover: above every surface, in both modes.
+    overlay: lightDark("oklch(1 0 0)", "oklch(0.385 0.021 195)"),
+    fg: lightDark("oklch(0.284 0.018 220.2)", "oklch(0.933 0.011 149.9)"),
+    fgMuted: lightDark("oklch(0.509 0.020 214.5)", "oklch(0.774 0.021 172.6)"),
+    fgSubtle: lightDark("oklch(0.581 0.020 214.5)", "oklch(0.698 0.025 172.5)"),
+    border: lightDark("oklch(0.885 0.010 145.5)", "oklch(0.401 0.022 183.2)"),
+    borderStrong: lightDark("oklch(0.817 0.015 155.5)", "oklch(0.476 0.024 181.0)"),
+    focusRing: lightDark("oklch(0.469 0.114 252.8)", "oklch(0.813 0.069 249.3)"),
+    intent: {
+      accent: {
+        text: teal,
+        solid: teal,
+        solidHover: lightDark("oklch(0.421 0.073 184.3)", "oklch(0.860 0.068 172.3)"),
+        solidActive: lightDark("oklch(0.369 0.063 185.4)", "oklch(0.764 0.084 170.8)"),
+        onSolid: lightDark("oklch(0.996 0.007 97.3)", "oklch(0.237 0.019 213.6)"),
+        surface: wash,
+        border: lightDark("oklch(0.847 0.033 167.0)", "oklch(0.473 0.050 169.4)"),
+      },
+      success: { text: teal, surface: wash },
+      warning: {
+        text: lightDark("oklch(0.486 0.093 70.6)", "oklch(0.829 0.082 77.8)"),
+        surface: lightDark("oklch(0.934 0.030 83.6)", "oklch(0.325 0.026 81.4)"),
+      },
+      danger: {
+        text: lightDark("oklch(0.495 0.142 30.4)", "oklch(0.748 0.119 28.5)"),
+        surface: lightDark("oklch(0.930 0.022 31.8)", "oklch(0.299 0.039 29.5)"),
+      },
+    },
+  },
+  radius: { sm: "4px", md: "5px", lg: "8px", xl: "9px" },
+  font: { size: { md: "1rem" }, lineHeight: { normal: "1.65" } },
+};
+
+export const presets = { workbench, pro, glyph, quince, fieldGuide };
 export type PresetName = keyof typeof presets;
