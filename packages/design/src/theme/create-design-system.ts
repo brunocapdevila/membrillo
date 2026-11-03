@@ -1,6 +1,6 @@
 import { assignVars, createGlobalTheme, createTheme, globalStyle } from "@vanilla-extract/css";
 import { vars } from "./contract.css.ts";
-import { themeRefs } from "./theme-refs.ts";
+import { themeRefs } from "./theme-refs.css.ts";
 import { resolveTokens, type DesignSystemInput } from "./tokens.ts";
 
 /**

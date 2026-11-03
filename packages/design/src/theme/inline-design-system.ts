@@ -1,6 +1,6 @@
 import { assignInlineVars } from "@vanilla-extract/dynamic";
 import { vars } from "./contract.css.ts";
-import { themeRefs } from "./theme-refs.ts";
+import { themeRefs } from "./theme-refs.css.ts";
 import { resolveTokens, type DesignSystemInput } from "./tokens.ts";
 
 /**
