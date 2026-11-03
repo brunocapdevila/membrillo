@@ -39,6 +39,7 @@ import {
   RouterProvider,
   Row,
   SearchField,
+  Knob,
   Slider,
   Spinner,
   SplitView,
@@ -125,6 +126,7 @@ export function MoreFields() {
           <Checkbox value="fire">Fire</Checkbox>
         </CheckboxGroup>
         <Slider label="Height band" defaultValue={[20, 65]} />
+        <Knobs />
         <Vector />
       </div>
       <Form
@@ -500,6 +502,38 @@ export function Layouts() {
           </Pane>
         </SplitView>
       </div>
+    </div>
+  );
+}
+
+/** Knobs, a synth's: a level from its min, a pan from its middle, three sizes. */
+function Knobs() {
+  const [cutoff, setCutoff] = useState(0.6);
+  const [pan, setPan] = useState(0);
+  const [drive, setDrive] = useState(30);
+  return (
+    <div style={{ display: "flex", gap: 16, alignItems: "end" }}>
+      <Knob label="Cutoff" size="lg" value={cutoff} onChange={setCutoff} defaultValue={0.5} />
+      <Knob
+        label="Pan"
+        value={pan}
+        onChange={setPan}
+        minValue={-1}
+        maxValue={1}
+        step={0.01}
+        bipolar
+        defaultValue={0}
+      />
+      <Knob
+        label="Drive"
+        size="sm"
+        value={drive}
+        onChange={setDrive}
+        minValue={0}
+        maxValue={100}
+        step={1}
+        format={(v) => `${v}%`}
+      />
     </div>
   );
 }

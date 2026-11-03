@@ -72,6 +72,7 @@ export {
   type DialogBodyProps,
   type ToastMessage,
 } from "./overlays.tsx";
+export { Knob, type KnobProps } from "./knob.tsx";
 export { Slider, type SliderProps } from "./slider.tsx";
 export { VectorField, type VectorFieldProps } from "./vector-field.tsx";
 export {
