@@ -1,6 +1,9 @@
-import { colorMode } from "membrillo-design/theme";
-import type { PresetName } from "membrillo-design/presets";
-import { presetThemes } from "membrillo-design/presets/themes";
+import {
+  type AppearanceStore,
+  type AppearanceTheme,
+  type ColorMode,
+  createAppearance,
+} from "membrillo-design/appearance";
 import {
   Button,
   DialogBody,
@@ -16,6 +19,9 @@ import {
 } from "membrillo-ui";
 import { type Command, createCommands } from "milundo-commands";
 import {
+  AppearanceCommands,
+  appearanceMenus,
+  useAppearance,
   ActivityBar,
   addPanel,
   cascadeRects,
@@ -62,9 +68,6 @@ import * as css from "./workbench-demo.css.ts";
  * and a scene editor's, between themes and modes. Drag tabs to rearrange,
  * drop one on nothing to float it. ⇧⌘P lists every command.
  */
-
-type Mode = keyof typeof colorMode;
-type Theme = PresetName | "stock";
 
 // A code editor: files in a fixed sidebar, editors centre, console in a fixed bottom panel.
 const codeLayout = (): Layout => ({
@@ -228,7 +231,7 @@ const panels: Record<string, PanelSpec> = {
   problems: { title: "Problems", render: () => <pre className={css.log}>1 error, 1 warning</pre> },
 };
 
-const menusFor = (saved: string[]): MenuSpec[] => [
+const menusFor = (saved: string[], appearance: AppearanceStore): MenuSpec[] => [
   {
     label: "File",
     items: [
@@ -255,20 +258,7 @@ const menusFor = (saved: string[]): MenuSpec[] => [
         ],
       },
       { separator: true },
-      {
-        label: "Theme",
-        items: [
-          { command: "theme.stock" },
-          { command: "theme.workbench" },
-          { command: "theme.pro" },
-          { command: "theme.glyph" },
-          { command: "theme.quince" },
-        ],
-      },
-      {
-        label: "Mode",
-        items: [{ command: "mode.system" }, { command: "mode.light" }, { command: "mode.dark" }],
-      },
+      ...appearanceMenus(appearance),
       { command: "view.sidebar" },
       { command: "window.tile" },
       { command: "window.cascade" },
@@ -298,8 +288,10 @@ interface Scope {
   /** The element the theme and mode classes go on. */
   root: HTMLElement;
   /** Unset, the editor follows the page's theme or mode until one is picked. */
-  theme?: Theme;
-  mode?: Mode;
+  theme?: AppearanceTheme;
+  mode?: ColorMode;
+  /** Where its theme, mode and density are kept; unset, a pick lasts the visit. */
+  storageKey?: string;
 }
 
 function Editor({
@@ -311,23 +303,21 @@ function Editor({
   setLayout: (layout: Layout) => void;
   scope: Scope;
 }) {
-  const [theme, setTheme] = useState<Theme | undefined>(scope.theme);
-  const [mode, setMode] = useState<Mode | undefined>(scope.mode);
+  const [appearance] = useState(() =>
+    createAppearance({
+      root: scope.root,
+      storageKey: scope.storageKey,
+      defaults: { theme: scope.theme ?? "stock", mode: scope.mode },
+      stock: true,
+    }),
+  );
+  const { theme, mode, density } = useAppearance(appearance);
   const [activity, setActivity] = useState("explorer");
   const [saved, setSaved] = useState(loadSaved);
   const [naming, setNaming] = useState(false);
   useEffect(() => writeStorage(savedKey, JSON.stringify(saved)), [saved]);
-  const menus = useMemo(() => menusFor(Object.keys(saved)), [saved]);
+  const menus = useMemo(() => menusFor(Object.keys(saved), appearance), [saved, appearance]);
   const paletteKeys = useKeybindingLabel("Mod+Shift+P");
-
-  useEffect(() => {
-    const classes = [
-      theme && theme !== "stock" ? presetThemes[theme] : "",
-      mode ? colorMode[mode] : "",
-    ].filter(Boolean);
-    scope.root.classList.add(...classes);
-    return () => scope.root.classList.remove(...classes);
-  }, [scope.root, theme, mode]);
 
   const show = (panel: string) =>
     setLayout(revealPanel(addPanel(layout, panel, groupOf(layout, "scene")?.id), panel));
@@ -408,18 +398,6 @@ function Editor({
         category: "Layout",
         run: () => setLayout(codeLayout()),
       },
-      ...(["stock", "workbench", "pro", "glyph", "quince"] as const).map((name) => ({
-        id: `theme.${name}`,
-        title: `${name[0]!.toUpperCase()}${name.slice(1)}`,
-        category: "Theme",
-        run: () => setTheme(name),
-      })),
-      ...(["system", "light", "dark"] as const).map((name) => ({
-        id: `mode.${name}`,
-        title: `${name[0]!.toUpperCase()}${name.slice(1)}`,
-        category: "Mode",
-        run: () => setMode(name),
-      })),
       {
         id: "panel.inspector",
         title: "Show inspector",
@@ -528,12 +506,11 @@ function Editor({
       statusBar={
         <StatusBar end={<span>{paletteKeys} commands</span>}>
           <span>⎇ main</span>
-          <span>
-            {theme} · {mode}
-          </span>
+          <span>{[theme, mode, density].filter(Boolean).join(" · ")}</span>
         </StatusBar>
       }
     >
+      <AppearanceCommands store={appearance} />
       <DockView layout={layout} onLayoutChange={setLayout} panels={panels} />
       <WindowLayer
         store={windows}
