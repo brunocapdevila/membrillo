@@ -64,4 +64,38 @@ describe("a design system", () => {
       expect(levels[i]![1]).toBeGreaterThan(levels[i - 1]![1]!);
     }
   });
+
+  it("makes glass the overlay, opaque in stock and at the glassOpacity seed otherwise", () => {
+    expect(stockTokens.color.glass).toBe(stockTokens.color.overlay);
+    const glass = resolveTokens({ seeds: { glassOpacity: 0.8, neutralHue: 60 } }).color.glass;
+    // White in light mode, the neutral hue in dark, both at the seed's opacity.
+    expect(glass).toMatch(/^light-dark\(oklch\(1 0 0 \/ 0\.8\), oklch\([^)]* 60 \/ 0\.8\)\)$/);
+  });
+
+  it("gives an overlay set outright to the glass, unless the glass is set too", () => {
+    const overlay = "light-dark(oklch(1 0 0), oklch(0.385 0.021 195))";
+    expect(resolveTokens({ color: { overlay } }).color.glass).toBe(overlay);
+    expect(resolveTokens({ color: { overlay }, seeds: { glassOpacity: 0.5 } }).color.glass).toBe(
+      "light-dark(oklch(1 0 0 / 0.5), oklch(0.385 0.021 195 / 0.5))",
+    );
+    expect(resolveTokens({ color: { overlay, glass: "oklch(0 0 0)" } }).color.glass).toBe(
+      "oklch(0 0 0)",
+    );
+  });
+
+  it("gives a border set outright to the glass's edge, unless the edge is set too", () => {
+    expect(stockTokens.color.glassEdge).toBe(stockTokens.color.border);
+    const border = "oklch(0.5 0 0)";
+    expect(resolveTokens({ color: { border } }).color.glassEdge).toBe(border);
+    expect(resolveTokens({ color: { border, glassEdge: "red" } }).color.glassEdge).toBe("red");
+  });
+
+  it("tints shadows only faintly, however tinted the neutrals", () => {
+    const chromas = (value: string) =>
+      [...value.matchAll(/oklch\([\d.]+ ([\d.]+) /g)].map((match) => Number(match[1]));
+    const tinted = resolveTokens({ seeds: { neutralChroma: 0.06 } }).color.shadow;
+    for (const chroma of chromas(tinted)) expect(chroma).toBeLessThanOrEqual(0.015);
+    // A near-grey theme keeps its own faint tint.
+    expect(chromas(stockTokens.color.shadow)).toEqual([0.015, 0.012]);
+  });
 });

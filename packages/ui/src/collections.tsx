@@ -71,9 +71,21 @@ import { withClass } from "./class-names.ts";
 const empty = () => <div className={emptyState}>Nothing here</div>;
 
 /** A list on the page to pick from; in a popover, Select and ComboBox use Option. */
+/*
+ * Lists, grids, tables and trees select as on a desktop by default: a click
+ * selects that item alone, Cmd or Shift adds (React Aria's toggle added one
+ * per click). A checkbox column still ticks one by one; pass
+ * selectionBehavior="toggle" for a list of options to tick. Menus and tag
+ * groups tick, as options do.
+ */
 export function ListBox<T extends object>({ className, ...props }: ListBoxProps<T>) {
   return (
-    <AriaListBox renderEmptyState={empty} {...props} className={withClass(listBox, className)} />
+    <AriaListBox
+      selectionBehavior="replace"
+      renderEmptyState={empty}
+      {...props}
+      className={withClass(listBox, className)}
+    />
   );
 }
 
@@ -104,7 +116,12 @@ export function ListBoxSection<T extends object>({
 /** A list whose rows hold controls of their own: files, layers, assets. */
 export function GridList<T extends object>({ className, ...props }: GridListProps<T>) {
   return (
-    <AriaGridList renderEmptyState={empty} {...props} className={withClass(gridList, className)} />
+    <AriaGridList
+      selectionBehavior="replace"
+      renderEmptyState={empty}
+      {...props}
+      className={withClass(gridList, className)}
+    />
   );
 }
 
@@ -206,7 +223,9 @@ export function TableContainer({ className, ...props }: ResizableTableContainerP
 }
 
 export function Table({ className, ...props }: TableProps) {
-  return <AriaTable {...props} className={withClass(table, className)} />;
+  return (
+    <AriaTable selectionBehavior="replace" {...props} className={withClass(table, className)} />
+  );
 }
 
 /** The header row: a select-all checkbox and a drag column come first when the table has them. */

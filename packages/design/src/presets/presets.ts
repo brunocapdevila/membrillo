@@ -1,5 +1,8 @@
 import { lightDark } from "../theme/palette.ts";
+import { elevations, layeredShadow } from "../theme/shadows.ts";
 import type { DesignSystemInput } from "../theme/tokens.ts";
+import { editorThemes, fromEditorTheme } from "./editor-themes.ts";
+import type { PresetName } from "./names.ts";
 
 /**
  * Ready-made design systems, each only what differs from stock. Inspired by
@@ -107,5 +110,173 @@ export const fieldGuide: DesignSystemInput = {
   font: { size: { md: "1rem" }, lineHeight: { normal: "1.65" } },
 };
 
-export const presets = { workbench, pro, glyph, quince, fieldGuide };
-export type PresetName = keyof typeof presets;
+/**
+ * Frosted glass and round corners (after macOS): menus, popovers, dialogs and
+ * toasts let what is behind them show through, blurred and saturated; controls
+ * nearly capsules; a bright rim on every raised edge. The ramps are stock's,
+ * cooler and a touch bluer.
+ */
+export const liquid: DesignSystemInput = {
+  seeds: {
+    neutralHue: 255,
+    neutralChroma: 0.006,
+    accentHue: 255,
+    accentChroma: 0.19,
+    surfaceStep: 0.018,
+    glassOpacity: 0.7,
+  },
+  color: {
+    edgeHighlight: lightDark("oklch(1 0 0 / 0.8)", "oklch(1 0 0 / 0.16)"),
+    glassEdge: lightDark("oklch(1 0 0 / 0.65)", "oklch(1 0 0 / 0.16)"),
+  },
+  backdrop: { glass: "blur(30px) saturate(200%)" },
+  radius: { sm: "6px", md: "10px", lg: "14px", xl: "22px" },
+};
+
+/**
+ * As much contrast as a screen gives: black on white and white on black, a
+ * 2px border on every control, no shadows, and a strong focus ring. For low
+ * vision, glare and projectors.
+ */
+export const contrast: DesignSystemInput = {
+  seeds: { neutralChroma: 0, accentHue: 255, accentChroma: 0.2, surfaceStep: 0.012 },
+  color: {
+    fg: lightDark("oklch(0 0 0)", "oklch(1 0 0)"),
+    fgMuted: lightDark("oklch(0.3 0 0)", "oklch(0.86 0 0)"),
+    fgSubtle: lightDark("oklch(0.4 0 0)", "oklch(0.78 0 0)"),
+    border: lightDark("oklch(0.35 0 0)", "oklch(0.8 0 0)"),
+    borderStrong: lightDark("oklch(0 0 0)", "oklch(1 0 0)"),
+    focusRing: lightDark("oklch(0.45 0.2 255)", "oklch(0.8 0.15 90)"),
+  },
+  border: { thin: "2px", thick: "3px" },
+  shadow: { low: "none", medium: "none", high: "none", inset: "none" },
+  font: { weight: { regular: "500", medium: "600" } },
+};
+
+/**
+ * Warm grey panels and one hot orange: a synth's or a mixer's front panel,
+ * small corners and heavier labels. For melidrome.
+ */
+export const hardware: DesignSystemInput = {
+  seeds: {
+    neutralHue: 60,
+    neutralChroma: 0.008,
+    accentHue: 45,
+    accentChroma: 0.19,
+    surfaceStep: 0.025,
+  },
+  radius: { sm: "2px", md: "3px", lg: "4px", xl: "6px" },
+  font: { weight: { regular: "500" }, letterSpacing: { wide: "0.06em" } },
+};
+
+/**
+ * Deep blue paper and pale cyan lines, monospace labels, square corners: a
+ * drawing office's blueprint, and in light mode the pale print of one. For
+ * grids, lattices and plans.
+ */
+export const blueprint: DesignSystemInput = {
+  seeds: {
+    neutralHue: 250,
+    neutralChroma: 0.05,
+    accentHue: 205,
+    accentChroma: 0.12,
+    surfaceStep: 0.025,
+  },
+  radius: { sm: "0px", md: "1px", lg: "2px", xl: "3px" },
+  font: {
+    family: {
+      ui: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+      mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+    },
+  },
+};
+
+/**
+ * Near-black violet, saturated magenta and cyan, round corners, and what is
+ * raised glowing instead of casting a shadow: a game's menus and HUD. The glow
+ * is the dark mode's; in light mode, a glow is a haze, so what is raised casts
+ * stock's shadows there.
+ */
+const glowing = (level: keyof typeof elevations, blur: number, alpha: number) =>
+  [
+    "inset 0 1px 0 0 oklch(1 0 0 / 0.08)",
+    layeredShadow(lightDark("oklch(0.3 0.02 290)", "transparent"), elevations[level]),
+    `0 0 ${blur}px 0 ${lightDark("transparent", `oklch(0.68 0.25 320 / ${alpha})`)}`,
+  ].join(", ");
+export const arcade: DesignSystemInput = {
+  seeds: {
+    neutralHue: 290,
+    neutralChroma: 0.035,
+    accentHue: 320,
+    accentChroma: 0.25,
+    infoHue: 200,
+    intentChroma: 0.2,
+    surfaceStep: 0.028,
+  },
+  color: { focusRing: lightDark("oklch(0.55 0.15 200)", "oklch(0.85 0.14 200)") },
+  radius: { sm: "6px", md: "8px", lg: "12px", xl: "16px" },
+  shadow: {
+    low: glowing("low", 6, 0.25),
+    medium: glowing("medium", 16, 0.35),
+    high: glowing("high", 36, 0.4),
+  },
+  font: { weight: { semibold: "700" }, letterSpacing: { wide: "0.08em" } },
+};
+
+/**
+ * Cream and sepia by day, plum-brown by night, a dusty rose accent: softer
+ * contrast (still AA throughout) for long sessions and late hours.
+ */
+export const dusk: DesignSystemInput = {
+  seeds: {
+    neutralHue: 45,
+    neutralChroma: 0.022,
+    accentHue: 15,
+    accentChroma: 0.11,
+    intentChroma: 0.12,
+    surfaceStep: 0.02,
+  },
+  radius: { sm: "4px", md: "6px", lg: "10px", xl: "14px" },
+  font: { family: { prose: 'Charter, "Iowan Old Style", Georgia, serif' } },
+};
+
+/** Editor themes' palettes, by name, under membrillo's contrast rules: see `editor-themes.ts`. */
+export const oneDark: DesignSystemInput = fromEditorTheme(editorThemes.oneDark);
+export const dracula: DesignSystemInput = fromEditorTheme(editorThemes.dracula);
+export const github: DesignSystemInput = fromEditorTheme(editorThemes.github);
+export const nightOwl: DesignSystemInput = fromEditorTheme(editorThemes.nightOwl);
+export const tokyoNight: DesignSystemInput = fromEditorTheme(editorThemes.tokyoNight);
+export const catppuccin: DesignSystemInput = fromEditorTheme(editorThemes.catppuccin);
+export const ayu: DesignSystemInput = fromEditorTheme(editorThemes.ayu);
+export const nord: DesignSystemInput = fromEditorTheme(editorThemes.nord);
+export const gruvbox: DesignSystemInput = fromEditorTheme(editorThemes.gruvbox);
+export const solarized: DesignSystemInput = fromEditorTheme(editorThemes.solarized);
+export const rider: DesignSystemInput = fromEditorTheme(editorThemes.rider);
+export const zed: DesignSystemInput = fromEditorTheme(editorThemes.zed);
+
+export const presets: Record<PresetName, DesignSystemInput> = {
+  workbench,
+  pro,
+  glyph,
+  quince,
+  fieldGuide,
+  liquid,
+  contrast,
+  hardware,
+  blueprint,
+  arcade,
+  dusk,
+  oneDark,
+  dracula,
+  github,
+  nightOwl,
+  tokyoNight,
+  catppuccin,
+  ayu,
+  nord,
+  gruvbox,
+  solarized,
+  rider,
+  zed,
+};
+export { presetTitles, type PresetName } from "./names.ts";

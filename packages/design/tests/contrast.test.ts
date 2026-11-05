@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
-import { contrastRatio, lightnessFor, luminance, sidesOf } from "../src/theme/contrast.ts";
+import {
+  alphaOf,
+  fromHex,
+  mix,
+  readableOn,
+  contrastRatio,
+  flatten,
+  lightnessFor,
+  luminance,
+  sidesOf,
+} from "../src/theme/contrast.ts";
 import { rampColor } from "../src/theme/palette.ts";
 import { presets } from "../src/presets/presets.ts";
 import { resolveTokens, type DesignSystemInput, type Intent } from "../src/theme/tokens.ts";
@@ -30,6 +40,54 @@ describe("contrast", () => {
     expect(contrastRatio(white, along(lightness + 0.005))).toBeLessThan(4.5);
     expect(lightnessFor(white, 0.4, along, 4.5)).toBe(0.4);
     expect(() => lightnessFor(white, 0.62, along, 30)).toThrow(/No lightness under 0.62/);
+  });
+
+  it("flattens a translucent colour over another as the browser blends it", () => {
+    // Half white over black is sRGB's middle grey, luminance 0.214.
+    expect(luminance(flatten("oklch(1 0 0 / 0.5)", "oklch(0 0 0)"))).toBeCloseTo(0.214, 2);
+    expect(luminance(flatten("oklch(0.6 0.1 30)", "oklch(0 0 0)"))).toBeCloseTo(
+      luminance("oklch(0.6 0.1 30)"),
+      4,
+    );
+    expect(luminance(flatten("oklch(0.6 0.1 30 / 0)", "oklch(1 0 0)"))).toBeCloseTo(1, 4);
+    // Near black, on sRGB's linear toe: a fifth of a grey of luminance 0.000125 over black.
+    expect(luminance(flatten("oklch(0.05 0 0 / 0.2)", "oklch(0 0 0)"))).toBeCloseTo(0.000025, 6);
+  });
+
+  it("reads an alpha as a number or a percentage, and refuses one it cannot read", () => {
+    expect(alphaOf("oklch(0.5 0.1 200)")).toBe(1);
+    expect(alphaOf("oklch(0.5 0.1 200 / 0.8)")).toBe(0.8);
+    expect(alphaOf("oklch(0.5 0.1 200/0.8)")).toBe(0.8);
+    expect(alphaOf("oklch(0.5 0.1 200 / 80%)")).toBe(0.8);
+    expect(() => alphaOf("oklch(0.5 0.1 200 / var(--a))")).toThrow(/Unreadable alpha/);
+  });
+
+  it("reads #rrggbb as oklch, and refuses other forms", () => {
+    expect(fromHex("#ffffff")).toMatch(/^oklch\(1\.0000\d /);
+    expect(fromHex("#000000")).toBe("oklch(0.00000 0.00000 0.000)");
+    expect(luminance(fromHex("#808080"))).toBeCloseTo(0.2159, 3);
+    expect(() => fromHex("#fff")).toThrow(/Not a #rrggbb/);
+  });
+
+  it("mixes two colours as the browser blends them", () => {
+    expect(luminance(mix("oklch(0 0 0)", "oklch(1 0 0)", 0.5))).toBeCloseTo(0.214, 2);
+    expect(luminance(mix("oklch(0 0 0)", "oklch(1 0 0)", 0))).toBeCloseTo(0, 4);
+  });
+
+  it("moves text in lightness only as far as it must to read, or says it cannot", () => {
+    const paper = ["oklch(0.97 0.01 90)", "oklch(0.93 0.01 90)"];
+    const grey = "oklch(0.6 0.03 220)";
+    const darker = readableOn(grey, paper, 4.5);
+    expect(darker).toMatch(/ 0\.03 220\)$/);
+    for (const background of paper)
+      expect(contrastRatio(darker, background)).toBeGreaterThanOrEqual(4.5);
+    // Already readable: unchanged. Light text on dark: made lighter.
+    expect(readableOn("oklch(0.2 0 0)", paper, 4.5)).toBe("oklch(0.2 0 0)");
+    const night = ["oklch(0.2 0.02 260)"];
+    expect(luminance(readableOn("oklch(0.5 0.05 260)", night, 7))).toBeGreaterThan(
+      luminance("oklch(0.5 0.05 260)"),
+    );
+    expect(() => readableOn("oklch(0.5 0 0)", ["oklch(0.5 0 0)"], 30)).toThrow(/No lightness/);
   });
 
   it("refuses colours it cannot read", () => {
@@ -85,6 +143,28 @@ describe("contrast", () => {
           expect(
             contrastRatio(sidesOf(tokens.color.fgMuted)[side], overlay),
           ).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+
+      // Glass: what floats lets the page through. On the app's own surfaces it reads as an
+      // overlay does; over anything at all (black or white behind it), body text still at AA.
+      it("keeps text on glass readable over every surface, and over anything", () => {
+        const on = (fg: string, glass: string, behind: string) =>
+          contrastRatio(fg, flatten(glass, behind));
+        for (const side of [0, 1] as const) {
+          const glass = sidesOf(tokens.color.glass)[side];
+          const fg = sidesOf(tokens.color.fg)[side];
+          const muted = sidesOf(tokens.color.fgMuted)[side];
+          const subtle = sidesOf(tokens.color.fgSubtle)[side];
+          for (const surface of Object.values(tokens.color.surface)) {
+            const behind = sidesOf(surface)[side];
+            expect(on(fg, glass, behind)).toBeGreaterThanOrEqual(7);
+            expect(on(muted, glass, behind)).toBeGreaterThanOrEqual(4.5);
+            expect(on(subtle, glass, behind)).toBeGreaterThanOrEqual(3);
+          }
+          // Over anything, body text; muted text can fade over a backdrop of the other mode's lightness.
+          for (const behind of ["oklch(0 0 0)", "oklch(1 0 0)"])
+            expect(on(fg, glass, behind)).toBeGreaterThanOrEqual(4.5);
         }
       });
 

@@ -1,4 +1,4 @@
-import { presets, type PresetName } from "membrillo-design/presets";
+import { presets, presetTitles, type PresetName } from "membrillo-design/presets";
 import { sprinkles } from "membrillo-design/styles/sprinkles";
 import {
   inlineDesignSystem,
@@ -168,9 +168,9 @@ function Editor() {
         selectedKey={edits.base}
         onSelectionChange={(key) => setEdits(startFrom(key as Base))}
       >
-        {(["stock", "workbench", "pro", "glyph", "quince"] as const).map((name) => (
+        {(["stock", ...(Object.keys(presets) as PresetName[])] as Base[]).map((name) => (
           <Option key={name} id={name}>
-            {name[0]!.toUpperCase() + name.slice(1)}
+            {name === "stock" ? "Stock" : presetTitles[name]}
           </Option>
         ))}
       </Select>

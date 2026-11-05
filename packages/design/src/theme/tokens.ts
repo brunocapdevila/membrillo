@@ -22,6 +22,8 @@ export interface Seeds {
   intentChroma: number;
   /** Lightness between two nested surfaces, 0 to 1. */
   surfaceStep: number;
+  /** Opacity of floating surfaces' glass, 0 to 1: 1 is the opaque overlay. */
+  glassOpacity: number;
 }
 
 export const stockSeeds: Seeds = {
@@ -35,6 +37,7 @@ export const stockSeeds: Seeds = {
   infoHue: 230,
   intentChroma: 0.16,
   surfaceStep: 0.022,
+  glassOpacity: 1,
 };
 
 /** References other tokens are built on: literals in pure code, `var()`s in a theme. */
@@ -109,6 +112,16 @@ function overlayFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
   return lightDark(oklch(1, 0, 0), oklch(dark, neutralChroma, neutralHue));
 }
 
+/**
+ * Glass: the overlay at `opacity`, each `oklch()` in it given an alpha. Opaque
+ * at 1, so stock's glass is its overlay.
+ */
+export const glassOf = (overlay: string, opacity: number) =>
+  opacity >= 1 ? overlay : overlay.replace(/oklch\(([^)/]*?)\s*\)/g, `oklch($1 / ${opacity})`);
+
+/** The most a shadow is tinted: enough to sit with its surface, never a colour of its own. */
+const shadowChroma = 0.015;
+
 /** Spacing is a 4px grid scaled by density. */
 const spaceOf = (units: number, scale: string) => `calc(${units * 4}px * ${scale})`;
 const sizeOf = (pixels: number, scale: string) => `calc(${pixels}px * ${scale})`;
@@ -147,10 +160,20 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       selection: `color-mix(in oklch, ${palette.accent[500]} 30%, transparent)`,
       surface: surfacesFrom(seeds),
       overlay: overlayFrom(seeds),
+      /**
+       * Floating surfaces (menus, popovers, tooltips, dialogs, toasts, a viewport's controls):
+       * the overlay at the `glassOpacity` seed, opaque in stock. A translucent glass lets what is
+       * behind show through, frosted by `backdrop.glass`.
+       */
+      glass: glassOf(overlayFrom(seeds), seeds.glassOpacity),
+      /** The edge of a glass surface: stock's border; a liquid one catches the light. */
+      glassEdge: lightDark(neutral[200], neutral[800]),
       scrim: oklch(0, 0, 0, 0.45),
+      // Tinted towards the background's hue, as Comeau's shadows are, but only faintly: a
+      // strongly tinted neutral (a blueprint's, Solarized's) would cast a coloured halo.
       shadow: lightDark(
-        oklch(0.5, seeds.neutralChroma * 2, seeds.neutralHue),
-        oklch(0.05, seeds.neutralChroma, seeds.neutralHue),
+        oklch(0.5, Math.min(seeds.neutralChroma * 2, shadowChroma), seeds.neutralHue),
+        oklch(0.05, Math.min(seeds.neutralChroma, shadowChroma), seeds.neutralHue),
       ),
       edgeHighlight: lightDark("transparent", oklch(1, 0, 0, 0.07)),
     },
@@ -181,6 +204,11 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
     },
     radius: { none: "0px", sm: "2px", md: "4px", lg: "8px", xl: "12px", full: "9999px" },
     border: { thin: "1px", thick: "2px" },
+    /**
+     * `backdrop-filter`s: behind the glass of floating surfaces. None on a modal's scrim: a
+     * filter there would be the modal's backdrop root, and its glass would frost only the scrim.
+     */
+    backdrop: { glass: "none" },
     font: {
       family: {
         ui: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -266,8 +294,16 @@ function mergeInto(base: Tree, over: Tree): Tree {
  */
 export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = literalRefs): Tokens {
   const { seeds, ...overrides } = input;
-  const derived = tokensFrom({ ...stockSeeds, ...seeds }, refs);
-  return mergeInto(derived as unknown as Tree, overrides as Tree) as unknown as Tokens;
+  const allSeeds = { ...stockSeeds, ...seeds };
+  const derived = tokensFrom(allSeeds, refs);
+  const tokens = mergeInto(derived as unknown as Tree, overrides as Tree) as unknown as Tokens;
+  // An overlay set outright is the glass's too, unless the glass is set as well.
+  if (overrides.color?.overlay !== undefined && overrides.color.glass === undefined)
+    tokens.color.glass = glassOf(tokens.color.overlay, allSeeds.glassOpacity);
+  // So is a border set outright the glass's edge.
+  if (overrides.color?.border !== undefined && overrides.color.glassEdge === undefined)
+    tokens.color.glassEdge = tokens.color.border;
+  return tokens;
 }
 
 export const stockTokens = resolveTokens();

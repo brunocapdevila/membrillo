@@ -13,7 +13,7 @@ import {
   toolbar,
 } from "membrillo-design/styles/toolbar";
 import { tree, treeChevron, treeItem } from "membrillo-design/styles/tree";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode, type CSSProperties } from "react";
 import {
   Breadcrumb as AriaBreadcrumb,
   Breadcrumbs as AriaBreadcrumbs,
@@ -155,7 +155,31 @@ export function FoldoutGroup({ className, ...props }: DisclosureGroupProps) {
 }
 
 export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
-  return <AriaTree {...props} className={withClass(tree, className)} />;
+  // As on a desktop: a click selects that row alone, ⌘ or Shift adds to the selection.
+  return <AriaTree selectionBehavior="replace" {...props} className={withClass(tree, className)} />;
+}
+
+/**
+ * The fold chevron, drawn centred in its box: it turns a quarter in place when
+ * the row opens (the › glyph, off its box's centre, shifted as it turned).
+ */
+export function ChevronIcon({ style }: { style?: CSSProperties }) {
+  return (
+    <svg
+      style={style}
+      viewBox="0 0 16 16"
+      width="0.75em"
+      height="0.75em"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M6 3.5 10.5 8 6 12.5" />
+    </svg>
+  );
 }
 
 /** A tree row: chevron when it has children, then its label; nest TreeItems inside. */
@@ -177,7 +201,7 @@ export function TreeItem({
           <>
             {hasChildItems ? (
               <AriaButton slot="chevron" className={treeChevron}>
-                ›
+                <ChevronIcon />
               </AriaButton>
             ) : (
               <span className={treeChevron} aria-hidden />
@@ -215,7 +239,7 @@ export function NavigationTreeItem({
           <>
             {hasChildItems ? (
               <AriaButton slot="chevron" className={treeChevron}>
-                ›
+                <ChevronIcon />
               </AriaButton>
             ) : (
               <span className={treeChevron} aria-hidden />

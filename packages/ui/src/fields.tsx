@@ -324,7 +324,20 @@ export function SearchField({
       {label && <Label className={labelStyle}>{label}</Label>}
       <Group className={inputGroup}>
         <span className={searchIcon} aria-hidden>
-          ⌕
+          {/* A magnifier drawn at the font's size: the ⌕ glyph sat small and low. */}
+          <svg
+            viewBox="0 0 16 16"
+            width="1em"
+            height="1em"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            style={{ display: "block" }}
+          >
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="m10.5 10.5 3 3" />
+          </svg>
         </span>
         <Input className={groupedInput} placeholder={placeholder} />
         <AriaButton className={searchClear}>×</AriaButton>

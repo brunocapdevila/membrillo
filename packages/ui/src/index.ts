@@ -61,6 +61,7 @@ export {
   Toolbar,
   Tree,
   TreeItem,
+  ChevronIcon,
 } from "./navigation.tsx";
 export {
   Dialog as DialogBody,

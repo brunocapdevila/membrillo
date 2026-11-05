@@ -13,9 +13,11 @@ export const popoverPadding = vars.space["1"];
 export const popover = style({
   boxSizing: "border-box",
   padding: popoverPadding,
-  background: vars.color.overlay,
+  background: vars.color.glass,
+  backdropFilter: vars.backdrop.glass,
+  WebkitBackdropFilter: vars.backdrop.glass,
   color: vars.color.fg,
-  border: `${vars.border.thin} solid ${vars.color.border}`,
+  border: `${vars.border.thin} solid ${vars.color.glassEdge}`,
   borderRadius: vars.radius.lg,
   boxShadow: vars.shadow.medium,
   outline: "none",

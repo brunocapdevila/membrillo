@@ -1,0 +1,85 @@
+import { applyPresetTheme, presetNames } from "../presets/lazy.ts";
+import { presetTitles, type PresetName } from "../presets/names.ts";
+import { colorMode, density } from "../theme/modes.css.ts";
+import {
+  type Appearance,
+  type AppearanceState,
+  type ColorMode,
+  type Density,
+  createAppearanceState,
+} from "./state.ts";
+
+export { colorModes, densities, type Appearance, type ColorMode, type Density } from "./state.ts";
+
+/** A preset, or none of them: stock. */
+export type AppearanceTheme = PresetName | "stock";
+
+export interface AppearanceStore extends AppearanceState<AppearanceTheme> {
+  /** Resolves once the theme shown last has its stylesheet in: render after it, and nothing flashes. */
+  ready(): Promise<void>;
+}
+
+export const modeTitles: Record<ColorMode, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
+export const densityTitles: Record<Density, string> = {
+  compact: "Compact",
+  regular: "Regular",
+  comfortable: "Comfortable",
+};
+export const themeTitle = (theme: AppearanceTheme) =>
+  theme === "stock" ? "Stock" : presetTitles[theme];
+
+/**
+ * An app's look on `root`: a preset (its stylesheet loaded when worn), a
+ * colour mode and a density, kept under `storageKey` in localStorage (nothing
+ * kept without one). It offers every preset, and stock with `stock`. Call
+ * `attach()` to show it; previews are never kept.
+ */
+export function createAppearance({
+  root = document.documentElement,
+  storageKey,
+  defaults,
+  stock = false,
+  onError = (error) => console.error(error),
+}: {
+  root?: HTMLElement;
+  storageKey?: string;
+  defaults: Appearance<AppearanceTheme>;
+  /** Offers stock (no preset) among the themes. */
+  stock?: boolean;
+  /** A theme's stylesheet that would not load (offline, or gone after a deploy). */
+  onError?: (error: unknown) => void;
+}): AppearanceStore {
+  const modeClasses = Object.values(colorMode);
+  const densityClasses = Object.values(density);
+  let shown: Promise<unknown> = Promise.resolve();
+  const state = createAppearanceState<AppearanceTheme>({
+    themes: stock ? ["stock", ...presetNames] : [...presetNames],
+    defaults,
+    load() {
+      try {
+        return storageKey ? JSON.parse(localStorage.getItem(storageKey) ?? "null") : null;
+      } catch {
+        return null;
+      }
+    },
+    save(appearance) {
+      try {
+        if (storageKey) localStorage.setItem(storageKey, JSON.stringify(appearance));
+      } catch {
+        // No storage (a private window): the look holds for this visit.
+      }
+    },
+    show(appearance) {
+      root.classList.remove(...modeClasses, ...densityClasses);
+      // The theme's stylesheet arrives when it can: the one before stays until then.
+      shown = applyPresetTheme(root, appearance?.theme ?? "stock").catch(onError);
+      if (appearance?.mode) root.classList.add(colorMode[appearance.mode]);
+      if (appearance?.density) root.classList.add(density[appearance.density]);
+    },
+  });
+  return { ...state, ready: () => shown.then(() => undefined) };
+}

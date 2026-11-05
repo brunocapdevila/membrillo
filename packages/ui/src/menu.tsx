@@ -9,7 +9,14 @@ import {
   menuSeparator,
   menuTrailing,
 } from "membrillo-design/styles/menu";
-import { createContext, useContext, type ReactElement, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   Header,
   Menu as AriaMenu,
@@ -73,6 +80,39 @@ export interface MenuItemProps<T> extends Omit<AriaMenuItemProps<T>, "children">
   shortcut?: string;
   /** A second, muted line under the label, read out as the item's description. */
   description?: ReactNode;
+  /**
+   * Told when it becomes, or stops being, the highlighted item: by keys, by the pointer, or by
+   * a search field's virtual focus (a palette's), which fires no focus event on the item; and
+   * told it is not when it goes while highlighted (filtered out).
+   */
+  onHighlightChange?: (highlighted: boolean) => void;
+}
+
+/** Tells `onChange` when `highlighted` changes, not on the first render. */
+function Highlight({
+  highlighted,
+  onChange,
+}: {
+  highlighted: boolean;
+  onChange: (highlighted: boolean) => void;
+}) {
+  const told = useRef(highlighted);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  useEffect(() => {
+    if (told.current === highlighted) return;
+    told.current = highlighted;
+    latest.current(highlighted);
+  }, [highlighted]);
+  // Highlighted from the start (a menu opening on it): told once. Gone while highlighted
+  // (a search filtering it out): told it no longer is.
+  useEffect(() => {
+    if (told.current) latest.current(true);
+    return () => {
+      if (told.current) latest.current(false);
+    };
+  }, []);
+  return null;
 }
 
 /** An item: its label (and a description under it), a check when selectable, a shortcut or a chevron when it opens a submenu. */
@@ -82,6 +122,7 @@ export function MenuItem<T extends object>({
   description,
   className,
   textValue,
+  onHighlightChange,
   ...props
 }: MenuItemProps<T>) {
   return (
@@ -90,8 +131,9 @@ export function MenuItem<T extends object>({
       textValue={textValue ?? (typeof children === "string" ? children : undefined)}
       className={withClass(menuItem, className)}
     >
-      {({ hasSubmenu, isSelected, selectionMode }) => (
+      {({ hasSubmenu, isSelected, selectionMode, isFocused }) => (
         <>
+          {onHighlightChange && <Highlight highlighted={isFocused} onChange={onHighlightChange} />}
           {selectionMode !== "none" && (
             <span className={menuCheck} aria-hidden>
               {isSelected ? (selectionMode === "single" ? "●" : "✓") : ""}

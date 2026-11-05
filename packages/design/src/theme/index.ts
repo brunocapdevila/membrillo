@@ -5,7 +5,16 @@ export { colorMode, density } from "./modes.css.ts";
 export { concentric, outerInset, outerRadius } from "./radius.css.ts";
 export { radiusScope } from "./radius-scope.ts";
 export { lightDark, oklch, ramp, rampSteps, type Ramp, type RampStep } from "./palette.ts";
-export { contrastRatio, luminance, sidesOf } from "./contrast.ts";
+export {
+  alphaOf,
+  contrastRatio,
+  flatten,
+  fromHex,
+  luminance,
+  mix,
+  readableOn,
+  sidesOf,
+} from "./contrast.ts";
 export { nestedRadius, radiusAround, radiusThrough, type Sides } from "./radius.ts";
 export { elevations, layeredShadow, type LayeredShadow } from "./shadows.ts";
 export {
