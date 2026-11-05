@@ -1,5 +1,5 @@
 import { createVar, style } from "@vanilla-extract/css";
-import { focusRing } from "membrillo-design/styles/focus";
+import { focusRing, focusRingReach } from "membrillo-design/styles/focus";
 import { menuItem } from "membrillo-design/styles/menu";
 import { nestedRadius, vars } from "membrillo-design/theme";
 
@@ -30,6 +30,8 @@ export const menubar = style({
   alignItems: "center",
   gap: vars.space["0.5"],
   paddingInline: vars.space["1"],
+  // Room above and below for a menu button's focus ring, which the page's top edge would cut.
+  paddingBlock: focusRingReach,
   minHeight: vars.size.control.md,
   background: vars.color.surface["1"],
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
@@ -106,14 +108,20 @@ export const window = style({
   minWidth: 0,
   pointerEvents: "auto",
   color: vars.color.fg,
-  background: vars.color.surface["1"],
-  border: `${vars.border.thin} solid ${vars.color.borderStrong}`,
+  // Glass: what it floats over shows through, the title bar and the dock inside it clear.
+  background: vars.color.glass,
+  backdropFilter: vars.backdrop.glass,
+  WebkitBackdropFilter: vars.backdrop.glass,
+  border: `${vars.border.thin} solid ${vars.color.glassEdge}`,
   borderRadius: vars.radius.lg,
   boxShadow: vars.shadow.high,
   selectors: { "&[data-maximized]": { inset: 0, borderRadius: 0 } },
 });
 
 const windowInner = nestedRadius(vars.radius.lg, "0px", vars.border.thin);
+
+/** A window's bars over its glass: a wash of their surface, so its glass still shows. */
+const windowWash = `color-mix(in oklch, ${vars.color.surface["2"]} 40%, transparent)`;
 
 export const titleBar = style({
   display: "flex",
@@ -123,8 +131,8 @@ export const titleBar = style({
   paddingInlineStart: vars.space["3"],
   paddingInlineEnd: vars.space["1"],
   fontWeight: vars.font.weight.semibold,
-  background: vars.color.surface["2"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+  background: windowWash,
+  borderBottom: `${vars.border.thin} solid ${vars.color.glassEdge}`,
   borderRadius: `${windowInner} ${windowInner} 0 0`,
   cursor: "default",
   userSelect: "none",
@@ -151,6 +159,9 @@ export const windowBody = style({
   flex: "1 1 auto",
   minHeight: 0,
   overflow: "auto",
+  // Its overflow clips what it holds to the window's bottom corners, as the title bar fills the top ones.
+  borderRadius: `0 0 ${windowInner} ${windowInner}`,
+  selectors: { [`${window}[data-maximized] &`]: { borderRadius: 0 } },
 });
 
 /** An invisible strip along an edge or corner that resizes its window. */
@@ -204,6 +215,8 @@ export const group = style({
   minWidth: 0,
   minHeight: 0,
   background: vars.color.surface["1"],
+  // In a window, the window's glass shows through.
+  selectors: { [`${window} &`]: { background: "transparent" } },
 });
 
 /** A group's header: its tabs, and a button listing them all when they overflow. */
@@ -213,6 +226,8 @@ export const groupHeader = style({
   minHeight: vars.size.control.md,
   background: vars.color.surface["2"],
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+  // In a window: a wash over the glass, the selected tab clear of it.
+  selectors: { [`${window} &`]: { background: windowWash } },
 });
 
 export const tabStrip = style({
@@ -258,7 +273,6 @@ export const dockTab = style({
   color: vars.color.fgMuted,
   whiteSpace: "nowrap",
   borderInlineEnd: `${vars.border.thin} solid ${vars.color.border}`,
-  borderTop: `${vars.border.thick} solid transparent`,
   outline: "none",
   cursor: "default",
   userSelect: "none",
@@ -267,8 +281,11 @@ export const dockTab = style({
     "&:not([data-closable])": { paddingInlineEnd: vars.space["3"] },
     "&[data-hovered]": { color: vars.color.fg, background: vars.color.surface["3"] },
     "&[data-selected]": { color: vars.color.fg, background: vars.color.surface["1"] },
+    [`${window} &[data-selected]`]: { background: "transparent" },
+    // The focused group's tab: a bar along its top, drawn inside it. A transparent top border
+    // instead would cut the corner of the end border it meets, where borders are thick.
     [`${group}[data-focus-within] &[data-selected]`]: {
-      borderTopColor: vars.color.intent.accent.solid,
+      boxShadow: `inset 0 ${vars.border.thick} 0 0 ${vars.color.intent.accent.solid}`,
     },
     "&[data-focus-visible]": { ...focusRing, outlineOffset: "-2px" },
   },
@@ -321,7 +338,9 @@ export const dragGhost = style({
   paddingBlock: vars.space["1"],
   paddingInline: vars.space["2"],
   color: vars.color.fg,
-  background: vars.color.overlay,
+  background: vars.color.glass,
+  backdropFilter: vars.backdrop.glass,
+  WebkitBackdropFilter: vars.backdrop.glass,
   border: `${vars.border.thin} solid ${vars.color.focusRing}`,
   borderRadius: vars.radius.md,
   boxShadow: vars.shadow.medium,
@@ -388,8 +407,10 @@ export const viewportControls = style({
   alignItems: "center",
   gap: vars.space["0.5"],
   padding: vars.space["0.5"],
-  background: vars.color.overlay,
-  border: `${vars.border.thin} solid ${vars.color.border}`,
+  background: vars.color.glass,
+  backdropFilter: vars.backdrop.glass,
+  WebkitBackdropFilter: vars.backdrop.glass,
+  border: `${vars.border.thin} solid ${vars.color.glassEdge}`,
   borderRadius: vars.radius.md,
   boxShadow: vars.shadow.low,
   fontVariantNumeric: "tabular-nums",

@@ -202,13 +202,21 @@ export const cell = style({
   maxWidth: "16rem",
 });
 export const thumb = style({
+  // A grid, so an initial or a folder sits in its middle.
+  display: "inline-grid",
+  placeItems: "center",
   width: "1.75rem",
   height: "1.2rem",
   borderRadius: "2px",
   objectFit: "cover",
   verticalAlign: "middle",
-  background: vars.color.surface["2"],
+  color: vars.color.fgMuted,
+  // A wash of its own text colour: it sits on a row hovered or selected as on a plain one.
+  background: "color-mix(in oklch, currentColor 10%, transparent)",
 });
+
+/** A folder in a row: its icon alone, without the box a picture or an initial sits in. */
+export const thumbBare = style({ background: "transparent" });
 
 export const tree = style({ display: "flex", flexDirection: "column", gap: "1px" });
 /** A tree's row (react-aria's item), and the line inside it, indented by its level. */

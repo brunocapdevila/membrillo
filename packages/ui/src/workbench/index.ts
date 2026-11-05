@@ -1,3 +1,4 @@
+export { AppearanceCommands, appearanceMenus, useAppearance } from "./appearance.tsx";
 export { CommandPalette } from "./command-palette.tsx";
 export {
   activate,

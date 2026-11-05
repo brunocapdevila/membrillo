@@ -1,6 +1,6 @@
 import { Menu, MenuItem, Modal } from "membrillo-ui";
 import { groupedInput, inputGroup } from "membrillo-design/styles/field";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFilter } from "react-aria";
 import { Autocomplete, Dialog, Input, SearchField } from "react-aria-components";
 import {
@@ -16,7 +16,9 @@ import * as css from "./workbench.css.ts";
 /**
  * The command palette: every command, searchable, with its shortcut and
  * its description. Opens
- * on ⇧⌘P (Ctrl+Shift+P) or F1; Enter runs the chosen command.
+ * on ⇧⌘P (Ctrl+Shift+P) or F1; Enter runs the chosen command. A command with
+ * a `preview` shows itself while the palette rests on it (a theme, worn for a
+ * moment), taken back when the palette moves on or closes.
  */
 export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: string }) {
   const [isOpen, setOpen] = useState(false);
@@ -66,10 +68,20 @@ function PaletteList({ close }: { close: () => void }) {
   const enabled = useMemo(() => new Set(available.split("\n")), [available]);
   const run = useRunCommand();
   const listed = commands.filter((command) => command.id !== "workbench.commandPaletteF1");
+  // The command the palette rests on, and what takes back its preview.
+  const undo = useRef<{ id: string; back: () => void } | undefined>(undefined);
+  const unpreview = () => {
+    undo.current?.back();
+    undo.current = undefined;
+  };
+  // Closed without running: the preview is taken back.
+  useEffect(() => unpreview, []);
   return (
     <Menu
       className={css.paletteList}
       onAction={(id) => {
+        // Taken back, then run for good, in the same turn: nothing flickers.
+        unpreview();
         close();
         run(String(id));
       }}
@@ -82,6 +94,16 @@ function PaletteList({ close }: { close: () => void }) {
           shortcut={shortcutOf(registry, command)}
           description={command.description}
           isDisabled={!enabled.has(command.id)}
+          onHighlightChange={(highlighted) => {
+            // Left (or filtered out): its own preview goes; another's stays.
+            if (!highlighted) {
+              if (undo.current?.id === command.id) unpreview();
+              return;
+            }
+            unpreview();
+            const back = registry.preview(command.id);
+            if (back) undo.current = { id: command.id, back };
+          }}
         >
           {command.category && <span className={css.paletteCategory}>{command.category}:</span>}
           {command.title}

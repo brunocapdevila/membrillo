@@ -54,6 +54,15 @@ import {
 } from "react";
 import * as css from "./explorer.css.ts";
 import {
+  FoldChevron,
+  FolderIcon,
+  GridIcon,
+  ListIcon,
+  LocationIcon,
+  PlacesIcon,
+  TreeIcon,
+} from "./icons.tsx";
+import {
   back,
   canGoBack,
   canGoForward,
@@ -458,13 +467,22 @@ export function ResourceExplorer<R extends Resource>({
   );
   // A list's first column is for pictures and folders: none of either, no column.
   const pictured = pictureOf !== undefined || entries.some((entry) => entry.kind === "folder");
-  const picture = (entry: Entry<R>, className: string) => {
+  /** A resource's picture, or its initial; a folder, open as its row is. */
+  // In a row (`bare`), a folder is its icon alone; a tile keeps the box.
+  const picture = (entry: Entry<R>, className: string, open = false, bare = false) => {
     const url = entry.kind === "resource" ? pictureOf?.(entry.resource) : undefined;
     return url ? (
       <img className={className} src={url} alt="" />
     ) : (
-      <span className={className} aria-hidden>
-        {entry.kind === "folder" ? "📁" : entry.resource.name.slice(0, 1).toUpperCase()}
+      <span
+        className={entry.kind === "folder" && bare ? `${className} ${css.thumbBare}` : className}
+        aria-hidden
+      >
+        {entry.kind === "folder" ? (
+          <FolderIcon open={open} />
+        ) : (
+          entry.resource.name.slice(0, 1).toUpperCase()
+        )}
       </span>
     );
   };
@@ -510,9 +528,9 @@ export function ResourceExplorer<R extends Resource>({
                     onDoubleClick={ownDoubleClick}
                     aria-label={isExpanded ? `Fold ${folder.name}` : `Unfold ${folder.name}`}
                   >
-                    {isExpanded ? "▾" : "▸"}
+                    <FoldChevron open={isExpanded} />
                   </AriaButton>
-                  {picture(entry, css.thumb)}
+                  {picture(entry, css.thumb, isExpanded, true)}
                   <span className={css.name}>{folder.name}</span>
                 </div>
               )}
@@ -537,7 +555,7 @@ export function ResourceExplorer<R extends Resource>({
                   style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
                 >
                   <span className={css.twisty} />
-                  {picture(entry, css.thumb)}
+                  {picture(entry, css.thumb, false, true)}
                   <span className={css.name} title={resource.description}>
                     {resource.name}
                   </span>
@@ -584,7 +602,9 @@ export function ResourceExplorer<R extends Resource>({
         <TableBody>
           {entries.map((entry) => (
             <Row key={entryKey(entry)} id={entryKey(entry)} className={css.listRow}>
-              {pictured ? <Cell className={css.cell}>{picture(entry, css.thumb)}</Cell> : null}
+              {pictured ? (
+                <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell>
+              ) : null}
               <Cell className={css.cell}>
                 {nameOf(entry)}
                 {entry.kind === "resource" && entry.resource.description && (
@@ -709,7 +729,7 @@ export function ResourceExplorer<R extends Resource>({
           // The sidebar hidden, its places are a menu: every one still reachable, the current marked.
           <MenuTrigger>
             <Button size="sm" intent="ghost" iconOnly aria-label="Places">
-              ▤
+              <PlacesIcon />
             </Button>
             <Popover placement="bottom start">
               <Menu
@@ -751,13 +771,13 @@ export function ResourceExplorer<R extends Resource>({
           onSelectionChange={(keys) => setView([...keys][0] as ExplorerView)}
         >
           <Toggle id="grid" iconOnly aria-label="Grid">
-            ▦
+            <GridIcon />
           </Toggle>
           <Toggle id="list" iconOnly aria-label="List">
-            ☰
+            <ListIcon />
           </Toggle>
           <Toggle id="tree" iconOnly aria-label="Tree">
-            ⊢
+            <TreeIcon />
           </Toggle>
         </ToggleGroup>
         <SearchField
@@ -831,7 +851,7 @@ export function ResourceExplorer<R extends Resource>({
 interface PlaceLink {
   key: string;
   place: Place;
-  icon: string;
+  icon: ReactNode;
   label: string;
 }
 
@@ -841,7 +861,7 @@ const placeLinks = (locations: readonly ExplorerLocation[]): PlaceLink[] => [
   ...locations.map((location) => ({
     key: `location:${location.id}`,
     place: { kind: "folder" as const, location: location.id, folder: "" },
-    icon: "▤",
+    icon: <LocationIcon />,
     label: location.label,
   })),
 ];

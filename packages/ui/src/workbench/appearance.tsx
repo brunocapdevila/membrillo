@@ -1,0 +1,67 @@
+import {
+  type AppearanceStore,
+  colorModes,
+  densities,
+  densityTitles,
+  modeTitles,
+  themeTitle,
+} from "membrillo-design/appearance";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import type { Command } from "milundo-commands";
+import { useCommandList } from "./keyboard.tsx";
+import type { MenuEntry } from "./menu-bar.tsx";
+
+/** What an appearance shows now (a preview included), as it changes. */
+export function useAppearance(store: AppearanceStore) {
+  return useSyncExternalStore(store.subscribe, store.shown);
+}
+
+/**
+ * View › Theme, Mode and Density, for a menu bar: one command each, as
+ * `AppearanceCommands` registers them.
+ */
+export function appearanceMenus(store: AppearanceStore): MenuEntry[] {
+  return [
+    { label: "Theme", items: store.themes.map((id) => ({ command: `view.theme.${id}` })) },
+    { label: "Mode", items: colorModes.map((id) => ({ command: `view.mode.${id}` })) },
+    { label: "Density", items: densities.map((id) => ({ command: `view.density.${id}` })) },
+  ];
+}
+
+/**
+ * Shows `store` on its root while mounted, and registers a command for each
+ * theme, mode and density: a ✓ on the one chosen, previewed while the
+ * palette rests on it (`appearanceMenus` lists them for a menu bar).
+ */
+export function AppearanceCommands({ store }: { store: AppearanceStore }) {
+  useEffect(() => store.attach(), [store]);
+  const chosen = useSyncExternalStore(store.subscribe, store.chosen);
+  const commands = useMemo((): Command[] => {
+    const tick = (on: boolean, title: string) => `${on ? "✓ " : ""}${title}`;
+    return [
+      ...store.themes.map((theme) => ({
+        id: `view.theme.${theme}`,
+        title: tick(chosen.theme === theme, themeTitle(theme)),
+        category: "Theme",
+        run: () => store.set({ theme }),
+        preview: () => store.preview({ theme }),
+      })),
+      ...colorModes.map((mode) => ({
+        id: `view.mode.${mode}`,
+        title: tick(chosen.mode === mode, modeTitles[mode]),
+        category: "Mode",
+        run: () => store.set({ mode }),
+        preview: () => store.preview({ mode }),
+      })),
+      ...densities.map((density) => ({
+        id: `view.density.${density}`,
+        title: tick(chosen.density === density, densityTitles[density]),
+        category: "Density",
+        run: () => store.set({ density }),
+        preview: () => store.preview({ density }),
+      })),
+    ];
+  }, [store, chosen]);
+  useCommandList(commands);
+  return null;
+}
