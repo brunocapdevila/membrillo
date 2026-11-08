@@ -1,4 +1,5 @@
 export { button, type ButtonVariants } from "./button.css.ts";
+export { bulb } from "./bulb.css.ts";
 export { focusRing } from "./focus.ts";
 export {
   menu,

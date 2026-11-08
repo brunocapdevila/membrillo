@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { field, label as labelStyle } from "membrillo-design/styles/field";
 import {
   slider,
@@ -37,9 +37,26 @@ export function Slider<T extends number | number[] = number>({
   className,
   ...props
 }: SliderProps<T>) {
+  const [current, setCurrent] = useState<T | undefined>(props.defaultValue);
   const classes = `${field()} ${slider}${layout === "inline" ? ` ${sliderInline}` : ""}`;
   return (
-    <AriaSlider {...props} className={withClass(classes, className)}>
+    <AriaSlider
+      {...props}
+      value={props.value ?? current}
+      onChange={(value) => {
+        setCurrent(value);
+        props.onChange?.(value);
+      }}
+      className={withClass(classes, className)}
+      onDoubleClick={(event) => {
+        props.onDoubleClick?.(event);
+        if (event.defaultPrevented || props.defaultValue === undefined) return;
+        setCurrent(props.defaultValue);
+        props.onChange?.(props.defaultValue);
+        props.onChangeEnd?.(props.defaultValue);
+        event.preventDefault();
+      }}
+    >
       {label !== undefined && <Label className={labelStyle}>{label}</Label>}
       <SliderOutput className={sliderOutput}>
         {format ? ({ state }) => state.values.map(format).join(" – ") : undefined}

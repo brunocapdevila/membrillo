@@ -166,6 +166,17 @@ export function NumberField({
       {...props}
       formatOptions={{ ...plainNumber, ...formatOptions }}
       value={current}
+      onDoubleClick={(event) => {
+        props.onDoubleClick?.(event);
+        if (
+          !event.defaultPrevented &&
+          defaultValue !== undefined &&
+          Number.isFinite(defaultValue)
+        ) {
+          setCurrent(defaultValue);
+          event.preventDefault();
+        }
+      }}
       onChange={setCurrent}
       minValue={minValue}
       maxValue={maxValue}

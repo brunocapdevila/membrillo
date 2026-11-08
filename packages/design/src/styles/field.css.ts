@@ -25,6 +25,12 @@ export const field = recipe({
         alignItems: "center",
         columnGap: vars.space["2"],
       },
+      // Toolbars need the label's natural width, without inspector-column alignment.
+      compact: {
+        gridTemplateColumns: "max-content minmax(0, 1fr)",
+        alignItems: "center",
+        columnGap: vars.space["1"],
+      },
     },
   },
   defaultVariants: { layout: "stack" },
