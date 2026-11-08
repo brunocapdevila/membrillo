@@ -12,7 +12,7 @@ export {
   type MenuSectionProps,
 } from "./menu.tsx";
 export { Panel, type PanelProps } from "./panel.tsx";
-export { Popover, type PopoverProps } from "./popover.tsx";
+export { Popover, dismissPopovers, restorePopoverFocus, type PopoverProps } from "./popover.tsx";
 export { DialogTrigger, Dialog } from "react-aria-components";
 export {
   Checkbox,

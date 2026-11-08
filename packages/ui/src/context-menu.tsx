@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button as AriaButton, MenuTrigger } from "react-aria-components";
-import { Popover } from "./popover.tsx";
+import { Popover, restorePopoverFocus } from "./popover.tsx";
 
 export interface ContextMenuProps {
   /** The element whose context menu this is. */
@@ -52,7 +52,7 @@ export function ContextMenu({ children, menu, isDisabled = false }: ContextMenuP
           if (isOpen) return;
           setAt(null);
           // The trigger is invisible: focus goes back to what had it.
-          requestAnimationFrame(() => previous.current?.focus());
+          restorePopoverFocus(previous.current);
         }}
       >
         <AriaButton

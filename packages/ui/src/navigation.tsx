@@ -13,7 +13,14 @@ import {
   toolbar,
 } from "membrillo-design/styles/toolbar";
 import { tree, treeChevron, treeItem } from "membrillo-design/styles/tree";
-import { createContext, useContext, type ReactNode, type CSSProperties } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
 import {
   Breadcrumb as AriaBreadcrumb,
   Breadcrumbs as AriaBreadcrumbs,
@@ -29,6 +36,7 @@ import {
   Separator as AriaSeparator,
   Tab as AriaTab,
   TabList as AriaTabList,
+  TabListStateContext,
   TabPanel as AriaTabPanel,
   Tabs as AriaTabs,
   ToggleButton as AriaToggleButton,
@@ -75,7 +83,20 @@ export function Tabs({
 
 export function TabList<T extends object>({ className, ...props }: TabListProps<T>) {
   const variant = useContext(TabStyleContext);
-  return <AriaTabList {...props} className={withClass(tabList({ variant }), className)} />;
+  const state = useContext(TabListStateContext);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Programmatic selection (opening a document) must reveal its tab without taking focus.
+    const frame = requestAnimationFrame(() => {
+      ref.current
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state?.selectedKey]);
+  return (
+    <AriaTabList {...props} ref={ref} className={withClass(tabList({ variant }), className)} />
+  );
 }
 
 export function Tab({ className, ...props }: TabProps) {
