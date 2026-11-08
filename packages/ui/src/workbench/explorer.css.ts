@@ -1,8 +1,27 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import { focusRing } from "membrillo-design/styles/focus";
 import { vars } from "membrillo-design/theme";
 
 // The resource explorer: a top bar, a sidebar of places, the place's entries, a foot.
+export const browserColumns = style({ display: "flex", height: "100%", overflowX: "auto" });
+export const browserColumn = style({
+  flex: "0 0 16rem",
+  overflowY: "auto",
+  borderInlineEnd: `1px solid ${vars.color.border}`,
+});
+export const browserColumnRow = style({
+  display: "flex",
+  position: "relative",
+  alignItems: "center",
+  gap: vars.space["2"],
+  padding: vars.space["2"],
+  outline: "none",
+  cursor: "default",
+  selectors: {
+    '&[data-selected="true"]': { background: vars.color.intent.accent.surface },
+    '&[data-focused="true"]': { outline: `2px solid ${vars.color.fg}`, outlineOffset: -2 },
+  },
+});
 
 /** The modal around it: as wide as the explorer, which scrolls inside itself. */
 export const explorerModal = style({
@@ -169,6 +188,7 @@ export const menuPlaceIcon = style({
 
 export const main = style({
   gridArea: "main",
+  minWidth: 0,
   minHeight: 0,
   overflow: "auto",
   padding: vars.space["2"],
@@ -327,4 +347,78 @@ export const foot = style({
 });
 export const footName = style({
   "@media": { "(max-width: 40rem)": { flexBasis: "100%" } },
+});
+
+/** Public layout for a visualization beside its selection preview. */
+export const body = style({
+  gridArea: "main",
+  display: "flex",
+  minWidth: 0,
+  minHeight: 0,
+  overflow: "hidden",
+  "@media": { "(max-width: 40rem)": { flexDirection: "column" } },
+});
+export const preview = style({
+  flex: "1 1 40%",
+  minWidth: 0,
+  overflow: "auto",
+  padding: vars.space["4"],
+  borderInlineStart: `1px solid ${vars.color.border}`,
+  "@media": {
+    "(max-width: 40rem)": {
+      flex: "0 1 45%",
+      borderInlineStart: "none",
+      borderBlockStart: `1px solid ${vars.color.border}`,
+    },
+  },
+});
+export const previewMedia = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minHeight: "10rem",
+  height: "clamp(10rem, 27vh, 19rem)",
+  marginBottom: vars.space["4"],
+});
+export const previewPicture = style({
+  display: "block",
+  width: "100%",
+  height: "100%",
+  objectFit: "contain",
+});
+export const previewGlyph = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "6rem",
+  height: "6rem",
+  fontSize: "4rem",
+  color: vars.color.fgMuted,
+});
+export const previewDetails = style({ overflowWrap: "anywhere" });
+export const previewName = style({
+  margin: 0,
+  fontSize: vars.font.size.md,
+  fontWeight: vars.font.weight.semibold,
+});
+export const previewKind = style({ marginBlock: vars.space["1"], color: vars.color.fgMuted });
+export const previewInformation = style({
+  display: "grid",
+  gridTemplateColumns: "auto minmax(0, 1fr)",
+  gap: vars.space["2"],
+  marginBlock: vars.space["4"],
+});
+
+globalStyle(`${body} > ${main}`, { flex: "1 1 60%" });
+globalStyle(`${body}[data-view="columns"] > ${main}`, {
+  flex: "0 1 auto",
+  width: "max-content",
+  maxWidth: "65%",
+});
+globalStyle(`${previewInformation} dt`, { color: vars.color.fgMuted });
+globalStyle(`${previewInformation} dd`, { margin: 0, textAlign: "end" });
+globalStyle(`${previewGlyph} svg`, { width: "100%", height: "100%" });
+globalStyle(`${body} > ${main}`, { "@media": { "(max-width: 40rem)": { minHeight: "8rem" } } });
+globalStyle(`${body}[data-view="columns"] > ${main}`, {
+  "@media": { "(max-width: 40rem)": { width: "100%", maxWidth: "100%", flex: "1 1 55%" } },
 });

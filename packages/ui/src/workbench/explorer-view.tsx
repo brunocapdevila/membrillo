@@ -13,39 +13,17 @@
  * `places={false}` drops the sidebar, `onChoose` follows the choice and
  * `selected` chooses one for it.
  */
-import {
-  Button,
-  Dialog,
-  Menu,
-  MenuItem,
-  MenuSection,
-  MenuTrigger,
-  Modal,
-  Popover,
-  SearchField,
-  Toggle,
-  ToggleGroup,
-} from "membrillo-ui";
+import { Button, Dialog, Modal } from "membrillo-ui";
 import {
   Button as AriaButton,
-  Cell,
-  Column,
-  DropZone,
-  GridList,
-  GridListItem,
   type Key,
-  Row,
   type Selection,
-  Table,
-  TableBody,
-  TableHeader,
   ToggleButton,
-  Tree,
-  TreeItem,
-  TreeItemContent,
   useDragAndDrop,
 } from "react-aria-components";
 import {
+  useSyncExternalStore,
+  type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -54,21 +32,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { renderExplorerChrome } from "./explorer-chrome.tsx";
+import { renderExplorerBody, rowsOf, entryKey } from "./explorer-drawings.tsx";
 import * as css from "./explorer.css.ts";
-import {
-  FoldChevron,
-  FolderIcon,
-  GridIcon,
-  ListIcon,
-  LocationIcon,
-  PlacesIcon,
-  TreeIcon,
-} from "./icons.tsx";
+import { FolderIcon } from "./icons.tsx";
 import {
   back,
-  canGoBack,
-  canGoForward,
-  crumbsOf,
   type Entry,
   entriesAt,
   type ExplorerLocation,
@@ -85,13 +54,28 @@ import {
   type Resource,
   samePlace,
   type ShelfState,
-  startAt,
   type Travels,
-  type TreeFolder,
   treeOf,
 } from "./explorer.ts";
 
+import { createExplorerModel, type ExplorerModel } from "./explorer-model.ts";
+
+export { useExplorer, type ExplorerContextValue } from "./explorer-context.ts";
+import { ExplorerContext, useExplorer, type ExplorerContextValue } from "./explorer-context.ts";
+import {
+  ExplorerBody,
+  ExplorerPreview,
+  ExplorerPreviewMedia,
+  ExplorerPreviewDetails,
+  selectionPicture,
+} from "./explorer-preview.tsx";
+import { ExplorerColumns } from "./explorer-columns.tsx";
+
 export interface ResourceExplorerProps<R extends Resource> {
+  /** Keep restored selection while an asynchronous resource list is loading. */
+  loading?: boolean;
+  /** Consumer composition of the browser's public parts; omitted uses the default surface. */
+  children?: ReactNode;
   resources: readonly R[];
   locations: readonly ExplorerLocation[];
   shelf: ShelfState;
@@ -110,7 +94,7 @@ export interface ResourceExplorerProps<R extends Resource> {
   selectionActions?: (resources: readonly R[]) => ReactNode;
   onRename?: (resource: R) => void;
   onContextMenu?: (resources: readonly R[], position: { x: number; y: number }) => void;
-  actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
+  actionsOf?: (resource: R, selection: readonly R[], options?: { label?: string }) => ReactNode;
   onMove?: (
     resources: readonly R[],
     destination: { location: string; folder: string },
@@ -125,6 +109,8 @@ export interface ResourceExplorerProps<R extends Resource> {
   iconOf?: (resource: R) => ReactNode;
   /** An interactive thumbnail, such as a waveform with audition; compact in rows. */
   previewOf?: (resource: R, compact: boolean, actions: { focusResource: () => void }) => ReactNode;
+  /** A read-only preview in the selection pane; defaults to its picture or type icon. */
+  selectionPreviewOf?: (resource: R) => ReactNode;
   /**
    * More of a resource, the app's own: badges, a size, live numbers. Drawn
    * under its name on a tile and in a list's row, after it in a tree's.
@@ -168,11 +154,6 @@ export interface ResourceExplorerProps<R extends Resource> {
    */
   selected?: string;
 }
-
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const entryKey = (entry: Entry) =>
-  entry.kind === "folder" ? `folder:${entry.location}/${entry.folder}` : entry.resource.key;
 
 /** Keeps a double click on a control from reaching its row (which would open it). */
 const ownDoubleClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
@@ -238,7 +219,9 @@ function Star({
   );
 }
 
-export function ResourceExplorer<R extends Resource>({
+function ResourceExplorer<R extends Resource>({
+  children,
+  model: suppliedModel,
   resources,
   locations,
   shelf,
@@ -258,6 +241,7 @@ export function ResourceExplorer<R extends Resource>({
   canDelete = () => true,
   emptyMessage = () => undefined,
   pictureOf,
+  selectionPreviewOf,
   iconOf,
   detailOf,
   previewOf,
@@ -274,7 +258,8 @@ export function ResourceExplorer<R extends Resource>({
   className,
   onChoose,
   selected,
-}: ResourceExplorerProps<R>) {
+  loading = false,
+}: ResourceExplorerProps<R> & { children?: ReactNode; model?: ExplorerModel }) {
   const narrow = useNarrowExplorer();
   const places = wantsPlaces && !narrow;
   const first: Place =
@@ -283,9 +268,27 @@ export function ResourceExplorer<R extends Resource>({
     (locations[0]
       ? { kind: "folder", location: locations[0].id, folder: "" }
       : { kind: "favorites" });
-  const [travels, setTravels] = useState(() => startAt(first));
-  const [ownView, setOwnView] = useState<ExplorerView>(resume?.view ?? "grid");
-  const view = controlledView ?? ownView;
+  const [ownedModel] = useState(() => createExplorerModel({ start: first, resume }));
+  const model = suppliedModel ?? ownedModel;
+  const state = useSyncExternalStore(model.subscribe, model.snapshot, model.snapshot);
+  const travels = state.travels;
+  const setTravels = (travels: Travels) => model.update({ travels });
+  const ownView = state.view;
+  const setOwnView = model.setView;
+  useEffect(() => {
+    if (!loading) model.resources(resources);
+  }, [model, resources, loading]);
+  useEffect(() => {
+    model.reconcileViews();
+  }, [model]);
+  const requestedView = controlledView ?? ownView;
+  const view =
+    state.views.length && !state.views.some((entry) => entry.id === requestedView)
+      ? state.views[0]!.id
+      : requestedView;
+  useEffect(() => {
+    if (controlledView !== undefined) model.setView(controlledView);
+  }, [model, controlledView]);
   const setView = (next: ExplorerView) => {
     // A tree can select descendants outside the current folder's direct children.
     // Reveal their folder in flat views without treating a layout change as a new choice.
@@ -310,12 +313,15 @@ export function ResourceExplorer<R extends Resource>({
     setOwnView(next);
     onViewChange?.(next);
   };
-  const [filter, setFilter] = useState(resume?.filter ?? "");
-  const [chosen, setChosen] = useState<string | undefined>(resume?.chosen);
-  const [chosenKeys, setChosenKeys] = useState<Set<Key>>(
-    () => new Set(resume?.chosen ? [resume.chosen] : []),
-  );
-  const [scrollTop, setScrollTop] = useState(resume?.scrollTop ?? 0);
+  const filter = state.filter;
+  const setFilter = (filter: string) => model.update({ filter });
+  const chosen = state.chosen;
+  const setChosen = (chosen: string | undefined) => model.update({ chosen });
+  const chosenKeys = useMemo(() => new Set<Key>(state.selection), [state.selection]);
+  const setChosenKeys = (keys: ReadonlySet<Key>) =>
+    model.update({ selection: [...keys].map(String) });
+  const scrollTop = state.scrollTop;
+  const setScrollTop = (scrollTop: number) => model.update({ scrollTop });
   const main = useRef<HTMLDivElement>(null);
   const place = here(travels);
   const entries = useMemo(
@@ -336,8 +342,14 @@ export function ResourceExplorer<R extends Resource>({
     [treeShown, resources, place, filter],
   );
   /** The tree's unfolded folders, by their entries' keys. */
-  const [open, setOpen] = useState<ReadonlySet<Key>>(() => new Set(resume?.expanded));
-  const [searchCollapsed, setSearchCollapsed] = useState<ReadonlySet<Key>>(() => new Set());
+  const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
+  const setOpen = (keys: ReadonlySet<Key>) => model.update({ expanded: [...keys].map(String) });
+  const searchCollapsed = useMemo(
+    () => new Set<Key>(state.searchCollapsed),
+    [state.searchCollapsed],
+  );
+  const setSearchCollapsed = (keys: ReadonlySet<Key>) =>
+    model.update({ searchCollapsed: [...keys].map(String) });
   // Reveal matching descendants without changing the user's unfiltered expansion state.
   const expanded = useMemo(
     () =>
@@ -357,18 +369,39 @@ export function ResourceExplorer<R extends Resource>({
     [tree, entries, expanded, place],
   );
   const byKey = useMemo(() => new Map(order.map((entry) => [entryKey(entry), entry])), [order]);
-  /** The choice, while it is shown (one folded away, or gone, is no choice). */
-  const chosenEntry = chosen === undefined ? undefined : byKey.get(chosen);
+  const resourceByKey = useMemo(
+    () => new Map(resources.map((resource) => [resource.key, resource])),
+    [resources],
+  );
+  const chosenResource = chosen === undefined ? undefined : resourceByKey.get(chosen);
+  const customView = view !== "grid" && view !== "list" && view !== "tree";
+  /** Custom visualizations may show resources beyond the built-in folder projection. */
+  const chosenEntry: Entry<R> | undefined =
+    chosen === undefined
+      ? undefined
+      : (byKey.get(chosen) ??
+        (customView && chosenResource
+          ? { kind: "resource", resource: chosenResource }
+          : undefined));
+  const selectedIds =
+    selectionMode === "multiple" && chosenKeys.has(chosen ?? "")
+      ? [...chosenKeys]
+      : chosen === undefined
+        ? []
+        : [chosen];
   const selectionKeys =
     selectionMode === "multiple" && chosenKeys.has(chosen ?? "")
       ? [...chosenKeys].filter((key) => byKey.has(String(key)))
       : chosenEntry
         ? [entryKey(chosenEntry)]
         : [];
-  const selection = selectionKeys.flatMap((key) => {
-    const entry = byKey.get(String(key));
-    return entry?.kind === "resource" ? [entry.resource] : [];
+  const modelSelection = selectedIds.flatMap((key) => {
+    const resource = resourceByKey.get(String(key));
+    return resource ? [resource] : [];
   });
+  const selection = customView
+    ? modelSelection
+    : modelSelection.filter((resource) => byKey.has(resource.key));
   const selectionFor = (resource: R) =>
     selection.some((item) => item.key === resource.key) ? selection : [resource];
   const contextMenu = (
@@ -377,6 +410,10 @@ export function ResourceExplorer<R extends Resource>({
   ) => {
     if (!onContextMenu) return;
     event.preventDefault();
+    // Right-click must establish a stable return target before its menu takes focus.
+    main.current
+      ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(resource.key)}"]`)
+      ?.focus({ preventScroll: true });
     const targets = selectionFor(resource);
     setChosen(resource.key);
     setChosenKeys(new Set(targets.map((item) => item.key)));
@@ -446,8 +483,27 @@ export function ResourceExplorer<R extends Resource>({
     // The scroll handler owns changes made by the person.
   }, [order, view, scrollTop]);
   useEffect(() => {
-    onSessionChange?.({ place, view, chosen, filter, expanded: [...open].map(String), scrollTop });
-  }, [place, view, chosen, filter, open, scrollTop, onSessionChange]);
+    onSessionChange?.({
+      place,
+      view,
+      chosen,
+      filter,
+      expanded: [...open].map(String),
+      scrollTop,
+      selection: state.selection,
+      viewState: state.viewState,
+    });
+  }, [
+    place,
+    view,
+    chosen,
+    filter,
+    open,
+    scrollTop,
+    state.selection,
+    state.viewState,
+    onSessionChange,
+  ]);
 
   /**
    * Goes somewhere: what was chosen and the filter are the place left's.
@@ -462,6 +518,7 @@ export function ResourceExplorer<R extends Resource>({
     // From the entries (a folder opened, or a key pressed on them), focus follows to the new ones.
     refocus.current = fromEntries || (main.current?.contains(document.activeElement) ?? false);
     setChosen(undefined);
+    setChosenKeys(new Set());
     tell(undefined);
     setFilter("");
     setScrollTop(0);
@@ -488,12 +545,18 @@ export function ResourceExplorer<R extends Resource>({
 
   // `selected`, controlled: while it differs from the choice, the explorer goes to it and chooses it.
   const reveal = useRef<string | undefined>(undefined);
+  const revealKey = selected ?? state.reveal;
   const resource = useMemo(
-    () => (selected === undefined ? undefined : resources.find((one) => one.key === selected)),
-    [selected, resources],
+    () => (revealKey === undefined ? undefined : resources.find((one) => one.key === revealKey)),
+    [revealKey, resources],
   );
   useEffect(() => {
-    if (!resource || resource.key === chosen) return;
+    if (!resource) return;
+    if (resource.key === chosen && state.reveal !== resource.key) return;
+    if (state.reveal === resource.key && byKey.has(resource.key)) {
+      model.update({ reveal: undefined });
+      return;
+    }
     const key = resource.key;
     reveal.current = key;
     told.current = key;
@@ -535,6 +598,8 @@ export function ResourceExplorer<R extends Resource>({
     open,
     travels,
     onPlaceChange,
+    model,
+    state.reveal,
   ]);
   // The resource `selected` went to scrolls into sight once it is drawn.
   useEffect(() => {
@@ -665,498 +730,126 @@ export function ResourceExplorer<R extends Resource>({
       </span>
     );
   };
-  const nameOf = (entry: Entry<R>) => (entry.kind === "folder" ? entry.name : entry.resource.name);
   const filtered = filter.trim() !== "" || place.kind !== "folder";
 
-  let body: ReactNode;
-  if (order.length === 0)
-    body = (
-      <p className={css.empty}>
-        {filter.trim()
-          ? `Nothing here matches “${filter.trim()}”.`
-          : (emptyMessage(place) ??
-            (place.kind === "favorites"
-              ? "Nothing starred yet: ☆ stars a resource."
-              : place.kind === "recent"
-                ? "Nothing opened yet."
-                : "This folder is empty."))}
-      </p>
-    );
-  else if (tree) {
-    const location = place.kind === "folder" ? place.location : "";
-    const items = (node: TreeFolder<R>): ReactNode[] => [
-      ...node.folders.map((folder) => {
-        const entry = folderEntry(location, folder);
-        return (
-          <TreeItem
-            key={entryKey(entry)}
-            id={entryKey(entry)}
-            textValue={folder.name}
-            className={css.treeRow}
-          >
-            <TreeItemContent>
-              {({ isExpanded, level }) => (
-                <div
-                  className={css.treeLine}
-                  style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
-                >
-                  <AriaButton
-                    slot="chevron"
-                    className={css.twisty}
-                    // A quick second click folds back: it does not go into the folder.
-                    onDoubleClick={ownDoubleClick}
-                    aria-label={isExpanded ? `Fold ${folder.name}` : `Unfold ${folder.name}`}
-                  >
-                    <FoldChevron open={isExpanded} />
-                  </AriaButton>
-                  {picture(entry, css.treeThumb, isExpanded, true)}
-                  {keyboardDrag()}
-                  <span className={css.name}>{folder.name}</span>
-                </div>
-              )}
-            </TreeItemContent>
-            {items(folder)}
-          </TreeItem>
-        );
-      }),
-      ...node.resources.map((resource) => {
-        const entry: Entry<R> = { kind: "resource", resource };
-        return (
-          <TreeItem
-            key={resource.key}
-            id={resource.key}
-            textValue={resource.name}
-            className={css.treeRow}
-            onContextMenu={(event) => contextMenu(resource, event)}
-          >
-            <TreeItemContent>
-              {({ level }) => (
-                <div
-                  className={css.treeLine}
-                  style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
-                >
-                  <span className={css.twisty} />
-                  {keyboardDrag(resource)}
-                  {picture(entry, css.treeThumb, false, true)}
-                  <span className={css.name} title={resource.description}>
-                    {resource.name}
-                  </span>
-                  {detailOf?.(resource)}
-                  {actionsOf?.(resource, selectionFor(resource))}
-                  {star(resource)}
-                </div>
-              )}
-            </TreeItemContent>
-          </TreeItem>
-        );
-      }),
-    ];
-    body = (
-      <Tree
-        {...collection}
-        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
-        className={css.tree}
-        expandedKeys={expanded}
-        onExpandedChange={(keys) => {
-          if (filter.trim()) {
-            const next = new Set(searchCollapsed);
-            for (const key of expanded) if (!keys.has(key)) next.add(key);
-            for (const key of keys) next.delete(key);
-            setSearchCollapsed(next);
-          } else setOpen(new Set(keys));
-        }}
-        onAction={act}
-      >
-        {items(tree)}
-      </Tree>
-    );
-  } else if (layout === "list")
-    body = (
-      <Table
-        {...collection}
-        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
-        className={css.list}
-        onRowAction={act}
-      >
-        <TableHeader>
-          {pictured ? <Column className={css.listHead} aria-label="Picture" /> : null}
-          <Column isRowHeader className={css.listHead}>
-            Name
-          </Column>
-          <Column className={css.listHead}>Kind</Column>
-          {filtered ? <Column className={css.listHead}>Where</Column> : null}
-          <Column className={css.listHead}>Modified</Column>
-          <Column className={css.listHead} aria-label="Star" />
-        </TableHeader>
-        <TableBody>
-          {entries.map((entry) => (
-            <Row
-              key={entryKey(entry)}
-              id={entryKey(entry)}
-              textValue={nameOf(entry)}
-              className={css.listRow}
-              onContextMenu={
-                entry.kind === "resource"
-                  ? (event) => contextMenu(entry.resource, event)
-                  : undefined
-              }
-            >
-              {pictured ? (
-                <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell>
-              ) : null}
-              <Cell className={css.cell}>
-                {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
-                {nameOf(entry)}
-                {entry.kind === "resource" && entry.resource.description && (
-                  <div className={css.description}>{entry.resource.description}</div>
-                )}
-                {entry.kind === "resource" && detailOf?.(entry.resource)}
-              </Cell>
-              <Cell className={`${css.cell} ${css.muted}`}>
-                {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
-              </Cell>
-              {filtered ? (
-                <Cell className={`${css.cell} ${css.muted}`}>
-                  {entry.kind === "resource" ? whereOf(entry.resource, locations) : ""}
-                </Cell>
-              ) : null}
-              <Cell className={`${css.cell} ${css.muted}`}>
-                {entry.kind === "resource" && entry.resource.modified !== undefined
-                  ? when.format(entry.resource.modified)
-                  : ""}
-              </Cell>
-              <Cell className={css.cell}>
-                {entry.kind === "resource" ? (
-                  <>
-                    {star(entry.resource)}
-                    {actionsOf?.(entry.resource, selectionFor(entry.resource))}
-                  </>
-                ) : (
-                  ""
-                )}
-              </Cell>
-            </Row>
-          ))}
-        </TableBody>
-      </Table>
-    );
-  else
-    body = (
-      <GridList
-        {...collection}
-        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
-        layout="grid"
-        className={css.grid}
-        onAction={act}
-      >
-        {entries.map((entry) => (
-          <GridListItem
-            key={entryKey(entry)}
-            id={entryKey(entry)}
-            textValue={nameOf(entry)}
-            className={css.tile}
-            onContextMenu={
-              entry.kind === "resource" ? (event) => contextMenu(entry.resource, event) : undefined
-            }
-          >
-            {picture(entry, css.picture)}
-            <div className={css.tileFoot}>
-              {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
-              <span className={css.name} title={nameOf(entry)}>
-                {nameOf(entry)}
-              </span>
-              {entry.kind === "resource" && star(entry.resource, false)}
-              {entry.kind === "resource" &&
-                actionsOf?.(entry.resource, selectionFor(entry.resource))}
-            </div>
-            {entry.kind === "resource" && entry.resource.description && (
-              <span className={css.description}>{entry.resource.description}</span>
-            )}
-            {entry.kind === "resource" && detailOf?.(entry.resource)}
-            {filtered && entry.kind === "resource" && (
-              <span className={css.muted}>{whereOf(entry.resource, locations)}</span>
-            )}
-          </GridListItem>
-        ))}
-      </GridList>
-    );
+  const body = renderExplorerBody({
+    order,
+    entries,
+    tree,
+    place,
+    layout,
+    filter,
+    emptyMessage,
+    collection,
+    onMove,
+    dragAndDropHooks,
+    picture,
+    keyboardDrag,
+    star,
+    detailOf,
+    actionsOf,
+    contextMenu,
+    selectionFor,
+    act,
+    pictured,
+    filtered,
+    locations,
+    expanded,
+    searchCollapsed,
+    setSearchCollapsed,
+    setOpen,
+  });
 
-  // The places, for the sidebar or, with it hidden, the places menu.
-  const links = placeLinks(locations);
-  const shelfLinks = links.filter((link) => link.place.kind !== "folder");
-  const locationLinks = links.filter((link) => link.place.kind === "folder");
-  const sidePlace = (link: PlaceLink) => (
-    <button
-      key={link.key}
-      type="button"
-      className={css.place}
-      aria-current={samePlace(place, link.place) || undefined}
-      onClick={() => goTo(link.place)}
-    >
-      <span className={css.placeIcon} aria-hidden>
-        {link.icon}
-      </span>
-      {link.label}
-    </button>
-  );
-  const menuPlace = (link: PlaceLink) => (
-    <MenuItem key={link.key} id={link.key} textValue={link.label}>
-      <span className={css.menuPlaceIcon} aria-hidden>
-        {link.icon}
-      </span>
-      {link.label}
-    </MenuItem>
-  );
-  const holding = links.find((link) => holds(link, place));
-
-  return (
-    // The keys are the explorer's own while focus is in it.
-    <div
-      data-explorer
-      className={[
+  const chrome = renderExplorerChrome({
+    travels,
+    places,
+    locations,
+    place,
+    goTo,
+    travel,
+    view,
+    setView,
+    filter,
+    autoFocusFilter,
+    onMove,
+    resources,
+    canMove,
+    selection,
+    chosenEntry,
+    order,
+    onToggleFavorite,
+    shelf,
+    selectionActions,
+    onDelete,
+    onDeleteMany,
+    canDelete,
+    onCancel,
+    onOpen,
+    enter,
+    openLabel,
+    views: state.views,
+    onFilterChange: (value) => {
+      model.filter(value);
+      tell(undefined);
+    },
+  });
+  const value: ExplorerContextValue<R> = {
+    model,
+    state,
+    resources,
+    locations,
+    entries: order,
+    selection: modelSelection,
+    selectionMode,
+    view,
+    goTo,
+    setView,
+    choose: (resource) => {
+      model.update({ chosen: resource.key, selection: [resource.key] });
+      tell(resource);
+      onSelectionChange?.([resource]);
+    },
+    select: (records) => {
+      const last = records.at(-1);
+      model.update({ chosen: last?.key, selection: records.map((record) => record.key) });
+      tell(last);
+      onSelectionChange?.(records);
+    },
+    open: onOpen,
+    favorite: (resource) => onToggleFavorite(resource.key),
+    canMove,
+    move: onMove,
+    actions: (resource, options) => actionsOf?.(resource, selectionFor(resource), options),
+    detail: (resource) => detailOf?.(resource),
+    picture: (resource) => picture({ kind: "resource", resource }, css.treeThumb, false, true),
+    preview: (resource) =>
+      selectionPreviewOf?.(resource) ?? selectionPicture(resource, pictureOf, iconOf),
+    contextMenu,
+    frameProps: {
+      "data-explorer": true,
+      className: [
         css.explorer,
         fill ? css.explorerFill : "",
         places ? "" : css.explorerWithoutPlaces,
         className ?? "",
       ]
         .filter(Boolean)
-        .join(" ")}
-      onKeyDown={onKeyDown}
-    >
-      <div className={css.top}>
-        <Button
-          size="sm"
-          intent="ghost"
-          iconOnly
-          aria-label="Back"
-          isDisabled={!canGoBack(travels)}
-          onPress={() => travel(back)}
-        >
-          ‹
-        </Button>
-        <Button
-          size="sm"
-          intent="ghost"
-          iconOnly
-          aria-label="Forward"
-          isDisabled={!canGoForward(travels)}
-          onPress={() => travel(forward)}
-        >
-          ›
-        </Button>
-        {!places && (
-          // The sidebar hidden, its places are a menu: every one still reachable, the current marked.
-          <MenuTrigger>
-            <Button size="sm" intent="ghost" iconOnly aria-label="Places">
-              <PlacesIcon />
-            </Button>
-            <Popover placement="bottom start">
-              <Menu
-                aria-label="Places"
-                selectionMode="single"
-                selectedKeys={holding ? [holding.key] : []}
-                onAction={(key) => {
-                  // The place it is in (a folder of that location, too) goes nowhere.
-                  const link = links.find((one) => one.key === key);
-                  if (link && link !== holding) goTo(link.place);
-                }}
-              >
-                {shelfLinks.map(menuPlace)}
-                <MenuSection title="Locations">{locationLinks.map(menuPlace)}</MenuSection>
-              </Menu>
-            </Popover>
-          </MenuTrigger>
-        )}
-        <nav className={css.crumbs} aria-label="Path">
-          {crumbsOf(place, locations).map((crumb, at, all) => (
-            <span key={at} className={css.crumb}>
-              {at > 0 && <span className={css.crumbSep}>/</span>}
-              <DropZone
-                className={css.crumbDrop}
-                aria-label={`Move to ${crumb.label}`}
-                isDisabled={!onMove || crumb.place.kind !== "folder"}
-                getDropOperation={(types) => (types.has(dragType) ? "move" : "cancel")}
-                onDrop={async (event) => {
-                  const destination = crumb.place;
-                  if (!onMove || destination.kind !== "folder") return;
-                  const keys = await Promise.all(
-                    event.items.flatMap((item) =>
-                      item.kind === "text" && item.types.has(dragType)
-                        ? [item.getText(dragType)]
-                        : [],
-                    ),
-                  );
-                  const moving = resources.filter(
-                    (resource) => keys.includes(resource.key) && canMove(resource),
-                  );
-                  if (moving.length) await onMove(moving, destination);
-                }}
-              >
-                <Button
-                  size="sm"
-                  intent="ghost"
-                  aria-current={at === all.length - 1 ? "location" : undefined}
-                  onPress={() => goTo(crumb.place)}
-                >
-                  {crumb.label}
-                </Button>
-              </DropZone>
-            </span>
-          ))}
-        </nav>
-        <ToggleGroup
-          aria-label="View"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[view]}
-          onSelectionChange={(keys) => setView([...keys][0] as ExplorerView)}
-        >
-          <Toggle id="grid" iconOnly aria-label="Grid">
-            <GridIcon />
-          </Toggle>
-          <Toggle id="list" iconOnly aria-label="List">
-            <ListIcon />
-          </Toggle>
-          <Toggle id="tree" iconOnly aria-label="Tree">
-            <TreeIcon />
-          </Toggle>
-        </ToggleGroup>
-        <SearchField
-          autoFocus={autoFocusFilter}
-          className={css.filter}
-          aria-label="Filter"
-          placeholder="Filter"
-          value={filter}
-          onChange={(value) => {
-            setFilter(value);
-            setSearchCollapsed(new Set());
-            setChosen(undefined);
-            tell(undefined);
-          }}
-        />
-      </div>
-      {places && (
-        <nav className={css.side} aria-label="Places">
-          {shelfLinks.map(sidePlace)}
-          <div className={css.sideHeading}>Locations</div>
-          {locationLinks.map(sidePlace)}
-        </nav>
-      )}
-      <div
-        className={css.main}
-        ref={main}
-        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-      >
-        {body}
-      </div>
-      <div className={css.foot}>
-        <span className={`${css.name} ${css.muted} ${css.footName}`}>
-          {selection.length > 1
-            ? `${selection.length} selected`
-            : chosenEntry
-              ? nameOf(chosenEntry as Entry<R>)
-              : `${order.length} item${order.length === 1 ? "" : "s"}`}
-        </span>
-        {chosenEntry?.kind === "resource" && (
-          <Button
-            size="sm"
-            intent="ghost"
-            aria-pressed={shelf.favorites.includes(chosenEntry.resource.key)}
-            onPress={() => onToggleFavorite(chosenEntry.resource.key)}
-          >
-            {shelf.favorites.includes(chosenEntry.resource.key) ? "★ Starred" : "☆ Star"}
-          </Button>
-        )}
-        {selectionActions?.(selection)}
-        {(onDelete || onDeleteMany) && selection.some(canDelete) && (
-          <Button
-            size="sm"
-            intent="ghost"
-            onPress={() => {
-              const targets = selection.filter(canDelete);
-              if (onDeleteMany) onDeleteMany(targets);
-              else targets.forEach((resource) => onDelete?.(resource));
-            }}
-          >
-            Delete
-          </Button>
-        )}
-        {onCancel && (
-          <Button size="sm" intent="ghost" onPress={onCancel}>
-            Cancel
-          </Button>
-        )}
-        <Button
-          size="sm"
-          intent="primary"
-          isDisabled={!chosenEntry}
-          onPress={() => {
-            if (selection.length > 1) selection.forEach(onOpen);
-            else if (chosenEntry) enter(chosenEntry as Entry<R>);
-          }}
-        >
-          {chosenEntry?.kind === "folder" ? "Go in" : openLabel}
-        </Button>
-      </div>
-    </div>
+        .join(" "),
+      onKeyDown,
+    } as HTMLAttributes<HTMLDivElement>,
+    contentProps: {
+      className: css.main,
+      ref: main,
+      onScroll: (event) => setScrollTop(event.currentTarget.scrollTop),
+    },
+    ...chrome,
+    body,
+  };
+  return (
+    <ExplorerContext.Provider value={value as unknown as ExplorerContextValue}>
+      {children}
+    </ExplorerContext.Provider>
   );
-}
-
-/** A place the sidebar and the places menu go to: the favorites, the recent, a location's top. */
-interface PlaceLink {
-  key: string;
-  place: Place;
-  icon: ReactNode;
-  label: string;
-}
-
-const placeLinks = (locations: readonly ExplorerLocation[]): PlaceLink[] => [
-  { key: "favorites", place: { kind: "favorites" }, icon: "★", label: "Favorites" },
-  { key: "recent", place: { kind: "recent" }, icon: "◷", label: "Recent" },
-  ...locations.map((location) => ({
-    key: `location:${location.id}`,
-    place: { kind: "folder" as const, location: location.id, folder: "" },
-    icon: <LocationIcon />,
-    label: location.label,
-  })),
-];
-
-/** Whether `place` is in a link's place: a location holds every folder in it. */
-const holds = (link: PlaceLink, place: Place) =>
-  link.place.kind === "folder"
-    ? place.kind === "folder" && place.location === link.place.location
-    : samePlace(link.place, place);
-
-/** Where a resource is: its location and folders, as the path shows them. */
-const whereOf = (resource: Resource, locations: readonly ExplorerLocation[]) =>
-  crumbsOf({ kind: "folder", location: resource.location, folder: resource.folder }, locations)
-    .map((crumb) => crumb.label)
-    .join(" / ");
-
-/** A tree folder as an entry of `location`. */
-const folderEntry = <R extends Resource>(location: string, folder: TreeFolder<R>): Entry<R> => ({
-  kind: "folder",
-  location,
-  folder: folder.folder,
-  name: folder.name,
-});
-
-/** The tree's rows as unfolded: each folder, its insides when open, then the resources. */
-function rowsOf<R extends Resource>(
-  tree: TreeFolder<R>,
-  location: string,
-  open: ReadonlySet<Key> | "all",
-): Entry<R>[] {
-  return [
-    ...tree.folders.flatMap((folder) => {
-      const entry = folderEntry(location, folder);
-      return [
-        entry,
-        ...(open === "all" || open.has(entryKey(entry)) ? rowsOf(folder, location, open) : []),
-      ];
-    }),
-    ...tree.resources.map((resource) => ({ kind: "resource" as const, resource })),
-  ];
 }
 
 /** The explorer in a modal dialog, as an app's Open… shows it; Cancel and Escape close it. */
@@ -1172,13 +865,30 @@ export function ResourceExplorerDialog<R extends Resource>({
   title?: string;
 }) {
   return (
+    <ExplorerDialogFrame isOpen={isOpen} onClose={onClose} title={title}>
+      <DefaultResourceExplorer autoFocusFilter {...props} onCancel={onClose} />
+    </ExplorerDialogFrame>
+  );
+}
+function ExplorerDialogFrame({
+  isOpen,
+  onClose,
+  title = "Open",
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title?: string;
+  children?: ReactNode;
+}) {
+  return (
     <Modal
       className={css.explorerModal}
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog aria-label={title} style={{ outline: "none" }}>
-        <ResourceExplorer autoFocusFilter {...props} onCancel={onClose} />
+        {children}
       </Dialog>
     </Modal>
   );
@@ -1200,3 +910,116 @@ function hasResourcePictures(
     entries.some((entry) => entry.kind === "folder")
   );
 }
+
+function ExplorerFrame({ children }: { children?: ReactNode }) {
+  return <div {...useExplorer().frameProps}>{children}</div>;
+}
+function ExplorerToolbar({ children }: { children?: ReactNode }) {
+  return <div className={css.top}>{children}</div>;
+}
+function ExplorerContent({ children }: { children?: ReactNode }) {
+  return <div {...useExplorer().contentProps}>{children ?? <ExplorerViews />}</div>;
+}
+function ExplorerViews() {
+  return (
+    <>
+      <Explorer.View id="grid" label="Grid">
+        <Explorer.Builtin />
+      </Explorer.View>
+      <Explorer.View id="list" label="List">
+        <Explorer.Builtin />
+      </Explorer.View>
+      <Explorer.View id="tree" label="Tree">
+        <Explorer.Builtin />
+      </Explorer.View>
+      <Explorer.View id="columns" label="Columns">
+        <ExplorerColumns />
+      </Explorer.View>
+    </>
+  );
+}
+function ExplorerView({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children?: ReactNode;
+}) {
+  const { model, view } = useExplorer();
+  useEffect(() => model.registerView({ id, label }), [model, id, label]);
+  return view === id ? children : null;
+}
+const ExplorerNavigation = () => useExplorer().navigation;
+const ExplorerBreadcrumbs = () => useExplorer().breadcrumbs;
+const ExplorerViewPicker = () => useExplorer().viewPicker;
+const ExplorerSearch = () => useExplorer().search;
+const ExplorerPlaces = () => useExplorer().places;
+const ExplorerBuiltin = () => useExplorer().body;
+const ExplorerFooter = () => useExplorer().footer;
+function ExplorerActions({ label = "Selection actions" }: { label?: string }) {
+  const { selection, actions } = useExplorer();
+  for (const resource of selection) {
+    const menu = actions(resource, { label });
+    if (menu) return menu;
+  }
+  return (
+    <Button size="xs" intent="ghost" aria-label={label} isDisabled>
+      <span aria-hidden>⋯</span>
+    </Button>
+  );
+}
+export const Explorer = {
+  Root: ResourceExplorer,
+  Frame: ExplorerFrame,
+  DialogFrame: ExplorerDialogFrame,
+  Toolbar: ExplorerToolbar,
+  Navigation: ExplorerNavigation,
+  Breadcrumbs: ExplorerBreadcrumbs,
+  ViewPicker: ExplorerViewPicker,
+  Search: ExplorerSearch,
+  Actions: ExplorerActions,
+  Places: ExplorerPlaces,
+  Content: ExplorerContent,
+  Body: ExplorerBody,
+  Preview: ExplorerPreview,
+  PreviewMedia: ExplorerPreviewMedia,
+  PreviewDetails: ExplorerPreviewDetails,
+  View: ExplorerView,
+  Builtin: ExplorerBuiltin,
+  Columns: ExplorerColumns,
+  Footer: ExplorerFooter,
+};
+function DefaultResourceExplorer<R extends Resource>({
+  children,
+  ...props
+}: ResourceExplorerProps<R>) {
+  return (
+    <Explorer.Root {...props}>
+      {children ?? (
+        <Explorer.Frame>
+          <Explorer.Toolbar>
+            <Explorer.Navigation />
+            <Explorer.Breadcrumbs />
+            <Explorer.ViewPicker />
+            <Explorer.Search />
+            {props.actionsOf && <Explorer.Actions />}
+          </Explorer.Toolbar>
+          <Explorer.Places />
+          {props.fill ? (
+            <Explorer.Content />
+          ) : (
+            <Explorer.Body>
+              <Explorer.Content />
+              <Explorer.Preview />
+            </Explorer.Body>
+          )}
+          <Explorer.Footer />
+        </Explorer.Frame>
+      )}
+    </Explorer.Root>
+  );
+}
+
+export { ResourceExplorer as ExplorerRoot, DefaultResourceExplorer as ResourceExplorer };

@@ -34,7 +34,8 @@ export type Place =
   | { kind: "recent" }
   | { kind: "folder"; location: string; folder: string };
 
-export type ExplorerView = "grid" | "list" | "tree";
+/** Open view ids: consumers register their own visualizations through the composer. */
+export type ExplorerView = string;
 
 /** A browser's place and presentation, suitable for restoring after it is closed. */
 export interface ExplorerSession {
@@ -44,6 +45,8 @@ export interface ExplorerSession {
   filter: string;
   expanded: string[];
   scrollTop: number;
+  selection?: readonly string[];
+  viewState?: Readonly<Record<string, { version: number; value: unknown }>>;
 }
 
 export type Entry<R extends Resource = Resource> =

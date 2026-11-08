@@ -1,6 +1,6 @@
-import { Menu, MenuItem, Modal } from "membrillo-ui";
+import { dismissPopovers, Menu, MenuItem, Modal } from "membrillo-ui";
 import { groupedInput, inputGroup } from "membrillo-design/styles/field";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFilter } from "react-aria";
 import { Autocomplete, Dialog, Input, SearchField } from "react-aria-components";
 import {
@@ -22,6 +22,24 @@ import * as css from "./workbench.css.ts";
  */
 export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: string }) {
   const [isOpen, setOpen] = useState(false);
+  const opening = useRef<number | undefined>(undefined);
+  const open = useCallback(() => {
+    dismissPopovers();
+    if (opening.current !== undefined) cancelAnimationFrame(opening.current);
+    // Unmount the departing focus scopes, then let them restore focus before taking it.
+    opening.current = requestAnimationFrame(() => {
+      opening.current = requestAnimationFrame(() => {
+        opening.current = undefined;
+        setOpen(true);
+      });
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      if (opening.current !== undefined) cancelAnimationFrame(opening.current);
+    },
+    [],
+  );
   const { contains } = useFilter({ sensitivity: "base" });
   useCommand(
     useMemo(
@@ -30,9 +48,9 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
         title: "Show all commands",
         category: "View",
         keybinding,
-        run: () => setOpen(true),
+        run: open,
       }),
-      [keybinding],
+      [keybinding, open],
     ),
   );
   useCommand(
@@ -41,9 +59,9 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
         id: "workbench.commandPaletteF1",
         title: "Show all commands (F1)",
         keybinding: "F1",
-        run: () => setOpen(true),
+        run: open,
       }),
-      [],
+      [open],
     ),
   );
   return (

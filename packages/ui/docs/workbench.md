@@ -76,6 +76,34 @@ update)` applied to each.
 The membrillo site's workbench (`membrillo/apps/playground`, `workbench.html`) uses every part, and `vp run check:ui`
 drives it in a browser.
 
+## Explorer composer and model
+
+`Explorer.Root` provides the browser through `useExplorer()`. Consumers arrange
+`Frame`, `Toolbar`, `Navigation`, `Breadcrumbs`, `Search`, `ViewPicker`, `Places`,
+`Actions`, `Content`, `View`, `Builtin`, `Columns` and `Footer` through their own tree.
+`Actions` renders the current selection's shared three-dot menu; `DialogFrame`
+provides modal chrome for consumer compositions. `loading` preserves model
+selection while asynchronous resource lists are pending.
+`View({ id, label, children })` registers through context, including inside
+consumer wrappers. Custom ids are supported; consumers choose the set of
+visualizations. `ResourceExplorer` and `ResourceExplorerDialog` are default
+compositions with grid, list, tree and columns.
+
+The context exposes resources, entries, selection, activation, favorites,
+shared presentation/action callbacks and drag moves. `ExplorerColumns` is an
+extension implemented against this public context. Its ancestor columns,
+keyboard focus, shared item actions, drag moves and versioned scroll state
+use the same browser as the other visualizations.
+
+`createExplorerModel` is also available without React from
+`membrillo-workbench/explorer-model`. It owns history, choice and multiple
+selection, filtering, expansion and registered views through stable snapshots
+and subscriptions. It does not access the DOM or storage. `Explorer.Root`
+accepts an external `model`; unmounting the provider leaves that model usable.
+Sessions accept custom view ids, optional multiple selection and versioned
+`viewState`; legacy sessions remain valid. A missing restored view falls back
+to an available one. Transient StrictMode unregistration preserves the view.
+
 ## References
 
 Outside:

@@ -101,7 +101,18 @@ export {
   type TreeFolder,
 } from "./explorer.ts";
 export {
+  Explorer,
+  ExplorerRoot,
+  useExplorer,
+  type ExplorerContextValue,
   ResourceExplorer,
   ResourceExplorerDialog,
   type ResourceExplorerProps,
 } from "./explorer-view.tsx";
+export {
+  createExplorerModel,
+  type ExplorerModel,
+  type ExplorerState,
+  type ExplorerViewDefinition,
+} from "./explorer-model.ts";
+export { ExplorerColumns } from "./explorer-columns.tsx";
