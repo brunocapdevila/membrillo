@@ -15,11 +15,18 @@ export const explorer = style({
   gridTemplateColumns: "11rem minmax(0, 1fr)",
   gridTemplateRows: "auto minmax(0, 1fr) auto",
   width: "min(64rem, 92vw)",
+  maxWidth: "100%",
   height: "min(40rem, 82vh)",
   color: vars.color.fg,
   fontFamily: vars.font.family.ui,
   fontSize: vars.font.size.sm,
   outline: "none",
+  "@media": {
+    "(max-width: 40rem)": {
+      gridTemplateAreas: `"top" "main" "foot"`,
+      gridTemplateColumns: "minmax(0, 1fr)",
+    },
+  },
 });
 
 /** Filling its container, a dock panel's body, instead of a dialog's size. */
@@ -55,6 +62,7 @@ export const crumbs = style({
   gap: "2px",
   overflow: "hidden",
   whiteSpace: "nowrap",
+  "@media": { "(max-width: 40rem)": { flexBasis: "calc(100% - 4rem)" } },
 });
 /** A crumb: as wide as its name, giving way only when the path is longer than the bar. */
 export const crumb = style({
@@ -63,8 +71,47 @@ export const crumb = style({
   gap: "2px",
   flex: "0 1 auto",
   minWidth: 0,
+  overflow: "hidden",
 });
 export const crumbSep = style({ color: vars.color.fgMuted });
+export const crumbDrop = style({
+  display: "flex",
+  borderRadius: vars.radius.sm,
+  selectors: {
+    '&[data-drop-target="true"]': {
+      outline: `2px solid ${vars.color.intent.accent.solid}`,
+      outlineOffset: -2,
+    },
+  },
+});
+/** Keyboard/screen-reader drag action; whole rows handle pointer dragging, with no grip or spacer. */
+export const keyboardDrag = style({
+  position: "absolute",
+  insetInlineEnd: 0,
+  insetBlockStart: 0,
+  width: 1,
+  height: 1,
+  padding: 0,
+  border: "none",
+  clipPath: "inset(50%)",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  selectors: {
+    "&::after": { content: "attr(aria-label)" },
+    '&[data-focus-visible="true"]': {
+      ...focusRing,
+      width: "auto",
+      height: "auto",
+      clipPath: "none",
+      paddingInline: vars.space["2"],
+      paddingBlock: vars.space["1"],
+      background: vars.color.overlay,
+      color: vars.color.fg,
+      borderRadius: vars.radius.sm,
+      zIndex: 1,
+    },
+  },
+});
 export const filter = style({ width: "12rem" });
 
 export const side = style({
@@ -73,6 +120,7 @@ export const side = style({
   padding: vars.space["2"],
   borderRight: `${vars.border.thin} solid ${vars.color.border}`,
   background: vars.color.surface["1"],
+  "@media": { "(max-width: 40rem)": { display: "none" } },
 });
 export const sideHeading = style({
   marginBlock: `${vars.space["2"]} ${vars.space["1"]}`,
@@ -137,6 +185,11 @@ const selectable = {
     ...focused,
     "&:hover": { background: vars.color.surface["2"] },
     '&[aria-selected="true"]': { background: vars.color.intent.accent.surface },
+    '&[data-drop-target="true"]': {
+      background: vars.color.intent.accent.surface,
+      outline: `2px solid ${vars.color.intent.accent.solid}`,
+      outlineOffset: -2,
+    },
   },
 } as const;
 
@@ -166,7 +219,13 @@ export const picture = style({
   fontSize: "2rem",
   objectFit: "cover",
 });
-export const tileFoot = style({ display: "flex", alignItems: "center", gap: "2px", minWidth: 0 });
+export const tileFoot = style({
+  position: "relative",
+  display: "flex",
+  alignItems: "center",
+  gap: "2px",
+  minWidth: 0,
+});
 export const name = style({
   flex: 1,
   minWidth: 0,
@@ -180,6 +239,7 @@ export const description = style({
   fontSize: vars.font.size.xs,
   lineHeight: 1.4,
   whiteSpace: "normal",
+  "@media": { "(max-width: 40rem)": { display: "none" } },
 });
 
 export const list = style({ width: "100%", borderCollapse: "collapse" });
@@ -194,6 +254,7 @@ export const listHead = style({
 });
 export const listRow = style({ userSelect: "none", ...selectable });
 export const cell = style({
+  position: "relative",
   paddingInline: vars.space["2"],
   height: "1.75rem",
   whiteSpace: "nowrap",
@@ -217,6 +278,7 @@ export const thumb = style({
 
 /** A folder in a row: its icon alone, without the box a picture or an initial sits in. */
 export const thumbBare = style({ background: "transparent" });
+export const treeThumb = style([thumb, { width: "1.25rem", flexShrink: 0 }]);
 
 export const tree = style({ display: "flex", flexDirection: "column", gap: "1px" });
 /** A tree's row (react-aria's item), and the line inside it, indented by its level. */
@@ -226,8 +288,16 @@ export const treeRow = style({
   outline: "none",
   ...selectable,
 });
-export const treeLine = style({ ...row, background: "none" });
+export const treeLine = style({
+  position: "relative",
+  ...row,
+  gap: vars.space["1"],
+  background: "none",
+});
 export const twisty = style({
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
   width: "1rem",
   border: "none",
   padding: 0,
@@ -249,8 +319,12 @@ export const star = style({
 export const foot = style({
   gridArea: "foot",
   display: "flex",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: vars.space["2"],
   padding: vars.space["2"],
   borderTop: `${vars.border.thin} solid ${vars.color.border}`,
+});
+export const footName = style({
+  "@media": { "(max-width: 40rem)": { flexBasis: "100%" } },
 });

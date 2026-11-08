@@ -30,6 +30,7 @@ import {
   Button as AriaButton,
   Cell,
   Column,
+  DropZone,
   GridList,
   GridListItem,
   type Key,
@@ -42,6 +43,7 @@ import {
   Tree,
   TreeItem,
   TreeItemContent,
+  useDragAndDrop,
 } from "react-aria-components";
 import {
   type KeyboardEvent,
@@ -101,11 +103,28 @@ export interface ResourceExplorerProps<R extends Resource> {
    * and by ⌘⌫ for those `canDelete` allows (all, by default).
    */
   onDelete?: (resource: R) => void;
+  onDeleteMany?: (resources: readonly R[]) => void;
+  selectionMode?: "single" | "multiple";
+  onSelectionChange?: (resources: readonly R[]) => void;
+  /** Contextual actions for the current selection, such as auditioning a sound. */
+  selectionActions?: (resources: readonly R[]) => ReactNode;
+  onRename?: (resource: R) => void;
+  onContextMenu?: (resources: readonly R[], position: { x: number; y: number }) => void;
+  actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
+  onMove?: (
+    resources: readonly R[],
+    destination: { location: string; folder: string },
+  ) => void | Promise<void>;
+  canMove?: (resource: R) => boolean;
   canDelete?: (resource: R) => boolean;
   /** What an empty place says, when the app has better words than the explorer's. */
   emptyMessage?: (place: Place) => string | undefined;
   /** A resource's picture (a URL), asked as it is shown; none while it is drawn. */
   pictureOf?: (resource: R) => string | undefined;
+  /** Type icon used when no picture or interactive preview is available. */
+  iconOf?: (resource: R) => ReactNode;
+  /** An interactive thumbnail, such as a waveform with audition; compact in rows. */
+  previewOf?: (resource: R, compact: boolean, actions: { focusResource: () => void }) => ReactNode;
   /**
    * More of a resource, the app's own: badges, a size, live numbers. Drawn
    * under its name on a tile and in a list's row, after it in a tree's.
@@ -157,6 +176,21 @@ const entryKey = (entry: Entry) =>
 
 /** Keeps a double click on a control from reaching its row (which would open it). */
 const ownDoubleClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
+
+function useNarrowExplorer() {
+  const [narrow, setNarrow] = useState(
+    () => typeof matchMedia === "function" && matchMedia("(max-width: 40rem)").matches,
+  );
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const query = matchMedia("(max-width: 40rem)");
+    const changed = () => setNarrow(query.matches);
+    query.addEventListener("change", changed);
+    changed();
+    return () => query.removeEventListener("change", changed);
+  }, []);
+  return narrow;
+}
 
 /**
  * A resource's star. In a list or a tree row, a control of the row, reached
@@ -212,10 +246,21 @@ export function ResourceExplorer<R extends Resource>({
   onOpen,
   onCancel,
   onDelete,
+  onDeleteMany,
+  selectionMode = "single",
+  onSelectionChange,
+  selectionActions,
+  onRename,
+  onContextMenu,
+  actionsOf,
+  onMove,
+  canMove = () => true,
   canDelete = () => true,
   emptyMessage = () => undefined,
   pictureOf,
+  iconOf,
   detailOf,
+  previewOf,
   start,
   onPlaceChange,
   resume,
@@ -225,11 +270,13 @@ export function ResourceExplorer<R extends Resource>({
   openLabel = "Open",
   autoFocusFilter = false,
   fill = false,
-  places = true,
+  places: wantsPlaces = true,
   className,
   onChoose,
   selected,
 }: ResourceExplorerProps<R>) {
+  const narrow = useNarrowExplorer();
+  const places = wantsPlaces && !narrow;
   const first: Place =
     resume?.place ??
     start ??
@@ -240,11 +287,34 @@ export function ResourceExplorer<R extends Resource>({
   const [ownView, setOwnView] = useState<ExplorerView>(resume?.view ?? "grid");
   const view = controlledView ?? ownView;
   const setView = (next: ExplorerView) => {
+    // A tree can select descendants outside the current folder's direct children.
+    // Reveal their folder in flat views without treating a layout change as a new choice.
+    if (
+      next !== "tree" &&
+      filter.trim() === "" &&
+      chosenEntry?.kind === "resource" &&
+      place.kind === "folder"
+    ) {
+      const target: Place = {
+        kind: "folder",
+        location: chosenEntry.resource.location,
+        folder: chosenEntry.resource.folder,
+      };
+      if (!samePlace(place, target)) {
+        setTravels(go(travels, target));
+        onPlaceChange?.(target);
+        setScrollTop(0);
+      }
+    }
+    reveal.current = chosen;
     setOwnView(next);
     onViewChange?.(next);
   };
   const [filter, setFilter] = useState(resume?.filter ?? "");
   const [chosen, setChosen] = useState<string | undefined>(resume?.chosen);
+  const [chosenKeys, setChosenKeys] = useState<Set<Key>>(
+    () => new Set(resume?.chosen ? [resume.chosen] : []),
+  );
   const [scrollTop, setScrollTop] = useState(resume?.scrollTop ?? 0);
   const main = useRef<HTMLDivElement>(null);
   const place = here(travels);
@@ -289,6 +359,76 @@ export function ResourceExplorer<R extends Resource>({
   const byKey = useMemo(() => new Map(order.map((entry) => [entryKey(entry), entry])), [order]);
   /** The choice, while it is shown (one folded away, or gone, is no choice). */
   const chosenEntry = chosen === undefined ? undefined : byKey.get(chosen);
+  const selectionKeys =
+    selectionMode === "multiple" && chosenKeys.has(chosen ?? "")
+      ? [...chosenKeys].filter((key) => byKey.has(String(key)))
+      : chosenEntry
+        ? [entryKey(chosenEntry)]
+        : [];
+  const selection = selectionKeys.flatMap((key) => {
+    const entry = byKey.get(String(key));
+    return entry?.kind === "resource" ? [entry.resource] : [];
+  });
+  const selectionFor = (resource: R) =>
+    selection.some((item) => item.key === resource.key) ? selection : [resource];
+  const contextMenu = (
+    resource: R,
+    event: { preventDefault(): void; clientX: number; clientY: number },
+  ) => {
+    if (!onContextMenu) return;
+    event.preventDefault();
+    const targets = selectionFor(resource);
+    setChosen(resource.key);
+    setChosenKeys(new Set(targets.map((item) => item.key)));
+    tell(resource);
+    onSelectionChange?.(targets);
+    onContextMenu(targets, { x: event.clientX, y: event.clientY });
+  };
+  const dragType = "application/x-milundo-resource";
+  const { dragAndDropHooks } = useDragAndDrop({
+    getItems: onMove
+      ? (keys) =>
+          [...keys].flatMap((key) => {
+            const entry = byKey.get(String(key));
+            return entry?.kind === "resource" && canMove(entry.resource)
+              ? [{ [dragType]: entry.resource.key, "text/plain": entry.resource.name }]
+              : [];
+          })
+      : undefined,
+    acceptedDragTypes: [dragType],
+    getDropOperation: (target) => {
+      if (!onMove) return "cancel";
+      if (target.type === "root") return place.kind === "folder" ? "move" : "cancel";
+      return target.dropPosition === "on" && byKey.get(String(target.key))?.kind === "folder"
+        ? "move"
+        : "cancel";
+    },
+    onItemDrop: onMove
+      ? async (event) => {
+          const target = byKey.get(String(event.target.key));
+          if (target?.kind !== "folder") return;
+          const keys = await Promise.all(
+            event.items.flatMap((item) =>
+              item.kind === "text" && item.types.has(dragType) ? [item.getText(dragType)] : [],
+            ),
+          );
+          const moving = resources.filter((item) => keys.includes(item.key) && canMove(item));
+          if (moving.length) await onMove(moving, target);
+        }
+      : undefined,
+    onRootDrop: onMove
+      ? async (event) => {
+          if (place.kind !== "folder") return;
+          const keys = await Promise.all(
+            event.items.flatMap((item) =>
+              item.kind === "text" && item.types.has(dragType) ? [item.getText(dragType)] : [],
+            ),
+          );
+          const moving = resources.filter((item) => keys.includes(item.key) && canMove(item));
+          if (moving.length) await onMove(moving, place);
+        }
+      : undefined,
+  });
   /** Whether focus was on the entries when the place changed: then it goes to the new ones. */
   const refocus = useRef(false);
   /** The resource `onChoose` last told, so it tells each change once. */
@@ -403,30 +543,40 @@ export function ResourceExplorer<R extends Resource>({
     if (!row) return;
     reveal.current = undefined;
     row.scrollIntoView({ block: "nearest" });
-  }, [order, chosen]);
+  }, [order, chosen, view]);
 
+  const handleItemKey = (event: KeyboardEvent) => {
+    if (!main.current?.contains(event.target as Node)) return false;
+    if (event.key === "F2" && onRename && selection.length === 1) {
+      onRename(selection[0]!);
+      return true;
+    }
+    const deletable = selection.filter(canDelete);
+    if (
+      !["Backspace", "Delete"].includes(event.key) ||
+      !deletable.length ||
+      !(onDelete || onDeleteMany)
+    )
+      return false;
+    if (onDeleteMany) onDeleteMany(deletable);
+    else deletable.forEach((resource) => onDelete?.(resource));
+    return true;
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     const mod = event.metaKey || event.ctrlKey;
     // A control's own keys (a star, a fold) are its own.
-    const onControl = (event.target as HTMLElement).closest("button") !== null;
     // In the filter, ⌘[, ⌘] and ⌘↑ are the field's (⌘↑: the caret to the start).
-    const inField = (event.target as HTMLElement).closest("input, textarea") !== null;
+    const inField =
+      (event.target as HTMLElement).closest(
+        'input, textarea, [contenteditable="true"], [role="textbox"]',
+      ) !== null;
     if (inField) return;
-    const deletable =
-      onDelete && chosenEntry?.kind === "resource" && canDelete(chosenEntry.resource as R)
-        ? (chosenEntry.resource as R)
-        : undefined;
+    if (handleItemKey(event)) {
+      event.preventDefault();
+      return;
+    }
     if (mod && event.key === "[") travel(back);
-    else if (
-      mod &&
-      event.key === "Backspace" &&
-      deletable &&
-      !onControl &&
-      main.current?.contains(event.target as Node)
-    ) {
-      // The choice stays: deleted, it is gone from the entries; asked and kept, it is still there.
-      onDelete?.(deletable);
-    } else if (mod && event.key === "]") travel(forward);
+    else if (mod && event.key === "]") travel(forward);
     else if (mod && event.key === "ArrowUp" && place.kind === "folder" && place.folder !== "")
       goTo({ ...place, folder: parentOf(place.folder) });
     else if (
@@ -443,20 +593,37 @@ export function ResourceExplorer<R extends Resource>({
   /** What every view's collection shares: one choice, opened by Enter or a double click. */
   const collection = {
     "aria-label": "Resources",
-    selectionMode: "single" as const,
+    selectionMode,
     selectionBehavior: "replace" as const,
-    selectedKeys: chosenEntry ? [entryKey(chosenEntry)] : [],
+    selectedKeys: selectionKeys,
     onSelectionChange: (keys: Selection) => {
-      const [key] = keys === "all" ? [] : [...keys];
+      const next = keys === "all" ? new Set(byKey.keys()) : new Set(keys);
+      setChosenKeys(next);
+      const key = [...next].at(-1);
       setChosen(key === undefined ? undefined : String(key));
       const entry = key === undefined ? undefined : byKey.get(String(key));
       tell(entry?.kind === "resource" ? entry.resource : undefined);
+      onSelectionChange?.(
+        [...next].flatMap((key) => {
+          const item = byKey.get(String(key));
+          return item?.kind === "resource" ? [item.resource] : [];
+        }),
+      );
     },
   };
   const act = (key: Key) => {
     const entry = byKey.get(String(key));
     if (entry) enter(entry);
   };
+  const keyboardDrag = (resource?: R) =>
+    onMove ? (
+      <AriaButton
+        slot="drag"
+        className={css.keyboardDrag}
+        isDisabled={!resource || !canMove(resource)}
+        aria-label={resource ? `Move ${resource.name}` : "Move folder"}
+      />
+    ) : null;
   const star = (resource: R, focusable = true) => (
     <Star
       on={shelf.favorites.includes(resource.key)}
@@ -466,10 +633,22 @@ export function ResourceExplorer<R extends Resource>({
     />
   );
   // A list's first column is for pictures and folders: none of either, no column.
-  const pictured = pictureOf !== undefined || entries.some((entry) => entry.kind === "folder");
+  const pictured = hasResourcePictures(pictureOf, previewOf, iconOf, entries);
   /** A resource's picture, or its initial; a folder, open as its row is. */
   // In a row (`bare`), a folder is its icon alone; a tile keeps the box.
   const picture = (entry: Entry<R>, className: string, open = false, bare = false) => {
+    if (entry.kind === "resource" && previewOf)
+      return (
+        <div className={className}>
+          {previewOf(entry.resource, bare, {
+            focusResource: () => {
+              main.current
+                ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(entry.resource.key)}"]`)
+                ?.focus({ preventScroll: true });
+            },
+          })}
+        </div>
+      );
     const url = entry.kind === "resource" ? pictureOf?.(entry.resource) : undefined;
     return url ? (
       <img className={className} src={url} alt="" />
@@ -481,7 +660,7 @@ export function ResourceExplorer<R extends Resource>({
         {entry.kind === "folder" ? (
           <FolderIcon open={open} />
         ) : (
-          entry.resource.name.slice(0, 1).toUpperCase()
+          resourceGlyph(entry.resource, iconOf)
         )}
       </span>
     );
@@ -530,7 +709,8 @@ export function ResourceExplorer<R extends Resource>({
                   >
                     <FoldChevron open={isExpanded} />
                   </AriaButton>
-                  {picture(entry, css.thumb, isExpanded, true)}
+                  {picture(entry, css.treeThumb, isExpanded, true)}
+                  {keyboardDrag()}
                   <span className={css.name}>{folder.name}</span>
                 </div>
               )}
@@ -547,6 +727,7 @@ export function ResourceExplorer<R extends Resource>({
             id={resource.key}
             textValue={resource.name}
             className={css.treeRow}
+            onContextMenu={(event) => contextMenu(resource, event)}
           >
             <TreeItemContent>
               {({ level }) => (
@@ -555,11 +736,13 @@ export function ResourceExplorer<R extends Resource>({
                   style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
                 >
                   <span className={css.twisty} />
-                  {picture(entry, css.thumb, false, true)}
+                  {keyboardDrag(resource)}
+                  {picture(entry, css.treeThumb, false, true)}
                   <span className={css.name} title={resource.description}>
                     {resource.name}
                   </span>
                   {detailOf?.(resource)}
+                  {actionsOf?.(resource, selectionFor(resource))}
                   {star(resource)}
                 </div>
               )}
@@ -571,6 +754,7 @@ export function ResourceExplorer<R extends Resource>({
     body = (
       <Tree
         {...collection}
+        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
         className={css.tree}
         expandedKeys={expanded}
         onExpandedChange={(keys) => {
@@ -588,7 +772,12 @@ export function ResourceExplorer<R extends Resource>({
     );
   } else if (layout === "list")
     body = (
-      <Table {...collection} className={css.list} onRowAction={act}>
+      <Table
+        {...collection}
+        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+        className={css.list}
+        onRowAction={act}
+      >
         <TableHeader>
           {pictured ? <Column className={css.listHead} aria-label="Picture" /> : null}
           <Column isRowHeader className={css.listHead}>
@@ -601,11 +790,22 @@ export function ResourceExplorer<R extends Resource>({
         </TableHeader>
         <TableBody>
           {entries.map((entry) => (
-            <Row key={entryKey(entry)} id={entryKey(entry)} className={css.listRow}>
+            <Row
+              key={entryKey(entry)}
+              id={entryKey(entry)}
+              textValue={nameOf(entry)}
+              className={css.listRow}
+              onContextMenu={
+                entry.kind === "resource"
+                  ? (event) => contextMenu(entry.resource, event)
+                  : undefined
+              }
+            >
               {pictured ? (
                 <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell>
               ) : null}
               <Cell className={css.cell}>
+                {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
                 {nameOf(entry)}
                 {entry.kind === "resource" && entry.resource.description && (
                   <div className={css.description}>{entry.resource.description}</div>
@@ -626,7 +826,14 @@ export function ResourceExplorer<R extends Resource>({
                   : ""}
               </Cell>
               <Cell className={css.cell}>
-                {entry.kind === "resource" ? star(entry.resource) : ""}
+                {entry.kind === "resource" ? (
+                  <>
+                    {star(entry.resource)}
+                    {actionsOf?.(entry.resource, selectionFor(entry.resource))}
+                  </>
+                ) : (
+                  ""
+                )}
               </Cell>
             </Row>
           ))}
@@ -635,20 +842,32 @@ export function ResourceExplorer<R extends Resource>({
     );
   else
     body = (
-      <GridList {...collection} layout="grid" className={css.grid} onAction={act}>
+      <GridList
+        {...collection}
+        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+        layout="grid"
+        className={css.grid}
+        onAction={act}
+      >
         {entries.map((entry) => (
           <GridListItem
             key={entryKey(entry)}
             id={entryKey(entry)}
             textValue={nameOf(entry)}
             className={css.tile}
+            onContextMenu={
+              entry.kind === "resource" ? (event) => contextMenu(entry.resource, event) : undefined
+            }
           >
             {picture(entry, css.picture)}
             <div className={css.tileFoot}>
+              {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
               <span className={css.name} title={nameOf(entry)}>
                 {nameOf(entry)}
               </span>
               {entry.kind === "resource" && star(entry.resource, false)}
+              {entry.kind === "resource" &&
+                actionsOf?.(entry.resource, selectionFor(entry.resource))}
             </div>
             {entry.kind === "resource" && entry.resource.description && (
               <span className={css.description}>{entry.resource.description}</span>
@@ -752,14 +971,36 @@ export function ResourceExplorer<R extends Resource>({
           {crumbsOf(place, locations).map((crumb, at, all) => (
             <span key={at} className={css.crumb}>
               {at > 0 && <span className={css.crumbSep}>/</span>}
-              <Button
-                size="sm"
-                intent="ghost"
-                aria-current={at === all.length - 1 ? "location" : undefined}
-                onPress={() => goTo(crumb.place)}
+              <DropZone
+                className={css.crumbDrop}
+                aria-label={`Move to ${crumb.label}`}
+                isDisabled={!onMove || crumb.place.kind !== "folder"}
+                getDropOperation={(types) => (types.has(dragType) ? "move" : "cancel")}
+                onDrop={async (event) => {
+                  const destination = crumb.place;
+                  if (!onMove || destination.kind !== "folder") return;
+                  const keys = await Promise.all(
+                    event.items.flatMap((item) =>
+                      item.kind === "text" && item.types.has(dragType)
+                        ? [item.getText(dragType)]
+                        : [],
+                    ),
+                  );
+                  const moving = resources.filter(
+                    (resource) => keys.includes(resource.key) && canMove(resource),
+                  );
+                  if (moving.length) await onMove(moving, destination);
+                }}
               >
-                {crumb.label}
-              </Button>
+                <Button
+                  size="sm"
+                  intent="ghost"
+                  aria-current={at === all.length - 1 ? "location" : undefined}
+                  onPress={() => goTo(crumb.place)}
+                >
+                  {crumb.label}
+                </Button>
+              </DropZone>
             </span>
           ))}
         </nav>
@@ -809,10 +1050,12 @@ export function ResourceExplorer<R extends Resource>({
         {body}
       </div>
       <div className={css.foot}>
-        <span className={`${css.name} ${css.muted}`}>
-          {chosenEntry
-            ? nameOf(chosenEntry as Entry<R>)
-            : `${order.length} item${order.length === 1 ? "" : "s"}`}
+        <span className={`${css.name} ${css.muted} ${css.footName}`}>
+          {selection.length > 1
+            ? `${selection.length} selected`
+            : chosenEntry
+              ? nameOf(chosenEntry as Entry<R>)
+              : `${order.length} item${order.length === 1 ? "" : "s"}`}
         </span>
         {chosenEntry?.kind === "resource" && (
           <Button
@@ -824,8 +1067,17 @@ export function ResourceExplorer<R extends Resource>({
             {shelf.favorites.includes(chosenEntry.resource.key) ? "★ Starred" : "☆ Star"}
           </Button>
         )}
-        {onDelete && chosenEntry?.kind === "resource" && canDelete(chosenEntry.resource as R) && (
-          <Button size="sm" intent="ghost" onPress={() => onDelete(chosenEntry.resource as R)}>
+        {selectionActions?.(selection)}
+        {(onDelete || onDeleteMany) && selection.some(canDelete) && (
+          <Button
+            size="sm"
+            intent="ghost"
+            onPress={() => {
+              const targets = selection.filter(canDelete);
+              if (onDeleteMany) onDeleteMany(targets);
+              else targets.forEach((resource) => onDelete?.(resource));
+            }}
+          >
             Delete
           </Button>
         )}
@@ -838,7 +1090,10 @@ export function ResourceExplorer<R extends Resource>({
           size="sm"
           intent="primary"
           isDisabled={!chosenEntry}
-          onPress={() => chosenEntry && enter(chosenEntry as Entry<R>)}
+          onPress={() => {
+            if (selection.length > 1) selection.forEach(onOpen);
+            else if (chosenEntry) enter(chosenEntry as Entry<R>);
+          }}
         >
           {chosenEntry?.kind === "folder" ? "Go in" : openLabel}
         </Button>
@@ -926,5 +1181,22 @@ export function ResourceExplorerDialog<R extends Resource>({
         <ResourceExplorer autoFocusFilter {...props} onCancel={onClose} />
       </Dialog>
     </Modal>
+  );
+}
+
+function resourceGlyph<R extends Resource>(resource: R, iconOf?: (resource: R) => ReactNode) {
+  return iconOf?.(resource) ?? resource.name.slice(0, 1).toUpperCase();
+}
+function hasResourcePictures(
+  picture: unknown,
+  preview: unknown,
+  icon: unknown,
+  entries: readonly { kind: string }[],
+) {
+  return (
+    picture !== undefined ||
+    preview !== undefined ||
+    icon !== undefined ||
+    entries.some((entry) => entry.kind === "folder")
   );
 }
