@@ -40,7 +40,8 @@ App models live in the app or its `milundo-*` packages, never here.
 
 **`DockView`** draws a `Layout` (tab groups in splits, floating windows, a maximised group) and gives back every
 change through `onLayoutChange`; `dock.ts` has the operations an app runs itself (`addPanel`, `revealPanel`,
-`movePanel`, `floatPanel`…). Tabs are dragged to join a group, split beside it, dock along an edge or float; F6
+`movePanel`, `floatPanel`…). Tabs are dragged to join a group, split beside it, dock along an edge or float; a line
+between panels dragged with Shift keeps the proportions of the panels nested in them; F6
 steps between groups. Its `panels` say what each panel is, a `PanelSpec`:
 
 | Field      | What it does                                                                                                                                                                                                                                           |

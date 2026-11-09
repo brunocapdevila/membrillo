@@ -32,6 +32,7 @@ import {
   split,
   tabs,
   toggleMaximizedGroup,
+  type DockNode,
   type Layout,
   type Split,
   type TabGroup,
@@ -286,6 +287,111 @@ describe("a dock layout", () => {
     const rightId = (right.root as Split).id;
     right = resizeSplit(right, rightId, 1, 40, 1000);
     expect((right.root as Split).children[2]!.basis).toBe(260);
+  });
+
+  it("keeps nested panels' proportions when resized with Shift, and their pixels otherwise", () => {
+    const nested = (): Layout => ({
+      root: split(
+        "outer",
+        "row",
+        [
+          split(
+            "inner",
+            "row",
+            [
+              { ...tabs("a", ["a"]), basis: 100 },
+              split("across", "column", [
+                split("deep", "row", [{ ...tabs("b", ["b"]), basis: 200 }, tabs("c", ["c"])]),
+                tabs("d", ["d"]),
+              ]),
+            ],
+            [0.2, 0.8],
+          ),
+          tabs("e", ["e"]),
+        ],
+        [0.5, 0.5],
+      ),
+      floating: [],
+    });
+    const basisOf = (layout: Layout, group: string) => {
+      const find = (node: DockNode): number | undefined =>
+        node.kind === "tabs"
+          ? node.id === group
+            ? node.basis
+            : undefined
+          : node.children.reduce<number | undefined>((found, c) => found ?? find(c), undefined);
+      return find(layout.root!);
+    };
+    // 500 → 750 pixels, along the row: a row inside a column scales too.
+    const scaled = resizeSplit(nested(), "outer", 0, 250, 1000, { proportional: true });
+    expect(basisOf(scaled, "a")).toBeCloseTo(150);
+    expect(basisOf(scaled, "b")).toBeCloseTo(300);
+    expect((scaled.root as Split).sizes[0]).toBeCloseTo(0.75);
+    const plain = resizeSplit(nested(), "outer", 0, 250, 1000);
+    expect(basisOf(plain, "a")).toBe(100);
+    // A boundary at its limit moved nothing: nothing scales.
+    const none = resizeSplit(nested(), "outer", 5, 250, 1000, { proportional: true });
+    expect(none).toEqual(nested());
+  });
+
+  it("scales what a fixed child's change gives to the shared ones, and leaves other axes and the collapsed", () => {
+    const layout: Layout = {
+      root: split(
+        "outer",
+        "row",
+        [
+          {
+            ...split("fixed", "row", [{ ...tabs("a", ["a"]), basis: 100 }, tabs("b", ["b"])]),
+            basis: 400,
+          },
+          split("shared", "column", [{ ...tabs("c", ["c"]), basis: 60 }, tabs("d", ["d"])]),
+          split("hidden", "row", [
+            { ...tabs("e", ["e"]), basis: 30, collapsed: true },
+            tabs("f", ["f"]),
+          ]),
+        ],
+        [0, 0.5, 0.5],
+      ),
+      floating: [],
+    };
+    const after = resizeSplit(layout, "outer", 0, 100, 1000, { proportional: true }).root as Split;
+    const fixed = after.children[0] as Split;
+    expect(fixed.basis).toBe(500);
+    expect(fixed.children[0]!.basis).toBeCloseTo(125);
+    // Along the other axis, a column's fixed height is not this drag's.
+    expect((after.children[1] as Split).children[0]!.basis).toBe(60);
+    expect((after.children[2] as Split).children[0]!.basis).toBe(30);
+  });
+
+  it("takes a proportional resize of a child with no share without dividing by nothing", () => {
+    const layout: Layout = {
+      root: split(
+        "outer",
+        "row",
+        [{ ...tabs("a", ["a"]), basis: 200 }, tabs("b", ["b"])],
+        [0.5, 0],
+      ),
+      floating: [],
+    };
+    const after = resizeSplit(layout, "outer", 0, 50, 1000, { proportional: true }).root as Split;
+    expect(after.children[0]!.basis).toBe(250);
+    expect(after.sizes).toEqual([0.5, 0]);
+    // A child beside the boundary's two keeps its pixels, so what is nested in it too.
+    const three: Layout = {
+      root: split(
+        "row",
+        "row",
+        [
+          tabs("c", ["c"]),
+          tabs("d", ["d"]),
+          split("kept", "row", [{ ...tabs("e", ["e"]), basis: 200 }, tabs("f", ["f"])]),
+        ],
+        [0.25, 0.25, 0.5],
+      ),
+      floating: [],
+    };
+    const moved = resizeSplit(three, "row", 0, 50, 1000, { proportional: true }).root as Split;
+    expect((moved.children[2] as Split).children[0]!.basis).toBe(200);
   });
 
   it("finds the sidebar around a group: the innermost fixed-size node", () => {

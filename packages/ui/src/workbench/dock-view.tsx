@@ -464,6 +464,7 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
 /**
  * The line between two children of a split: drag it, or focus it and use the
  * arrows. A fixed child grows and shrinks by the pixels; shared ones trade.
+ * Dragged with Shift, the panels nested in them keep their proportions.
  */
 function Gutter({
   split,
@@ -477,13 +478,15 @@ function Gutter({
   box: RefObject<HTMLDivElement | null>;
 }) {
   const across = split.direction === "row";
-  const resize = (pixels: number) => {
+  const resize = (pixels: number, proportional = false) => {
     const length = (across ? box.current?.clientWidth : box.current?.clientHeight) ?? 0;
-    context.change(resizeSplit(context.layout(), split.id, index, pixels, length));
+    context.change(
+      resizeSplit(context.layout(), split.id, index, pixels, length, { proportional }),
+    );
   };
   const { moveProps } = useMove({
-    onMove({ deltaX, deltaY, pointerType }) {
-      if (pointerType !== "keyboard") resize(across ? deltaX : deltaY);
+    onMove({ deltaX, deltaY, pointerType, shiftKey }) {
+      if (pointerType !== "keyboard") resize(across ? deltaX : deltaY, shiftKey);
     },
   });
   const child = split.children[index]!;

@@ -399,11 +399,71 @@ export function raiseFloating(layout: Layout, window: string): Layout {
 export const closeFloating = (layout: Layout, window: string): Layout =>
   tidy({ ...layout, floating: layout.floating.filter((floating) => floating.id !== window) });
 
+/** The boundary after child `index` moved by `delta` pixels, the split being `length` long. */
+function movedBoundary(node: Split, index: number, delta: number, length: number): Split {
+  const a = node.children[index];
+  const b = node.children[index + 1];
+  if (!a || !b || length <= 0) return node;
+  const children = [...node.children];
+  if (a.basis !== undefined || b.basis !== undefined) {
+    // The fixed side takes the change; the shared side gives or takes the rest.
+    if (a.basis !== undefined)
+      children[index] = { ...a, basis: Math.max(minBasis, a.basis + delta) };
+    if (b.basis !== undefined)
+      children[index + 1] = { ...b, basis: Math.max(minBasis, b.basis - delta) };
+    return { ...node, children };
+  }
+  const sizes = [...node.sizes];
+  const shareA = sizes[index]!;
+  const shareB = sizes[index + 1]!;
+  // Shares are of what the fixed children leave.
+  const fixed = node.children.reduce((sum, child) => sum + (child.basis ?? 0), 0);
+  const share = delta / Math.max(1, length - fixed);
+  const clamped = Math.min(shareB - minShare, Math.max(minShare - shareA, share));
+  sizes[index] = shareA + clamped;
+  sizes[index + 1] = shareB - clamped;
+  return { ...node, sizes };
+}
+
+/** Each child's pixels along a split `length` long, as the view lays them out. */
+function pixelsOf(split: Split, length: number): number[] {
+  // A collapsed child is hidden: it takes nothing from the others.
+  const fixed = split.children.reduce(
+    (sum, child) => sum + (child.collapsed ? 0 : (child.basis ?? 0)),
+    0,
+  );
+  const shared = split.children.reduce(
+    (sum, child, i) => sum + (child.basis === undefined ? split.sizes[i]! : 0),
+    0,
+  );
+  const free = Math.max(1, length - fixed);
+  return split.children.map((child, i) => child.basis ?? (split.sizes[i]! / (shared || 1)) * free);
+}
+
+/** `node`, `scale` times as long along `direction`: the fixed sizes scale, the shared ones follow. */
+function scaledAlong(node: DockNode, direction: Split["direction"], scale: number): DockNode {
+  if (node.kind === "tabs") return node;
+  const children = node.children.map((child) => {
+    const inner = scaledAlong(child, direction, scale);
+    return node.direction === direction && child.basis !== undefined && !child.collapsed
+      ? // Not clamped: moves arrive one by one, and a clamp would not come back on the way up.
+        { ...inner, basis: child.basis * scale }
+      : inner;
+  });
+  return { ...node, children };
+}
+
+export interface ResizeOptions {
+  /** Panels nested in the children changed keep their proportions (a drag with Shift). */
+  proportional?: boolean;
+}
+
 /**
  * Moves the boundary after child `index` of a split by `delta` pixels, the
  * split being `length` pixels long. A fixed child grows or shrinks by the
  * pixels; between two shared children, their shares trade. Neither side
- * shrinks below its minimum.
+ * shrinks below its minimum. Nested fixed panels keep their pixels, and the
+ * shared ones beside them take the change, unless `proportional`.
  */
 export function resizeSplit(
   layout: Layout,
@@ -411,31 +471,20 @@ export function resizeSplit(
   index: number,
   delta: number,
   length: number,
+  { proportional = false }: ResizeOptions = {},
 ): Layout {
   return mapNodes(layout, (node) => {
     if (node.kind === "tabs" || node.id !== splitId) return node;
-    const a = node.children[index];
-    const b = node.children[index + 1];
-    if (!a || !b || length <= 0) return node;
-    const children = [...node.children];
-    if (a.basis !== undefined || b.basis !== undefined) {
-      // The fixed side takes the change; the shared side gives or takes the rest.
-      if (a.basis !== undefined)
-        children[index] = { ...a, basis: Math.max(minBasis, a.basis + delta) };
-      if (b.basis !== undefined)
-        children[index + 1] = { ...b, basis: Math.max(minBasis, b.basis - delta) };
-      return { ...node, children };
-    }
-    const sizes = [...node.sizes];
-    const shareA = sizes[index]!;
-    const shareB = sizes[index + 1]!;
-    // Shares are of what the fixed children leave.
-    const fixed = node.children.reduce((sum, child) => sum + (child.basis ?? 0), 0);
-    const share = delta / Math.max(1, length - fixed);
-    const clamped = Math.min(shareB - minShare, Math.max(minShare - shareA, share));
-    sizes[index] = shareA + clamped;
-    sizes[index + 1] = shareB - clamped;
-    return { ...node, sizes };
+    const moved = movedBoundary(node, index, delta, length);
+    if (!proportional || moved === node) return moved;
+    const before = pixelsOf(node, length);
+    const after = pixelsOf(moved, length);
+    const children = moved.children.map((child, i) =>
+      before[i]! > 0 && after[i] !== before[i]
+        ? scaledAlong(child, node.direction, after[i]! / before[i]!)
+        : child,
+    );
+    return { ...moved, children };
   });
 }
 
