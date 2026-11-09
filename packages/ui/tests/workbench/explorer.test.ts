@@ -11,6 +11,7 @@ import {
   here,
   layoutOf,
   matches,
+  found,
   parentOf,
   type Place,
   type Resource,
@@ -80,6 +81,29 @@ describe("a place's entries", () => {
     expect(names(entriesAt(resources, hot, shelf, "e"))).toEqual(["Embers", "Fire"]);
     expect(matches("Magic sparkles", "SPARK mag")).toBe(true);
     expect(matches("Magic sparkles", "spark fire")).toBe(false);
+    expect(found({ key: "a", name: "Studio", location: "x", folder: "" }, "melidrome")).toBe(false);
+    expect(
+      found(
+        { key: "a", name: "Studio", location: "x", folder: "", searchWords: "melidrome" },
+        "melidrome stu",
+      ),
+    ).toBe(true);
+  });
+
+  it("filtered everywhere, are the matching resources of every location, from any place", () => {
+    const all = [
+      { key: "b", name: "Studio", location: "apps", folder: "melidrome" },
+      { key: "a", name: "Studio guide", location: "guides", folder: "melidrome" },
+      { key: "c", name: "Hive", location: "demos", folder: "genome" },
+    ];
+    const here = { kind: "folder", location: "demos", folder: "" } as const;
+    const names = (filter: string, everywhere: boolean) =>
+      entriesAt(all, here, { favorites: [], recent: [] }, filter, everywhere).map((entry) =>
+        entry.kind === "resource" ? entry.resource.key : entry.folder,
+      );
+    expect(names("studio", true)).toEqual(["b", "a"]);
+    expect(names("studio", false)).toEqual([]);
+    expect(names("", true)).toEqual(["genome"]);
   });
 
   it("are the favorites as starred and the recent as opened, those still there", () => {

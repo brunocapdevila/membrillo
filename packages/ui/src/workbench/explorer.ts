@@ -22,11 +22,15 @@ export interface Resource {
   description?: string;
   /** When it was last changed (ms since 1970). */
   modified?: number;
+  /** Other words the filter finds it by, besides its name (its project, say). */
+  searchWords?: string;
 }
 
 export interface ExplorerLocation {
   id: string;
   label: string;
+  /** How many it holds, said beside it in the sidebar. */
+  count?: number;
 }
 
 export type Place =
@@ -129,6 +133,10 @@ export const matches = (name: string, filter: string) => {
     .every((word) => plain.includes(word));
 };
 
+/** Whether the filter's words are in a resource's name or the other words it is found by. */
+export const found = (resource: Resource, filter: string) =>
+  matches(`${resource.name} ${resource.searchWords ?? ""}`, filter);
+
 export type FolderEntry = Extract<Entry, { kind: "folder" }>;
 
 /** The folders right inside `folder` of `location`, by name: those its resources are in. */
@@ -184,12 +192,15 @@ export const entriesAt = <R extends Resource>(
   place: Place,
   shelf: ShelfState,
   filter = "",
+  /** Filtering looks in every location, from wherever the explorer is. */
+  everywhere = false,
 ): Entry<R>[] => {
   const wanted = filter.trim();
   const shown = (list: readonly R[]): Entry<R>[] =>
     list
-      .filter((resource) => matches(resource.name, wanted))
+      .filter((resource) => found(resource, wanted))
       .map((resource) => ({ kind: "resource", resource }));
+  if (wanted && everywhere) return shown([...resources].sort(byName));
   if (place.kind === "favorites") return shown(byKeys(resources, shelf.favorites));
   if (place.kind === "recent") return shown(byKeys(resources, shelf.recent));
   const { location } = place;

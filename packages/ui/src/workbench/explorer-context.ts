@@ -30,6 +30,8 @@ export interface ExplorerContextValue<R extends Resource = Resource> {
   actions(this: void, resource: R, options?: { label?: string }): ReactNode;
   detail(resource: R): ReactNode;
   badges(resource: R): ReactNode;
+  /** The resource's star, on or off, as a row draws it: pressing it tells the app (`favorite`). */
+  star(resource: R): ReactNode;
   picture(resource: R): ReactNode;
   preview(resource: R): ReactNode;
   contextMenu(

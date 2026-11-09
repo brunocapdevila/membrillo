@@ -61,7 +61,12 @@ steps between groups. Its `panels` say what each panel is, a `PanelSpec`:
 update)` applied to each.
 - **`ResourceExplorer`**: a simplified Finder over an app's `Resource`s in `locations` and folders: grid, list or
   tree, a filter, back and forward, favorites and recent from the app's `shelf`. `ResourceExplorerDialog` is the
-  same in a modal (an app's Open…). The explorer's own props:
+  same in a modal (an app's Open…). The tree's rows touch, a hairline down each level; a type's
+  icon (`iconOf`) sits bare, a picture keeps its box; a row's actions and its empty star show
+  when the row is pointed at, chosen or focused (always on a touch screen), a star that is on
+  always. The columns' rows are drawn the same (a folder by its icon, a `›` at its end), each
+  column as wide as what it lists; in a row a name keeps its whole width and the app's detail
+  after it is cut first. The explorer's own props:
 
 | Prop                        | What it does                                                                                                                                                                                                                                              |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,11 +95,15 @@ consumer wrappers. Custom ids are supported; consumers choose the set of
 visualizations. `ResourceExplorer` and `ResourceExplorerDialog` are default
 compositions with grid, list, tree and columns.
 
-The context exposes resources, entries, selection, activation, favorites,
+The context exposes resources, entries, selection, activation, favorites (and `star`, a
+resource's star as a row draws it),
 shared presentation/action callbacks and drag moves. `ExplorerColumns` is an
 extension implemented against this public context. Its ancestor columns,
 keyboard focus, shared item actions, drag moves and versioned scroll state
-use the same browser as the other visualizations.
+use the same browser as the other visualizations. A column's edge is dragged to the width
+wanted (arrows too, a double click or Enter gives the column back the width of what it
+lists); widths are kept in the session's `viewState`, by depth. In columns `Explorer.Preview`
+draws nothing until something is chosen. The sidebar and the preview are resized the same way.
 
 `createExplorerModel` is also available without React from
 `membrillo-workbench/explorer-model`. It owns history, choice and multiple

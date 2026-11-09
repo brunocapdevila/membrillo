@@ -28,6 +28,7 @@ import {
   type ShelfState,
 } from "./explorer.ts";
 import type { ExplorerViewDefinition } from "./explorer-model.ts";
+import { ExplorerEdge, sideKey, usePanelWidth } from "./explorer-edge.tsx";
 import * as css from "./explorer.css.ts";
 const dragType = "application/x-milundo-resource";
 const nameOf = (entry: Entry) => (entry.kind === "folder" ? entry.name : entry.resource.name);
@@ -35,6 +36,7 @@ interface ChromeProps<R extends Resource> {
   travels: Travels;
   places: boolean;
   locations: readonly ExplorerLocation[];
+  locationsHeading: string;
   place: Place;
   goTo: (place: Place) => void;
   travel: (move: (travels: Travels) => Travels) => void;
@@ -70,6 +72,7 @@ interface PlaceLink {
   place: Place;
   icon: ReactNode;
   label: string;
+  count?: number;
 }
 
 const placeLinks = (locations: readonly ExplorerLocation[]): PlaceLink[] => [
@@ -80,6 +83,7 @@ const placeLinks = (locations: readonly ExplorerLocation[]): PlaceLink[] => [
     place: { kind: "folder" as const, location: location.id, folder: "" },
     icon: <LocationIcon />,
     label: location.label,
+    count: location.count,
   })),
 ];
 
@@ -242,8 +246,11 @@ function Search<R extends Resource>(props: ChromeProps<R>) {
     </>
   );
 }
+const sideLimits = () => [120, 480] as const;
+
 function Sidebar<R extends Resource>(props: ChromeProps<R>) {
-  const { places, locations, place, goTo } = props;
+  const { places, locations, locationsHeading, place, goTo } = props;
+  const [sideWidth, setSideWidth] = usePanelWidth(sideKey);
   const links = placeLinks(locations);
   const shelfLinks = links.filter((link) => link.place.kind !== "folder");
   const locationLinks = links.filter((link) => link.place.kind === "folder");
@@ -259,15 +266,29 @@ function Sidebar<R extends Resource>(props: ChromeProps<R>) {
         {link.icon}
       </span>
       {link.label}
+      {link.count !== undefined && <span className={css.placeCount}>{link.count}</span>}
     </button>
   );
   return (
     places && (
-      <nav className={css.side} aria-label="Places">
-        {shelfLinks.map(sidePlace)}
-        <div className={css.sideHeading}>Locations</div>
-        {locationLinks.map(sidePlace)}
-      </nav>
+      <>
+        <nav className={css.side} aria-label="Places">
+          {shelfLinks.map(sidePlace)}
+          {locationsHeading ? (
+            <div className={css.sideHeading}>{locationsHeading}</div>
+          ) : (
+            <hr className={css.sideRule} />
+          )}
+          {locationLinks.map(sidePlace)}
+        </nav>
+        <ExplorerEdge
+          label="Width of the sidebar"
+          className={css.sideEdge}
+          width={sideWidth}
+          onResize={setSideWidth}
+          limits={sideLimits}
+        />
+      </>
     )
   );
 }

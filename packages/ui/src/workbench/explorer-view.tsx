@@ -40,6 +40,7 @@ import {
   back,
   type Entry,
   entriesAt,
+  found,
   type ExplorerLocation,
   type ExplorerView,
   type ExplorerSession,
@@ -48,7 +49,6 @@ import {
   go,
   here,
   layoutOf,
-  matches,
   parentOf,
   type Place,
   type Resource,
@@ -70,6 +70,7 @@ import {
   selectionPicture,
 } from "./explorer-preview.tsx";
 import { ExplorerColumns } from "./explorer-columns.tsx";
+import { sideKey } from "./explorer-edge.tsx";
 
 export interface ResourceExplorerProps<R extends Resource> {
   /** Keep restored selection while an asynchronous resource list is loading. */
@@ -138,6 +139,10 @@ export interface ResourceExplorerProps<R extends Resource> {
   fill?: boolean;
   /** Shows the sidebar of places (favorites, recent, the locations). True by default. */
   places?: boolean;
+  /** The sidebar's heading over the locations; empty, none. "Locations" by default. */
+  locationsHeading?: string;
+  /** The filter looks in every location, as one list, from wherever the explorer is. */
+  searchEverywhere?: boolean;
   /** A class for its root, after its own. */
   className?: string;
   /**
@@ -258,6 +263,8 @@ function ResourceExplorer<R extends Resource>({
   autoFocusFilter = false,
   fill = false,
   places: wantsPlaces = true,
+  locationsHeading = "Locations",
+  searchEverywhere = false,
   className,
   onChoose,
   selected,
@@ -323,21 +330,28 @@ function ResourceExplorer<R extends Resource>({
   const chosenKeys = useMemo(() => new Set<Key>(state.selection), [state.selection]);
   const setChosenKeys = (keys: ReadonlySet<Key>) =>
     model.update({ selection: [...keys].map(String) });
+  const keptSide = state.viewState?.[sideKey];
+  const sideWidth =
+    keptSide?.version === 1 && typeof keptSide.value === "number" ? keptSide.value : undefined;
   const scrollTop = state.scrollTop;
   const setScrollTop = (scrollTop: number) => model.update({ scrollTop });
   const main = useRef<HTMLDivElement>(null);
   const place = here(travels);
   const entries = useMemo(
-    () => entriesAt(resources, place, shelf, filter),
-    [resources, place, shelf, filter],
+    () => entriesAt(resources, place, shelf, filter, searchEverywhere),
+    [resources, place, shelf, filter, searchEverywhere],
   );
-  const layout = layoutOf(view, place);
+  // Found everywhere, the results are one list: a tree is of one location.
+  const layout = layoutOf(
+    searchEverywhere && filter.trim() && view === "tree" ? "list" : view,
+    place,
+  );
   const treeShown = layout === "tree";
   const tree = useMemo(
     () =>
       treeShown && place.kind === "folder"
         ? treeOf(
-            resources.filter((resource) => matches(resource.name, filter)),
+            resources.filter((resource) => found(resource, filter)),
             place.location,
             place.folder,
           )
@@ -781,6 +795,7 @@ function ResourceExplorer<R extends Resource>({
     travels,
     places,
     locations,
+    locationsHeading,
     place,
     goTo,
     travel,
@@ -839,6 +854,7 @@ function ResourceExplorer<R extends Resource>({
     actions: (resource, options) => actionsOf?.(resource, selectionFor(resource), options),
     detail: (resource) => detailOf?.(resource),
     badges: (resource) => badges(resource),
+    star: (resource) => star(resource),
     picture: (resource) => picture({ kind: "resource", resource }, css.treeThumb, false, true),
     preview: (resource) =>
       selectionPreviewOf?.(resource) ?? selectionPicture(resource, pictureOf, iconOf),
@@ -854,6 +870,7 @@ function ResourceExplorer<R extends Resource>({
         .filter(Boolean)
         .join(" "),
       onKeyDown,
+      style: sideWidth === undefined ? undefined : { "--explorer-side-width": `${sideWidth}px` },
     } as HTMLAttributes<HTMLDivElement>,
     contentProps: {
       className: css.main,

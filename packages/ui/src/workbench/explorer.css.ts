@@ -4,24 +4,34 @@ import { vars } from "membrillo-design/theme";
 
 // The resource explorer: a top bar, a sidebar of places, the place's entries, a foot.
 export const browserColumns = style({ display: "flex", height: "100%", overflowX: "auto" });
+// A column is as wide as what it lists, within reason: a name is cut only when it alone is too long.
 export const browserColumn = style({
-  flex: "0 0 16rem",
+  flex: "0 0 auto",
+  minWidth: "13rem",
+  maxWidth: "32rem",
   overflowY: "auto",
-  borderInlineEnd: `1px solid ${vars.color.border}`,
+  padding: vars.space["1"],
 });
 export const browserColumnRow = style({
   display: "flex",
   position: "relative",
   alignItems: "center",
-  gap: vars.space["2"],
-  padding: vars.space["2"],
+  gap: vars.space["1"],
+  minHeight: "1.5rem",
+  paddingInline: vars.space["2"],
+  borderRadius: vars.radius.sm,
   outline: "none",
   cursor: "default",
+  userSelect: "none",
   selectors: {
+    "&:hover": { background: vars.color.surface["2"] },
     '&[data-selected="true"]': { background: vars.color.intent.accent.surface },
-    '&[data-focused="true"]': { outline: `2px solid ${vars.color.fg}`, outlineOffset: -2 },
+    // The ring is the keyboard's: a click shows what it chose by the row's fill alone.
+    '&[data-focus-visible="true"]': { ...focusRing, outlineOffset: "-2px" },
   },
 });
+/** A folder's mark at the row's end: it opens the next column. */
+export const columnChevron = style({ flexShrink: 0, color: vars.color.fgMuted });
 
 /** The modal around it: as wide as the explorer, which scrolls inside itself. */
 export const explorerModal = style({
@@ -31,7 +41,7 @@ export const explorerModal = style({
 export const explorer = style({
   display: "grid",
   gridTemplateAreas: `"top top" "side main" "foot foot"`,
-  gridTemplateColumns: "11rem minmax(0, 1fr)",
+  gridTemplateColumns: "var(--explorer-side-width, 11rem) minmax(0, 1fr)",
   gridTemplateRows: "auto minmax(0, 1fr) auto",
   width: "min(64rem, 92vw)",
   maxWidth: "100%",
@@ -141,12 +151,31 @@ export const side = style({
   background: vars.color.surface["1"],
   "@media": { "(max-width: 40rem)": { display: "none" } },
 });
+/** The sidebar's line, in its cell: its right edge, dragged. */
+export const sideEdge = style({
+  gridArea: "side",
+  justifySelf: "end",
+  alignSelf: "stretch",
+  "@media": { "(max-width: 40rem)": { display: "none" } },
+});
 export const sideHeading = style({
   marginBlock: `${vars.space["2"]} ${vars.space["1"]}`,
   paddingInline: vars.space["2"],
   color: vars.color.fgMuted,
   fontSize: vars.font.size.xs,
   fontWeight: vars.font.weight.semibold,
+});
+
+export const sideRule = style({
+  marginBlock: vars.space["2"],
+  border: 0,
+  borderTop: `${vars.border.thin} solid ${vars.color.border}`,
+});
+export const placeCount = style({
+  marginInlineStart: "auto",
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  fontVariantNumeric: "tabular-nums",
 });
 
 const row = {
@@ -318,9 +347,19 @@ export const thumb = style({
 
 /** A folder in a row: its icon alone, without the box a picture or an initial sits in. */
 export const thumbBare = style({ background: "transparent" });
-export const treeThumb = style([thumb, { width: "1.25rem", flexShrink: 0 }]);
+// In a tree a type's icon sits bare, like a folder's: a box on every line is a column of boxes.
+// A picture, or an initial standing in for one, keeps it.
+export const treeThumb = style([
+  thumb,
+  {
+    width: "1.25rem",
+    flexShrink: 0,
+    selectors: { "&:has(> svg)": { background: "transparent" } },
+  },
+]);
 
-export const tree = style({ display: "flex", flexDirection: "column", gap: "1px" });
+// Rows touch, so a level's guide runs unbroken down its rows.
+export const tree = style({ display: "flex", flexDirection: "column" });
 /** A tree's row (react-aria's item), and the line inside it, indented by its level. */
 export const treeRow = style({
   borderRadius: vars.radius.sm,
@@ -331,8 +370,70 @@ export const treeRow = style({
 export const treeLine = style({
   position: "relative",
   ...row,
+  minHeight: "1.5rem",
   gap: vars.space["1"],
   background: "none",
+});
+/**
+ * A level of indent: as wide as a twisty and placed as one, so its hairline runs down from the
+ * twisty of the folder the row is inside.
+ */
+export const treeGuide = style({
+  alignSelf: "stretch",
+  flexShrink: 0,
+  width: "1rem",
+  backgroundImage: `linear-gradient(${vars.color.border}, ${vars.color.border})`,
+  backgroundSize: "1px 100%",
+  backgroundPosition: "center",
+  backgroundRepeat: "no-repeat",
+});
+/** A folder's name: a little heavier than what it holds. */
+export const treeFolderName = style({ fontWeight: vars.font.weight.medium });
+/**
+ * A resource's name in a row, and what the app says after it (`detailOf`): the name keeps its
+ * whole width and the detail has what is left, cut down to nothing before a letter of the name
+ * is. (A name that shrank at all, by a hundredth of a pixel, would show its ellipsis.) Only a
+ * name too long for the row by itself is cut.
+ */
+export const rowName = style({
+  flex: "0 0 auto",
+  maxWidth: "calc(100% - 4.5rem)",
+  marginInlineEnd: "auto",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+export const rowDetail = style({
+  flex: "0 1 auto",
+  minWidth: 0,
+  paddingInlineStart: vars.space["2"],
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  selectors: { "&:empty": { display: "none" } },
+});
+/**
+ * What a row offers (its actions, its star), out of sight until the row is pointed at, chosen or
+ * holds the focus: on every line they are two columns of marks. A star that is on stays, and so
+ * does a menu that is open. Where nothing hovers (a touch screen) they are always there.
+ */
+export const rowQuiet = style({
+  display: "inline-flex",
+  alignItems: "center",
+  flexShrink: 0,
+  opacity: 0,
+  selectors: {
+    [`${treeRow}:hover &, ${browserColumnRow}:hover &`]: { opacity: 1 },
+    [`${treeRow}[aria-selected="true"] &, ${browserColumnRow}[data-selected="true"] &`]: {
+      opacity: 1,
+    },
+    [`${treeRow}:focus-within &, ${browserColumnRow}:focus-within &`]: { opacity: 1 },
+    '&:has([aria-pressed="true"])': { opacity: 1 },
+    '&:has([aria-expanded="true"])': { opacity: 1 },
+    // An app with no actions for a row leaves no gap for them.
+    "&:empty": { display: "none" },
+  },
+  "@media": { "(hover: none)": { opacity: 1 } },
 });
 export const twisty = style({
   display: "grid",
@@ -383,14 +484,15 @@ export const preview = style({
   minWidth: 0,
   overflow: "auto",
   padding: vars.space["4"],
-  borderInlineStart: `1px solid ${vars.color.border}`,
   "@media": {
     "(max-width: 40rem)": {
       flex: "0 1 45%",
-      borderInlineStart: "none",
       borderBlockStart: `1px solid ${vars.color.border}`,
     },
   },
+});
+export const previewEdge = style({
+  "@media": { "(max-width: 40rem)": { display: "none" } },
 });
 export const previewMedia = style({
   display: "flex",
@@ -435,6 +537,23 @@ globalStyle(`${body}[data-view="columns"] > ${main}`, {
   width: "max-content",
   maxWidth: "65%",
 });
+// Columns with nothing chosen have no preview after them: they take the whole body.
+globalStyle(`${body}[data-view="columns"] > ${main}:only-child`, {
+  flex: "1 1 auto",
+  width: "auto",
+  maxWidth: "none",
+});
+// Its edge dragged, the preview keeps that width and what it is beside takes the rest.
+globalStyle(`${body}[data-preview-sized] > ${main}`, {
+  "@media": {
+    "(min-width: 40.01rem)": { flex: "1 1 0", width: "auto", minWidth: "8rem", maxWidth: "none" },
+  },
+});
+globalStyle(`${body}[data-preview-sized] > ${preview}`, {
+  "@media": { "(min-width: 40.01rem)": { flex: "0 1 var(--explorer-preview-width)" } },
+});
+// While an edge is dragged no frame takes the pointer: its page would get the drag's moves.
+globalStyle("html[data-explorer-resizing] iframe", { pointerEvents: "none" });
 globalStyle(`${previewInformation} dt`, { color: vars.color.fgMuted });
 globalStyle(`${previewInformation} dd`, { margin: 0, textAlign: "end" });
 globalStyle(`${previewGlyph} svg`, { width: "100%", height: "100%" });

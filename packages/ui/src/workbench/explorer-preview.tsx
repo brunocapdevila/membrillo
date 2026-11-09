@@ -1,36 +1,69 @@
 /** Selection previews are independent of the editor and of the chosen visualization. */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useExplorer } from "./explorer-context.ts";
+import { ExplorerEdge, usePanelWidth } from "./explorer-edge.tsx";
 import type { Resource } from "./explorer.ts";
 import * as css from "./explorer.css.ts";
 
+const previewKey = "panels:preview";
+/** Neither the preview nor what it is beside goes under this, whatever the edge is dragged to. */
+const roomLeft = 240;
+const previewLimits = (edge: HTMLElement) =>
+  [roomLeft, Math.max(roomLeft, (edge.parentElement?.clientWidth ?? 0) - roomLeft)] as const;
+
 export function ExplorerBody({ children }: { children?: ReactNode }) {
   const { view } = useExplorer();
+  const [width] = usePanelWidth(previewKey);
   return (
-    <div className={css.body} data-view={view}>
+    <div
+      className={css.body}
+      data-view={view}
+      data-preview-sized={width === undefined ? undefined : true}
+      style={
+        width === undefined
+          ? undefined
+          : ({ "--explorer-preview-width": `${width}px` } as CSSProperties)
+      }
+    >
       {children}
     </div>
   );
 }
 
+/**
+ * What is chosen, beside the entries. In columns it is the last column, there once something
+ * is chosen: a folder's column is its contents, so nothing chosen leaves the columns the room.
+ */
 export function ExplorerPreview({ children }: { children?: ReactNode }) {
-  const { selection } = useExplorer();
+  const { selection, view } = useExplorer();
+  const [width, setWidth] = usePanelWidth(previewKey);
+  if (view === "columns" && selection.length === 0) return null;
   return (
-    <aside className={css.preview} aria-label="Asset preview">
-      {children ??
-        (selection.length === 1 ? (
-          <>
-            <ExplorerPreviewMedia />
-            <ExplorerPreviewDetails />
-          </>
-        ) : (
-          <p className={css.empty}>
-            {selection.length
-              ? `${selection.length} assets selected. Select one asset to preview.`
-              : "Select an asset to preview."}
-          </p>
-        ))}
-    </aside>
+    <>
+      <ExplorerEdge
+        label="Width of the preview"
+        className={css.previewEdge}
+        panel="after"
+        width={width}
+        onResize={setWidth}
+        limits={previewLimits}
+      />
+      <aside className={css.preview} aria-label="Asset preview">
+        {children ??
+          (selection.length === 1 ? (
+            <>
+              <ExplorerPreviewMedia />
+              <ExplorerPreviewDetails />
+            </>
+          ) : (
+            <p className={css.empty}>
+              {selection.length
+                ? `${selection.length} assets selected. Select one asset to preview.`
+                : "Select an asset to preview."}
+            </p>
+          ))}
+      </aside>
+    </>
   );
 }
 

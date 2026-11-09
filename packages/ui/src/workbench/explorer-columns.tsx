@@ -1,5 +1,5 @@
 /** An explorer visualization using only the public context and model. */
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { Fragment, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import {
   Button as AriaButton,
   GridList,
@@ -9,7 +9,9 @@ import {
 } from "react-aria-components";
 import { crumbsOf, entriesAt, type Entry, type Place, type Resource } from "./explorer.ts";
 import { useExplorer } from "./explorer-context.ts";
+import { ExplorerEdge } from "./explorer-edge.tsx";
 import * as css from "./explorer.css.ts";
+import { FolderIcon } from "./icons.tsx";
 
 const keyOf = (entry: Entry) =>
   entry.kind === "resource" ? entry.resource.key : `folder:${entry.location}/${entry.folder}`;
@@ -39,14 +41,52 @@ function useColumnScroll(key: string, horizontal = false, content?: unknown) {
   };
 }
 
+// The widths a viewer gave columns, by how deep each is: a column keeps its width as the folder in it changes.
+const widthsKey = "columns:widths";
+const narrowest = 96;
+const widest = 1280;
+const columnLimits = () => [narrowest, widest] as const;
+const slotOf = (place: Place, depth: number) =>
+  place.kind === "folder" ? String(depth) : "results";
+
+function useColumnWidths() {
+  const { model, state } = useExplorer();
+  const kept = state.viewState?.[widthsKey];
+  const widths: Readonly<Record<string, number>> =
+    kept?.version === 1 && kept.value !== null && typeof kept.value === "object"
+      ? (kept.value as Record<string, number>)
+      : {};
+  const set = (slot: string, width: number | undefined) => {
+    const { [slot]: _, ...others } = widths;
+    const next = width === undefined ? others : { ...others, [slot]: width };
+    model.update({
+      viewState: { ...model.snapshot().viewState, [widthsKey]: { version: 1, value: next } },
+    });
+  };
+  return { widths, set };
+}
+
+/** The column before or after one, past the line between them. */
+function columnBeside(column: Element | null, forward: boolean): Element | null {
+  let beside = forward ? column?.nextElementSibling : column?.previousElementSibling;
+  while (beside && !beside.hasAttribute("data-column"))
+    beside = forward ? beside.nextElementSibling : beside.previousElementSibling;
+  return beside ?? null;
+}
+
+const labelOf = (place: Place) =>
+  place.kind === "folder" ? `Column ${place.folder || "Assets"}` : "Results";
+
 function Column({
   place,
   entries,
   next,
+  width,
 }: {
   place: Place;
   entries: readonly Entry[];
   next?: Place;
+  width?: number;
 }) {
   const browser = useExplorer();
   const scroll = useColumnScroll(`columns:${JSON.stringify(place)}`, false, entries);
@@ -105,11 +145,9 @@ function Column({
     )
       return;
     const adjacent =
-      event.key === "ArrowRight"
-        ? parent.current?.nextElementSibling
-        : event.key === "ArrowLeft"
-          ? parent.current?.previousElementSibling
-          : undefined;
+      event.key === "ArrowRight" || event.key === "ArrowLeft"
+        ? columnBeside(parent.current, event.key === "ArrowRight")
+        : undefined;
     const row =
       adjacent?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
       adjacent?.querySelector<HTMLElement>('[role="row"]');
@@ -125,9 +163,16 @@ function Column({
     else browser.open(entry.resource);
   };
   return (
-    <div {...scroll} className={css.browserColumn} onKeyDownCapture={navigate}>
+    <div
+      {...scroll}
+      className={css.browserColumn}
+      data-column
+      // A width the viewer gave is the column's, whatever it lists.
+      style={width === undefined ? undefined : { width, minWidth: 0, maxWidth: "none" }}
+      onKeyDownCapture={navigate}
+    >
       <GridList
-        aria-label={place.kind === "folder" ? `Column ${place.folder || "Assets"}` : "Results"}
+        aria-label={labelOf(place)}
         dragAndDropHooks={browser.move ? dragAndDropHooks : undefined}
         selectionMode={browser.selectionMode}
         selectionBehavior="replace"
@@ -172,8 +217,13 @@ function Column({
                     aria-label="Move folder"
                   />
                 )}
-                <span aria-hidden>▸</span>
+                <span className={`${css.treeThumb} ${css.thumbBare}`} aria-hidden>
+                  <FolderIcon open={selected.includes(keyOf(entry))} />
+                </span>
                 <span className={css.name}>{entry.name}</span>
+                <span className={css.columnChevron} aria-hidden>
+                  ›
+                </span>
               </>
             ) : (
               <>
@@ -186,10 +236,13 @@ function Column({
                   />
                 )}
                 {browser.picture(entry.resource)}
-                <span className={css.name}>{entry.resource.name}</span>
+                <span className={css.rowName} title={entry.resource.description}>
+                  {entry.resource.name}
+                </span>
                 {browser.badges(entry.resource)}
-                {browser.detail(entry.resource)}
-                {browser.actions(entry.resource)}
+                <span className={css.rowDetail}>{browser.detail(entry.resource)}</span>
+                <span className={css.rowQuiet}>{browser.actions(entry.resource)}</span>
+                <span className={css.rowQuiet}>{browser.star(entry.resource)}</span>
               </>
             )}
           </GridListItem>
@@ -209,6 +262,7 @@ export function ExplorerColumns() {
         }))
       : [{ place: state.place, entries }];
   const scroll = useColumnScroll("columns", true, columns.length);
+  const { widths, set } = useColumnWidths();
   const destination = JSON.stringify([state.place, columns.length]);
   const previousDestination = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -222,17 +276,26 @@ export function ExplorerColumns() {
   }, [destination, model, scroll.ref]);
   return (
     <div {...scroll} className={css.browserColumns} aria-label="Column explorer">
-      {columns.map((column, at) => (
-        <Column
-          key={
-            column.place.kind === "folder"
-              ? `${column.place.location}/${column.place.folder}`
-              : column.place.kind
-          }
-          {...column}
-          next={columns[at + 1]?.place}
-        />
-      ))}
+      {columns.map((column, at) => {
+        const slot = slotOf(column.place, at);
+        return (
+          <Fragment
+            key={
+              column.place.kind === "folder"
+                ? `${column.place.location}/${column.place.folder}`
+                : column.place.kind
+            }
+          >
+            <Column {...column} next={columns[at + 1]?.place} width={widths[slot]} />
+            <ExplorerEdge
+              label={`Width of ${labelOf(column.place)}`}
+              limits={columnLimits}
+              width={widths[slot]}
+              onResize={(width) => set(slot, width)}
+            />
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

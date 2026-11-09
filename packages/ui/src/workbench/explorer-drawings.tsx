@@ -140,6 +140,11 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
   } = drawing;
 
   const location = place.kind === "folder" ? place.location : "";
+  /** A row's indent: a guide for each folder it is inside. */
+  const guides = (level: number) =>
+    Array.from({ length: level - 1 }, (_, at) => (
+      <span key={at} className={css.treeGuide} aria-hidden />
+    ));
   const items = (node: TreeFolder<R>): ReactNode[] => [
     ...node.folders.map((folder) => {
       const entry = folderEntry(location, folder);
@@ -152,10 +157,8 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
         >
           <TreeItemContent>
             {({ isExpanded, level }) => (
-              <div
-                className={css.treeLine}
-                style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
-              >
+              <div className={css.treeLine}>
+                {guides(level)}
                 <AriaButton
                   slot="chevron"
                   className={css.twisty}
@@ -167,7 +170,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
                 </AriaButton>
                 {picture(entry, css.treeThumb, isExpanded, true)}
                 {keyboardDrag()}
-                <span className={css.name}>{folder.name}</span>
+                <span className={`${css.name} ${css.treeFolderName}`}>{folder.name}</span>
               </div>
             )}
           </TreeItemContent>
@@ -187,20 +190,22 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
         >
           <TreeItemContent>
             {({ level }) => (
-              <div
-                className={css.treeLine}
-                style={{ paddingInlineStart: `calc(${level - 1}rem + 0.5rem)` }}
-              >
+              <div className={css.treeLine}>
+                {guides(level)}
                 <span className={css.twisty} />
                 {keyboardDrag(resource)}
                 {picture(entry, css.treeThumb, false, true)}
-                <span className={css.name} title={resource.description}>
+                <span className={css.rowName} title={resource.description}>
                   {resource.name}
                 </span>
                 {badges(resource)}
-                {detailOf?.(resource)}
-                {actionsOf?.(resource, selectionFor(resource))}
-                {star(resource)}
+                {detailOf && <span className={css.rowDetail}>{detailOf(resource)}</span>}
+                {actionsOf && (
+                  <span className={css.rowQuiet}>
+                    {actionsOf(resource, selectionFor(resource))}
+                  </span>
+                )}
+                <span className={css.rowQuiet}>{star(resource)}</span>
               </div>
             )}
           </TreeItemContent>
