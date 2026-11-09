@@ -126,6 +126,7 @@ export {
   type DateRangePickerProps,
   type TimeFieldProps,
 } from "./dates.tsx";
+export { Badge, type BadgeProps } from "./badge.tsx";
 export {
   DropZone,
   Meter,
