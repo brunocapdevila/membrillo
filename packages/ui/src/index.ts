@@ -187,4 +187,4 @@ export {
 /** Where overlays portal to: a themed subtree keeps its menus and popovers inside it. */
 export { UNSAFE_PortalProvider as PortalProvider } from "react-aria";
 
-export { NodeGraphIcon, WaveformIcon } from "./asset-icons.tsx";
+export { NodeGraphIcon, PianoKeysIcon, SampleIcon, WaveformIcon } from "./asset-icons.tsx";
