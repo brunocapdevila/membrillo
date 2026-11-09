@@ -219,6 +219,7 @@ export const grid = style({
   gap: vars.space["2"],
 });
 export const tile = style({
+  position: "relative",
   display: "flex",
   flexDirection: "column",
   gap: vars.space["1"],
@@ -227,6 +228,23 @@ export const tile = style({
   borderRadius: vars.radius.md,
   userSelect: "none",
   ...selectable,
+});
+/** A tile's badges, on its picture's top right corner. */
+export const tileBadges = style({
+  position: "absolute",
+  top: `calc(${vars.space["1"]} + 4px)`,
+  right: `calc(${vars.space["1"]} + 4px)`,
+  display: "flex",
+  gap: "2px",
+  pointerEvents: "none",
+});
+/** A row's badges, after its name: the picture is too small to cover. */
+export const rowBadges = style({
+  flexShrink: 0,
+  display: "inline-flex",
+  gap: "2px",
+  marginInlineStart: vars.space["1"],
+  verticalAlign: "middle",
 });
 export const picture = style({
   display: "grid",
@@ -253,6 +271,8 @@ export const name = style({
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 });
+/** A list row's name and badges: the name gives way, the badges stay. */
+export const nameRow = style({ display: "flex", alignItems: "center", minWidth: 0 });
 export const muted = style({ color: vars.color.fgMuted, fontSize: vars.font.size.xs });
 export const description = style({
   color: vars.color.fgMuted,

@@ -29,6 +29,7 @@ export interface ExplorerContextValue<R extends Resource = Resource> {
   ) => void | Promise<void>;
   actions(this: void, resource: R, options?: { label?: string }): ReactNode;
   detail(resource: R): ReactNode;
+  badges(resource: R): ReactNode;
   picture(resource: R): ReactNode;
   preview(resource: R): ReactNode;
   contextMenu(

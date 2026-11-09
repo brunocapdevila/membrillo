@@ -13,7 +13,7 @@
  * `places={false}` drops the sidebar, `onChoose` follows the choice and
  * `selected` chooses one for it.
  */
-import { Button, Dialog, Modal } from "membrillo-ui";
+import { Badge, Button, Dialog, Modal } from "membrillo-ui";
 import {
   Button as AriaButton,
   type Key,
@@ -116,6 +116,8 @@ export interface ResourceExplorerProps<R extends Resource> {
    * under its name on a tile and in a list's row, after it in a tree's.
    */
   detailOf?: (resource: R) => ReactNode;
+  /** Short words about a resource (`2D`): on a tile's picture, after a row's name. */
+  badgesOf?: (resource: R) => readonly string[] | undefined;
   /** Where it opens: the first location by default. */
   start?: Place;
   /** Reports navigation, including Back and Forward, so a host can remember where to reopen. */
@@ -244,6 +246,7 @@ function ResourceExplorer<R extends Resource>({
   selectionPreviewOf,
   iconOf,
   detailOf,
+  badgesOf,
   previewOf,
   start,
   onPlaceChange,
@@ -699,6 +702,19 @@ function ResourceExplorer<R extends Resource>({
   );
   // A list's first column is for pictures and folders: none of either, no column.
   const pictured = hasResourcePictures(pictureOf, previewOf, iconOf, entries);
+  const badges = (resource: R, onPicture = false) => {
+    const words = badgesOf?.(resource);
+    if (!words?.length) return null;
+    return (
+      <span className={onPicture ? css.tileBadges : css.rowBadges}>
+        {words.map((word) => (
+          <Badge key={word} tone={onPicture ? "onPicture" : "plain"}>
+            {word}
+          </Badge>
+        ))}
+      </span>
+    );
+  };
   /** A resource's picture, or its initial; a folder, open as its row is. */
   // In a row (`bare`), a folder is its icon alone; a tile keeps the box.
   const picture = (entry: Entry<R>, className: string, open = false, bare = false) => {
@@ -747,6 +763,7 @@ function ResourceExplorer<R extends Resource>({
     keyboardDrag,
     star,
     detailOf,
+    badges,
     actionsOf,
     contextMenu,
     selectionFor,
@@ -821,6 +838,7 @@ function ResourceExplorer<R extends Resource>({
     move: onMove,
     actions: (resource, options) => actionsOf?.(resource, selectionFor(resource), options),
     detail: (resource) => detailOf?.(resource),
+    badges: (resource) => badges(resource),
     picture: (resource) => picture({ kind: "resource", resource }, css.treeThumb, false, true),
     preview: (resource) =>
       selectionPreviewOf?.(resource) ?? selectionPicture(resource, pictureOf, iconOf),

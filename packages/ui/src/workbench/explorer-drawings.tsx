@@ -50,6 +50,7 @@ interface ExplorerDrawing<R extends Resource> {
   keyboardDrag: (resource?: R) => ReactNode;
   star: (resource: R, focusable?: boolean) => ReactNode;
   detailOf?: (resource: R) => ReactNode;
+  badges: (resource: R, onPicture?: boolean) => ReactNode;
   actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
   contextMenu: (
     resource: R,
@@ -127,6 +128,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     keyboardDrag,
     star,
     detailOf,
+    badges,
     actionsOf,
     contextMenu,
     selectionFor,
@@ -195,6 +197,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
                 <span className={css.name} title={resource.description}>
                   {resource.name}
                 </span>
+                {badges(resource)}
                 {detailOf?.(resource)}
                 {actionsOf?.(resource, selectionFor(resource))}
                 {star(resource)}
@@ -235,6 +238,7 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
     keyboardDrag,
     star,
     detailOf,
+    badges,
     actionsOf,
     contextMenu,
     selectionFor,
@@ -275,8 +279,11 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
               <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell>
             ) : null}
             <Cell className={css.cell}>
-              {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
-              {nameOf(entry)}
+              <div className={css.nameRow}>
+                {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
+                <span className={css.name}>{nameOf(entry)}</span>
+                {entry.kind === "resource" && badges(entry.resource)}
+              </div>
               {entry.kind === "resource" && entry.resource.description && (
                 <div className={css.description}>{entry.resource.description}</div>
               )}
@@ -321,6 +328,7 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
     keyboardDrag,
     star,
     detailOf,
+    badges,
     actionsOf,
     contextMenu,
     selectionFor,
@@ -347,6 +355,7 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
           }
         >
           {picture(entry, css.picture)}
+          {entry.kind === "resource" && badges(entry.resource, true)}
           <div className={css.tileFoot}>
             {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
             <span className={css.name} title={nameOf(entry)}>

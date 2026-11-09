@@ -187,6 +187,7 @@ function Column({
                 )}
                 {browser.picture(entry.resource)}
                 <span className={css.name}>{entry.resource.name}</span>
+                {browser.badges(entry.resource)}
                 {browser.detail(entry.resource)}
                 {browser.actions(entry.resource)}
               </>
