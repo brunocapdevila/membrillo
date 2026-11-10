@@ -17,6 +17,8 @@ export type AppearanceTheme = PresetName | "stock";
 export interface AppearanceStore extends AppearanceState<AppearanceTheme> {
   /** Resolves once the theme shown last has its stylesheet in: render after it, and nothing flashes. */
   ready(): Promise<void>;
+  /** Where it shows: its classes go there, and whatever tunes it goes there too. */
+  readonly root?: HTMLElement;
 }
 
 export const modeTitles: Record<ColorMode, string> = {
@@ -81,5 +83,5 @@ export function createAppearance({
       if (appearance?.density) root.classList.add(density[appearance.density]);
     },
   });
-  return { ...state, ready: () => shown.then(() => undefined) };
+  return { ...state, root, ready: () => shown.then(() => undefined) };
 }
