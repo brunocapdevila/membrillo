@@ -187,7 +187,7 @@ const pages = {
   inspector: [
     section(
       "Object inspector",
-      "membrillo-inspector-react: every field from a Zod schema or a plain value, in rows and foldouts. Drag a number's label to scrub it; ⌘Z undoes, a drag as one step.",
+      "membrillo-inspector-object-react: every field from a Zod schema or a plain value, in rows and foldouts. Drag a number's label to scrub it; ⌘Z undoes, a drag as one step.",
       inspectorDemo,
     ),
   ],
