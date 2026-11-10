@@ -59,7 +59,14 @@ export {
   open as openWindowIn,
   type WindowStore,
 } from "./window-layer.tsx";
-export { cascadeRects, snapRect, tileRects, type Rect, type WindowState } from "./windows.ts";
+export {
+  cascadeRects,
+  constrain,
+  snapRect,
+  tileRects,
+  type Rect,
+  type WindowState,
+} from "./windows.ts";
 export { Viewport, type ViewportProps } from "./viewport-view.tsx";
 export {
   fitRect,
