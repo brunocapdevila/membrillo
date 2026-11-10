@@ -79,7 +79,7 @@ update)` applied to each.
 | `resume`, `onSessionChange` | Its place, view, filter, open folders and scroll, to restore when it opens again                                                                                                                                                                          |
 | `className`                 | A class on its root, which carries `data-explorer`                                                                                                                                                                                                        |
 
-The membrillo site's workbench (`membrillo/apps/playground`, `workbench.html`) uses every part, and `vp run check:ui`
+The membrillo site's workbench (`membrillo/apps/playground`, the Workbench play) uses every part, and `vp run check:ui`
 drives it in a browser.
 
 ## Explorer composer and model
