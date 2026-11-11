@@ -33,7 +33,7 @@ React Aria's parts with no look of their own (`Autocomplete`, `Virtualizer`, `us
 `Selection`…) are re-exported as they are, so an app reaches everything through this package, and `PortalProvider`
 keeps a themed subtree's overlays inside it.
 
-Every component is shown on the membrillo site's components page (`membrillo/apps/playground`, the Components play), and checked
+Every component is shown on the membrillo site's components page (`membrillo/apps/website`, the Components play), and checked
 in a browser by `vp run check:ui`.
 
 ## References
