@@ -479,8 +479,10 @@ export const body = style({
   overflow: "hidden",
   "@media": { "(max-width: 40rem)": { flexDirection: "column" } },
 });
+// How the body is shared before the preview's edge is dragged: an app may set
+// `--explorer-preview-share` on the explorer (40% by default; the list takes the rest).
 export const preview = style({
-  flex: "1 1 40%",
+  flex: "1 1 var(--explorer-preview-share, 40%)",
   minWidth: 0,
   overflow: "auto",
   padding: vars.space["4"],
@@ -531,7 +533,9 @@ export const previewInformation = style({
   marginBlock: vars.space["4"],
 });
 
-globalStyle(`${body} > ${main}`, { flex: "1 1 60%" });
+globalStyle(`${body} > ${main}`, {
+  flex: "1 1 calc(100% - var(--explorer-preview-share, 40%))",
+});
 globalStyle(`${body}[data-view="columns"] > ${main}`, {
   flex: "0 1 auto",
   width: "max-content",
