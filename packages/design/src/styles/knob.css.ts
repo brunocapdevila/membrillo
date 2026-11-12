@@ -12,11 +12,16 @@ export const knob = style({
   selectors: { "&[data-disabled]": { opacity: vars.opacity.disabled } },
 });
 
-/** How big the dial is. */
+/**
+ * How big the dial is: three sizes, or `fit`, the size its host says in
+ * `--knob-fit` on an ancestor (a knob in a cell of a grid, scaling with it;
+ * `md` when nothing says).
+ */
 export const knobSizes = styleVariants({
   sm: { vars: { "--knob-size": "2.25rem" } },
   md: { vars: { "--knob-size": "3rem" } },
   lg: { vars: { "--knob-size": "4rem" } },
+  fit: { vars: { "--knob-size": "var(--knob-fit, 3rem)" } },
 });
 
 export const knobDial = style({
