@@ -5,13 +5,20 @@ import {
   useAvailable,
   useCommandRegistry,
   useCommandById,
+  useCommands,
   useRunCommand,
 } from "./keyboard.tsx";
 import * as css from "./workbench.css.ts";
 
-/** A menu entry: a command by id, a separator, or a submenu. */
+/**
+ * A menu entry: a command by id, a separator, a submenu, or `commands`: a
+ * prefix of ids, standing for every command registered under it (as
+ * registered, kept current), so a menu lists what a part of the app
+ * registers without naming each (a dock's "Show …" for each of its panels).
+ */
 export type MenuEntry =
   | { command: string }
+  | { commands: string }
   | { separator: true }
   | { label: string; items: MenuEntry[] };
 
@@ -32,8 +39,17 @@ function entries(items: MenuEntry[], key = ""): ReactNode[] {
           {entries(entry.items, `${key}-${entry.label}`)}
         </Submenu>
       );
+    if ("commands" in entry) return <CommandItems key={entry.commands} prefix={entry.commands} />;
     return <CommandItem key={entry.command} id={entry.command} />;
   });
+}
+
+/** Every command whose id begins with `prefix`, an item each, in the registry's order. */
+function CommandItems({ prefix }: { prefix: string }) {
+  const commands = useCommands();
+  return commands
+    .filter((command) => command.id.startsWith(prefix))
+    .map((command) => <CommandItem key={command.id} id={command.id} />);
 }
 
 /** A command as a menu item: its title and description, its shortcut, disabled while it cannot run. */

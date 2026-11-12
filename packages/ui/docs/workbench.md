@@ -32,8 +32,9 @@ App models live in the app or its `milundo-*` packages, never here.
   one no longer available when chosen does nothing. `useCommands`, `useCommandById`, `useAvailable`,
   `useAvailableIds`, `useRunCommand` and `useKeybindingLabel` read it, safely under the React Compiler: availability
   is asked again on every render, since `enabled()` may read app state the registry is not told of.
-- **`MenuBar`**: `menus` as `MenuSpec`s (a label, then entries: a command by id, a separator or a submenu); one open,
-  the others open as the pointer moves over them.
+- **`MenuBar`**: `menus` as `MenuSpec`s (a label, then entries: a command by id, `commands` as a prefix of ids
+  standing for every command registered under it as it comes and goes, a separator or a submenu); one open, the
+  others open as the pointer moves over them.
 - **`CommandPalette`**: every command, filtered as you type (category, title and description), on ⇧⌘P and F1.
 
 ## Panels
