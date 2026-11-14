@@ -188,3 +188,11 @@ export {
 export { UNSAFE_PortalProvider as PortalProvider } from "react-aria";
 
 export { NodeGraphIcon, PianoKeysIcon, SampleIcon, WaveformIcon } from "./asset-icons.tsx";
+export {
+  ComfortableDensityIcon,
+  CompactDensityIcon,
+  DarkModeIcon,
+  LightModeIcon,
+  RegularDensityIcon,
+  SystemModeIcon,
+} from "./appearance-icons.tsx";
