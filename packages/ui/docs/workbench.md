@@ -89,6 +89,26 @@ Unmounting a composition restores the ordinary dock header. Outside a dock,
 `DockPanelHeader` renders inline. Server and disconnected collection renders
 also stay inline; they cannot create duplicate visible headers.
 
+A panel's inside has a shared shape too. `PanelFrame` is its bar (the panel's own
+`controls`, then `end` pushed to the far side) over its padded body; `bodyless`
+lets the children fill the panel, and `PanelBody` pads one part of them.
+`PanelHelp` is the "?" for a panel's `actions`: a popover saying what the panel
+shows, then what to try and what to see (a `PanelHelpText`, the app's own words).
+
+```tsx
+import { PanelFrame, PanelHelp, type PanelSpec } from "membrillo-workbench";
+
+const runs: PanelSpec = {
+  title: "Runs",
+  actions: <PanelHelp panel="Runs" text={helps.runs} />,
+  render: () => (
+    <PanelFrame label="Runs" controls={<span>5 newest runs</span>}>
+      …
+    </PanelFrame>
+  ),
+};
+```
+
 Milundo Kit exposes this through `<Editor.Workspace dockHeader />` or
 `<Editor.Workspace.Tabs dockHeader />` in a composed workspace. The adapter
 supplies document tabs, while Membrillo owns the shared row. Panel closability
