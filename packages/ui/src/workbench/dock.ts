@@ -16,7 +16,7 @@ interface Sized {
    * its width when the window grows. Unset, the node takes its share.
    */
   basis?: number;
-  /** A fixed-size node folded away, its size kept for when it opens. */
+  /** A node folded away, its sizing kept for when it opens. */
   collapsed?: boolean;
 }
 
@@ -174,7 +174,7 @@ function unsized<T extends DockNode>(node: T): T {
 const sized = <T extends DockNode>(node: T, from: Sized): T => ({
   ...unsized(node),
   ...(from.basis !== undefined && { basis: from.basis }),
-  ...(from.basis !== undefined && from.collapsed && { collapsed: true }),
+  ...(from.collapsed && { collapsed: true }),
 });
 
 /**
@@ -214,7 +214,11 @@ function tidy(layout: Layout): Layout {
       return root ? [{ ...floating, root: unsized(root) }] : [];
     }),
   };
-  if (out.root) out.root = unsized(out.root);
+  if (out.root) {
+    // Root sizing is immaterial, but a lone sidebar can still be folded.
+    const { basis: _, ...root } = out.root;
+    out.root = root;
+  }
   const maximized = layout.maximized;
   if (maximized && groupsOf(out).some((group) => group.id === maximized)) out.maximized = maximized;
   return out;
@@ -433,11 +437,13 @@ function pixelsOf(split: Split, length: number): number[] {
     0,
   );
   const shared = split.children.reduce(
-    (sum, child, i) => sum + (child.basis === undefined ? split.sizes[i]! : 0),
+    (sum, child, i) => sum + (!child.collapsed && child.basis === undefined ? split.sizes[i]! : 0),
     0,
   );
   const free = Math.max(1, length - fixed);
-  return split.children.map((child, i) => child.basis ?? (split.sizes[i]! / (shared || 1)) * free);
+  return split.children.map((child, i) =>
+    child.collapsed ? 0 : (child.basis ?? (split.sizes[i]! / (shared || 1)) * free),
+  );
 }
 
 /** `node`, `scale` times as long along `direction`: the fixed sizes scale, the shared ones follow. */

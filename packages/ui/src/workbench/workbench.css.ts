@@ -1,4 +1,4 @@
-import { createVar, style } from "@vanilla-extract/css";
+import { globalStyle, createVar, style } from "@vanilla-extract/css";
 import { focusRing, focusRingReach } from "membrillo-design/styles/focus";
 import { menuItem } from "membrillo-design/styles/menu";
 import { nestedRadius, vars } from "membrillo-design/theme";
@@ -191,6 +191,9 @@ export const pane = style({
   selectors: { "&[data-collapsed]": { display: "none" } },
 });
 
+/** The root can itself be a sidebar when every other group has closed. */
+export const dockRoot = style([pane, { flex: "1 1 auto" }]);
+
 export const gutter = style({
   position: "relative",
   // Above the panes on both sides, so its grab area is not painted over.
@@ -239,6 +242,21 @@ export const tabStrip = style({
   overflowY: "hidden",
   scrollbarWidth: "none",
 });
+
+/** Composed content shares the row, while the dock tabs keep their own navigation. */
+globalStyle(`${groupHeader}[data-composed] ${tabStrip}`, { flex: "0 1 auto", maxWidth: "40%" });
+
+export const headerSlot = style({
+  display: "flex",
+  flex: "1 1 0",
+  minWidth: 0,
+  selectors: { "&[hidden]": { display: "none" } },
+});
+
+export const headerContent = style({ display: "flex", flex: "1 1 auto", minWidth: 0 });
+globalStyle(`${headerContent} > *`, { flex: "1 1 auto", minWidth: 0 });
+globalStyle(`${headerContent} [role="tablist"]`, { borderBottom: 0, alignItems: "stretch" });
+globalStyle(`${headerContent} [role="tab"]`, { marginBottom: 0 });
 
 /** The active panel's own buttons, after the tabs and before the overflow button. */
 export const panelActions = style({
@@ -447,4 +465,35 @@ export const inspectorEmpty = style({
   padding: vars.space["2"],
   color: vars.color.fgSubtle,
   fontSize: vars.font.size.sm,
+});
+
+/** Persistent panel tabs, reachable even with the sidebar folded away. */
+export const panelRail = style({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: vars.space["2"],
+  paddingBlock: vars.space["2"],
+  borderInlineEnd: `1px solid ${vars.color.border}`,
+  flexShrink: 0,
+  selectors: {
+    '&[data-side="right"]': {
+      borderInlineEnd: 0,
+      borderInlineStart: `1px solid ${vars.color.border}`,
+    },
+  },
+});
+
+export const panelRailButton = style({
+  writingMode: "vertical-rl",
+  minWidth: "1.75rem",
+  padding: "0.5rem 0.25rem",
+  minHeight: "4.5rem",
+  borderRadius: 0,
+  selectors: {
+    '&[aria-expanded="true"]': {
+      background: vars.color.surface["2"],
+      boxShadow: `inset 2px 0 ${vars.color.intent.accent.solid}`,
+    },
+  },
 });

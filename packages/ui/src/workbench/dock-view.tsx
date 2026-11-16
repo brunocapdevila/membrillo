@@ -45,6 +45,8 @@ import {
   type TabGroup,
   type Zone,
 } from "./dock.ts";
+import { createDockHeaderChannel, DockHeaderHost, DockHeaderScope } from "./dock-header.tsx";
+import { sidebarPanelIsOpen, toggleSidebarPanel, type DockSidebar } from "./dock-sidebar.ts";
 import { createStore, useStore, type Store } from "./store.ts";
 import { Window } from "./window.tsx";
 import * as css from "./workbench.css.ts";
@@ -68,6 +70,8 @@ export interface DockViewProps {
   layout: Layout;
   onLayoutChange: (layout: Layout) => void;
   panels: Record<string, PanelSpec>;
+  /** Explicit sidebar regions and their persistent panel rails. */
+  sidebars?: readonly DockSidebar[];
 }
 
 type Target =
@@ -342,6 +346,19 @@ function useOverflow(strip: RefObject<HTMLDivElement | null>, deps: unknown[]) {
 
 function GroupView({ group, context }: { group: TabGroup; context: Context }) {
   const strip = useRef<HTMLDivElement>(null);
+  const [headers] = useState(() => new Map<string, ReturnType<typeof createDockHeaderChannel>>());
+  const headerFor = (panel: string) => {
+    let channel = headers.get(panel);
+    if (!channel) {
+      channel = createDockHeaderChannel();
+      headers.set(panel, channel);
+    }
+    return channel;
+  };
+  const activeHeader = useStore(headerFor(group.active).state);
+  useEffect(() => {
+    for (const panel of headers.keys()) if (!group.panels.includes(panel)) headers.delete(panel);
+  }, [headers, group.panels]);
   const overflowing = useOverflow(strip, [group.panels.length]);
   // The active tab scrolls into sight, however it became active.
   useEffect(() => {
@@ -356,6 +373,7 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
   };
   // Keys on a focused tab: Delete closes it, Alt+Shift+arrows move it along.
   const onKeyDown = (event: KeyboardEvent) => {
+    if (!strip.current?.contains(event.target as Node)) return;
     const panel = panelAt(event.target as Element);
     if (!panel) return;
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -376,7 +394,11 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
       selectedKey={group.active}
       onSelectionChange={(key) => context.change(activate(context.layout(), String(key)))}
     >
-      <div className={css.groupHeader} onKeyDownCapture={onKeyDown}>
+      <div
+        className={css.groupHeader}
+        data-composed={activeHeader.occupied || undefined}
+        onKeyDownCapture={onKeyDown}
+      >
         <ContextMenu
           menu={(target) => {
             const panel = panelAt(target) ?? group.active;
@@ -417,6 +439,14 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
             ))}
           </TabList>
         </ContextMenu>
+        {group.panels.map((panel) => (
+          <DockHeaderHost
+            key={panel}
+            panel={panel}
+            channel={headerFor(panel)}
+            active={panel === group.active}
+          />
+        ))}
         {actions && (
           <div className={css.panelActions} data-panel-actions={group.active}>
             {actions}
@@ -453,7 +483,9 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
       <div className={css.groupBody}>
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
-            {context.panels[panel] ? <PanelContent spec={context.panels[panel]} /> : null}
+            <DockHeaderScope.Provider value={headerFor(panel)}>
+              {context.panels[panel] ? <PanelContent spec={context.panels[panel]} /> : null}
+            </DockHeaderScope.Provider>
           </TabPanel>
         ))}
       </div>
@@ -518,7 +550,7 @@ function SplitView({ split, context }: { split: Split; context: Context }) {
   // Flexbox fills only part of the space when the grow factors sum below 1:
   // the shared children's shares are scaled to sum to 1 among themselves.
   const shared = split.children.reduce(
-    (sum, child, i) => sum + (child.basis === undefined ? split.sizes[i]! : 0),
+    (sum, child, i) => sum + (!child.collapsed && child.basis === undefined ? split.sizes[i]! : 0),
     0,
   );
   return (
@@ -585,6 +617,46 @@ function windowTitle(context: Context, root: DockNode) {
   return groups.length > 1 ? `${first} +${groups.length - 1}` : first;
 }
 
+/** A region's rail stays reachable even when every panel in it has been closed. */
+function SidebarRail({
+  sidebar,
+  layout,
+  context,
+}: {
+  sidebar: DockSidebar;
+  layout: Layout;
+  context: Context;
+}) {
+  const panels = sidebar.panels.filter((id) => context.panels[id]);
+  if (!panels.length) return null;
+  return (
+    <nav
+      className={css.panelRail}
+      aria-label={sidebar.label ?? "Side panels"}
+      data-sidebar={sidebar.id}
+      data-side={sidebar.side ?? "left"}
+    >
+      {panels.map((id) => {
+        const expanded = sidebarPanelIsOpen(layout, sidebar, id);
+        const title = context.panels[id]!.title;
+        return (
+          <Button
+            key={id}
+            intent="ghost"
+            size="xs"
+            className={css.panelRailButton}
+            aria-label={`${expanded ? "Collapse" : "Show"} ${title}`}
+            aria-expanded={expanded}
+            onPress={() => context.change(toggleSidebarPanel(context.layout(), sidebar, id))}
+          >
+            {title}
+          </Button>
+        );
+      })}
+    </nav>
+  );
+}
+
 /**
  * The dock: panels in tab groups, groups in resizable splits, and whole docks
  * floating in windows. Drag a tab onto a group's centre to join its tabs,
@@ -593,7 +665,7 @@ function windowTitle(context: Context, root: DockNode) {
  * steps between groups, Shift+F10 opens a tab's menu, Delete closes a tab,
  * Alt+Shift+arrows move it.
  */
-export function DockView({ layout, onLayoutChange, panels }: DockViewProps) {
+export function DockView({ layout, onLayoutChange, panels, sidebars = [] }: DockViewProps) {
   const root = useRef<HTMLDivElement>(null);
   const current = useRef(layout);
   current.current = layout;
@@ -648,11 +720,31 @@ export function DockView({ layout, onLayoutChange, panels }: DockViewProps) {
         if (group) lastGroup = group.dataset.dockGroup;
       }}
     >
+      {!maximized &&
+        sidebars
+          .filter((sidebar) => sidebar.side !== "right")
+          .map((sidebar) => (
+            <SidebarRail key={sidebar.id} sidebar={sidebar} layout={layout} context={context} />
+          ))}
       {maximized ? (
         <GroupView group={maximized} context={context} />
       ) : (
-        layout.root && <NodeView node={layout.root} context={context} />
+        layout.root && (
+          <div
+            className={css.dockRoot}
+            data-collapsed={layout.root.collapsed || undefined}
+            inert={layout.root.collapsed || undefined}
+          >
+            <NodeView node={layout.root} context={context} />
+          </div>
+        )
       )}
+      {!maximized &&
+        sidebars
+          .filter((sidebar) => sidebar.side === "right")
+          .map((sidebar) => (
+            <SidebarRail key={sidebar.id} sidebar={sidebar} layout={layout} context={context} />
+          ))}
       {layout.floating.map((floating, i) => (
         <Window
           key={floating.id}

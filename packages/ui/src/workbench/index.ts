@@ -34,6 +34,14 @@ export {
   type TabGroup,
   type Zone,
 } from "./dock.ts";
+export {
+  sidebarGroup,
+  sidebarPanelIsOpen,
+  showSidebarPanel,
+  toggleSidebarPanel,
+  type DockSidebar,
+} from "./dock-sidebar.ts";
+export { DockPanelHeader } from "./dock-header.tsx";
 export { DockView, focusedPanel, type DockViewProps, type PanelSpec } from "./dock-view.tsx";
 export {
   CommandsProvider,

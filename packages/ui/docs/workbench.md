@@ -52,6 +52,96 @@ steps between groups. Its `panels` say what each panel is, a `PanelSpec`:
 | `closable` | False keeps it open; true by default                                                                                                                                                                                                                   |
 | `actions`  | The panel's own buttons (a "?", a filter) at the end of its group's tab strip while it is the active tab, before "All tabs", as a view's actions in VS Code; in floating windows and a maximised group too; not tabs: Tab reaches them after the strip |
 
+### Shared panel headers
+
+`DockPanelHeader` composes a panel's own navigation into the dock's existing
+header. For an editor workspace this produces one row:
+
+```text
+Editor | Instrument patch × | Song ×                            panel actions
+```
+
+```tsx
+import { DockPanelHeader } from "membrillo-workbench";
+
+function Workspace() {
+  return (
+    <DocumentTabsProvider>
+      <DockPanelHeader>
+        <DocumentTabs />
+      </DockPanelHeader>
+      <DocumentPanels />
+    </DocumentTabsProvider>
+  );
+}
+```
+
+Place one header composition inside each panel that needs it. Membrillo owns
+its host and layout; the content retains its own React context, selection,
+keyboard navigation and document lifecycle. Dock tabs and document tabs are
+separate adjacent tab lists: dock commands act only on the dock strip. Panel
+actions remain at the end of the row, and both strips can scroll when narrow.
+
+Each panel keeps a stable header host while inactive, hidden and inert together
+with its body, so switching dock tabs does not remount its header or reset its
+state. Moving, splitting, floating and maximizing use the same composition.
+Unmounting a composition restores the ordinary dock header. Outside a dock,
+`DockPanelHeader` renders inline. Server and disconnected collection renders
+also stay inline; they cannot create duplicate visible headers.
+
+Milundo Kit exposes this through `<Editor.Workspace dockHeader />` or
+`<Editor.Workspace.Tabs dockHeader />` in a composed workspace. The adapter
+supplies document tabs, while Membrillo owns the shared row. Panel closability
+remains an independent `PanelSpec.closable` policy; composing a header does not
+close documents or make a persistent main editor removable.
+
+### Sidebar regions
+
+`DockView.sidebars` declares persistent sidebar rails. A `DockSidebar` names
+its tab-group `id`, its `panels` in rail order, an optional `side` (`left` or
+`right`, default `left`), its initial `width` (default 260px), and an optional
+accessible `label`. Membership comes from this declaration, never from panel
+width or position. Panel titles and contents still come from `panels`.
+
+```tsx
+import { DockView, sidebarGroup, split, tabs, type DockSidebar } from "membrillo-workbench";
+
+const library: DockSidebar = {
+  id: "library-sidebar",
+  panels: ["library", "profile"],
+  width: 260,
+};
+const sidebars = [library];
+const initialLayout = {
+  root: split("columns", "row", [sidebarGroup(library), tabs("editors", ["editor"])]),
+  floating: [],
+};
+
+// The owner keeps layout and persists onLayoutChange as for any other dock.
+<DockView layout={layout} onLayoutChange={setLayout} panels={panels} sidebars={sidebars} />;
+```
+
+Clicking the active rail entry folds its region; clicking another opens that
+panel. Folding keeps content mounted and retains the resized width in the
+ordinary `Layout`, so `serializeLayout` / `parseLayout` need no sidebar-specific
+storage. Rails use keyboard-accessible buttons with expanded state, and remain
+available when a sidebar's tabs are all closed. Entries whose panels are not
+registered are omitted.
+
+A panel can still be dragged, split or floated using the dock. Its declared
+membership stays the same: choosing its rail entry returns it to its home
+region, without folding the editor or an unrelated fixed-size panel. If the
+region was removed entirely, reopening recreates it on its declared edge at
+its initial width. A maximized group hides the rails; reopening through a
+command exits maximization. Region ids must be unique in the layout, and a
+panel belongs to one declaration.
+
+The pure operations `showSidebarPanel`, `toggleSidebarPanel` and
+`sidebarPanelIsOpen` are available for commands and other compositions. The
+`milundo-kit` adapter forwards `Editor.Layout.sidebars` to `DockView` and routes
+its existing Show commands through `showSidebarPanel`; it owns no rail or
+sidebar interaction logic.
+
 `WindowLayer` and `Window` are free-floating windows of their own (`createWindowStore`, `openWindowIn`).
 
 ## Views
