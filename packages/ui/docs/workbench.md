@@ -94,9 +94,12 @@ A panel's inside has a shared shape too. `PanelFrame` is its bar (the panel's ow
 lets the children fill the panel, and `PanelBody` pads one part of them.
 `PanelHelp` is the "?" for a panel's `actions`: a popover saying what the panel
 shows, then what to try and what to see (a `PanelHelpText`, the app's own words).
+They come from `membrillo-workbench/panel-frame`, an entry of their own, so an app
+that draws its panels otherwise ships none of their styles.
 
 ```tsx
-import { PanelFrame, PanelHelp, type PanelSpec } from "membrillo-workbench";
+import type { PanelSpec } from "membrillo-workbench";
+import { PanelFrame, PanelHelp } from "membrillo-workbench/panel-frame";
 
 const runs: PanelSpec = {
   title: "Runs",
