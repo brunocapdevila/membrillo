@@ -10,7 +10,14 @@ import {
   knobTrack,
   knobValue,
 } from "membrillo-design/styles/knob";
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useRef } from "react";
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useId,
+  useRef,
+} from "react";
 import {
   angleOf,
   arc,
@@ -50,6 +57,8 @@ export interface KnobProps {
   className?: string;
 }
 
+/** Keys that only change another's meaning (or a drag's). */
+const modifiers = new Set(["Shift", "Alt", "Control", "Meta"]);
 /**
  * A rotary knob, a synth's: dragged up or down (shift for fine), turned by
  * the arrow and Page keys, Home and End, put back by a double click. Its arc
@@ -129,6 +138,8 @@ function useKnobGestures(
     onPointerDown(event: PointerEvent<HTMLDivElement>) {
       if (event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
+      // Focused for its keys, its ring left to the keyboard (`data-pointer`, until a key is pressed).
+      event.currentTarget.dataset.pointer = "";
       event.currentTarget.focus();
       drag.current = { y: event.clientY, value };
       event.preventDefault();
@@ -139,10 +150,15 @@ function useKnobGestures(
     },
     onPointerUp: end,
     onPointerCancel: end,
+    onBlur(event: FocusEvent<HTMLDivElement>) {
+      delete event.currentTarget.dataset.pointer;
+    },
     onDoubleClick() {
       if (defaultValue !== undefined) set(snap(defaultValue, range));
     },
     onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+      // A key that does something shows the ring again; a modifier alone (Shift, a fine drag's) doesn't.
+      if (!modifiers.has(event.key)) delete event.currentTarget.dataset.pointer;
       const next = keyed(event.key, value, range);
       if (next === null) return;
       event.preventDefault();

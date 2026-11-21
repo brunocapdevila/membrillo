@@ -32,7 +32,8 @@ export const knobDial = style({
   touchAction: "none",
   outline: "none",
   selectors: {
-    "&:focus-visible": focusRing,
+    // Not after a press of the mouse (it focuses the dial by script, which browsers may ring).
+    "&:focus-visible:not([data-pointer])": focusRing,
     "[data-disabled] > &": { cursor: "default" },
   },
 });
