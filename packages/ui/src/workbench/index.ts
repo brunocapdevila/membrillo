@@ -1,5 +1,5 @@
 export { AppearanceCommands, appearanceMenus, useAppearance } from "./appearance.tsx";
-export { CommandPalette } from "./command-palette.tsx";
+export { CommandPalette, CommandPicker } from "./command-palette.tsx";
 export {
   activate,
   addPanel,

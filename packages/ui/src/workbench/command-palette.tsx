@@ -40,7 +40,6 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
     },
     [],
   );
-  const { contains } = useFilter({ sensitivity: "base" });
   useCommand(
     useMemo(
       () => ({
@@ -64,14 +63,38 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
       [open],
     ),
   );
+  return <CommandPicker isOpen={isOpen} onOpenChange={setOpen} />;
+}
+
+/**
+ * The palette over some of the commands, opened by its host: a choice among
+ * them by typing (File ▸ New's ways of making something, on one key). Each
+ * is listed by its title alone, their category being the picker's own
+ * `label`. Without `includes`, every command, as the palette itself.
+ */
+export function CommandPicker({
+  isOpen,
+  onOpenChange,
+  label = "Command palette",
+  placeholder = "Type a command…",
+  includes,
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  label?: string;
+  placeholder?: string;
+  /** The commands offered, by id. */
+  includes?: (id: string) => boolean;
+}) {
+  const { contains } = useFilter({ sensitivity: "base" });
   return (
-    <Modal isOpen={isOpen} onOpenChange={setOpen} className={css.palette}>
-      <Dialog aria-label="Command palette" className={css.paletteBody}>
+    <Modal isOpen={isOpen} onOpenChange={onOpenChange} className={css.palette}>
+      <Dialog aria-label={label} className={css.paletteBody}>
         <Autocomplete filter={contains}>
           <SearchField aria-label="Search commands" autoFocus className={inputGroup}>
-            <Input className={groupedInput} placeholder="Type a command…" />
+            <Input className={groupedInput} placeholder={placeholder} />
           </SearchField>
-          <PaletteList close={() => setOpen(false)} />
+          <PaletteList close={() => onOpenChange(false)} includes={includes} />
         </Autocomplete>
       </Dialog>
     </Modal>
@@ -79,13 +102,21 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
 }
 
 /** The palette's commands, drawn only while it is open: availability is asked then, not on every notice. */
-function PaletteList({ close }: { close: () => void }) {
+function PaletteList({
+  close,
+  includes,
+}: {
+  close: () => void;
+  includes?: (id: string) => boolean;
+}) {
   const registry = useCommandRegistry();
   const commands = useCommands();
   const available = useAvailableIds();
   const enabled = useMemo(() => new Set(available.split("\n")), [available]);
   const run = useRunCommand();
-  const listed = commands.filter((command) => command.id !== "workbench.commandPaletteF1");
+  const listed = commands.filter(
+    (command) => command.id !== "workbench.commandPaletteF1" && (includes?.(command.id) ?? true),
+  );
   // The command the palette rests on, and what takes back its preview.
   const undo = useRef<{ id: string; back: () => void } | undefined>(undefined);
   const unpreview = () => {
@@ -123,7 +154,10 @@ function PaletteList({ close }: { close: () => void }) {
             if (back) undo.current = { id: command.id, back };
           }}
         >
-          {command.category && <span className={css.paletteCategory}>{command.category}:</span>}
+          {/* A picker's commands are all of one kind, said by its label. */}
+          {command.category && !includes && (
+            <span className={css.paletteCategory}>{command.category}:</span>
+          )}
           {command.title}
         </MenuItem>
       ))}
