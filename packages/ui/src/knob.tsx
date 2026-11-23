@@ -131,25 +131,41 @@ function useKnobGestures(
   onChange: (value: number) => void,
   defaultValue: number | undefined,
 ) {
-  const drag = useRef<{ y: number; value: number } | null>(null);
+  const drag = useRef<{ y: number; value: number; before: Element | null } | null>(null);
   const set = (next: number) => next !== value && onChange(next);
-  const end = () => (drag.current = null);
+  // A turn by the pointer done: focus goes back where it was, so keys pressed after (arrows, Home)
+  // reach what had them, never this knob turned again unseen. The keyboard's own focus stays.
+  const end = (event: PointerEvent<HTMLDivElement>) => {
+    const from = drag.current;
+    drag.current = null;
+    // Focused before the press (the keyboard's, Tab): it keeps it.
+    if (!from || from.before === event.currentTarget) return;
+    if (document.activeElement !== event.currentTarget) return;
+    event.currentTarget.blur();
+    if (from.before instanceof HTMLElement && from.before.isConnected)
+      from.before.focus({ preventScroll: true });
+  };
   return {
     onPointerDown(event: PointerEvent<HTMLDivElement>) {
       if (event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      // Focused for its keys, its ring left to the keyboard (`data-pointer`, until a key is pressed).
+      // Focused while turned (its ring left to the keyboard: `data-pointer`), given back once let go.
+      const before = document.activeElement;
       event.currentTarget.dataset.pointer = "";
       event.currentTarget.focus();
-      drag.current = { y: event.clientY, value };
+      drag.current = { y: event.clientY, value, before };
       event.preventDefault();
     },
     onPointerMove(event: PointerEvent<HTMLDivElement>) {
       const from = drag.current;
-      if (from) set(dragged(from.value, event.clientY - from.y, range, event.shiftKey));
+      if (!from) return;
+      // No button held: its release went elsewhere (another window, the capture lost). The drag is over.
+      if (event.buttons === 0) return end(event);
+      set(dragged(from.value, event.clientY - from.y, range, event.shiftKey));
     },
     onPointerUp: end,
     onPointerCancel: end,
+    onLostPointerCapture: end,
     onBlur(event: FocusEvent<HTMLDivElement>) {
       delete event.currentTarget.dataset.pointer;
     },
