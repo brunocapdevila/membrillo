@@ -156,6 +156,12 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       fgSubtle: lightDark(neutral[600], neutral[400]),
       border: lightDark(neutral[200], neutral[800]),
       borderStrong: lightDark(neutral[300], neutral[700]),
+      /**
+       * The line between two regions of a page (a bar and what is under it, a tab and the
+       * next, a rail and its panel): none in stock, where the surfaces' tones part them.
+       * A theme that cannot rely on tone (high contrast) draws it.
+       */
+      separator: "transparent",
       focusRing: palette.accent[500],
       selection: `color-mix(in oklch, ${palette.accent[500]} 30%, transparent)`,
       surface: surfacesFrom(seeds),

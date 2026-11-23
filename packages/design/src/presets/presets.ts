@@ -146,6 +146,8 @@ export const contrast: DesignSystemInput = {
     fgSubtle: lightDark("oklch(0.4 0 0)", "oklch(0.78 0 0)"),
     border: lightDark("oklch(0.35 0 0)", "oklch(0.8 0 0)"),
     borderStrong: lightDark("oklch(0 0 0)", "oklch(1 0 0)"),
+    // Tone alone does not part regions here: their lines stay.
+    separator: lightDark("oklch(0.35 0 0)", "oklch(0.8 0 0)"),
     focusRing: lightDark("oklch(0.45 0.2 255)", "oklch(0.8 0.15 90)"),
   },
   border: { thin: "2px", thick: "3px" },
