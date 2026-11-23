@@ -20,7 +20,7 @@ export const bar = style({
   paddingBlock: vars.space["1"],
   paddingInline: vars.space["2"],
   background: vars.color.surface["1"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
 });
 
 /** What pushes the panel's own buttons to the bar's end. */

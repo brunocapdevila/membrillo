@@ -25,25 +25,37 @@ export const shell = style({
 
 export const menubar = style({
   gridArea: "menubar",
-  position: "relative",
+  // Menus, centre, end in a row; what does not fit (a wide centre, on a narrow page) takes
+  // the next line, never drawn over the menus.
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: `${vars.space["0.5"]} ${vars.space["2"]}`,
+  paddingInline: vars.space["1"],
+  // Room above and below for a menu button's focus ring, which the page's top edge would cut,
+  // and a little air: the bar holds an app's main controls, not only its menus.
+  paddingBlock: `calc(${focusRingReach} + ${vars.space["1"]})`,
+  minHeight: vars.size.control.lg,
+  background: vars.color.surface["1"],
+  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
+});
+
+/** The bar's start: its menus in a row. */
+export const menubarStart = style({
+  flex: "none",
   display: "flex",
   alignItems: "center",
   gap: vars.space["0.5"],
-  paddingInline: vars.space["1"],
-  // Room above and below for a menu button's focus ring, which the page's top edge would cut.
-  paddingBlock: focusRingReach,
-  minHeight: vars.size.control.md,
-  background: vars.color.surface["1"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
 });
 
-/** The bar's centre: its controls in a row, in the middle of the bar whatever the menus. */
+/** The bar's centre: its controls in a row, in the middle of what the menus and the end leave. */
 export const menubarCenter = style({
-  position: "absolute",
-  left: "50%",
-  transform: "translateX(-50%)",
+  flex: "1 1 auto",
+  minWidth: 0,
+  maxWidth: "100%",
   display: "flex",
   alignItems: "center",
+  justifyContent: "center",
   gap: vars.space["0.5"],
 });
 
@@ -66,7 +78,7 @@ export const toolbarRegion = style({
   paddingInline: vars.space["2"],
   paddingBlock: vars.space["1"],
   background: vars.color.surface["1"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
 });
 
 export const activityBar = style({
@@ -199,15 +211,19 @@ export const gutter = style({
   // Above the panes on both sides, so its grab area is not painted over.
   zIndex: 1,
   flex: "0 0 auto",
-  background: vars.color.border,
+  // No line of its own: the shell's tone shows between two groups.
+  background: vars.color.separator,
   touchAction: "none",
   outline: "none",
   selectors: {
+    // In a window the groups are clear over its glass: there the line is drawn.
+    [`${window} &`]: { background: vars.color.border },
     // A wider grab area than the line it draws.
     "&::after": { content: "", position: "absolute", inset: -3 },
     "&[aria-orientation=vertical]": { width: vars.border.thin, cursor: "col-resize" },
     "&[aria-orientation=horizontal]": { height: vars.border.thin, cursor: "row-resize" },
-    "&:hover, &[data-active], &:focus-visible": { background: vars.color.focusRing },
+    // `:active`: it stays lit while dragged, the pointer off its few pixels.
+    "&:hover, &:active, &[data-active], &:focus-visible": { background: vars.color.focusRing },
   },
 });
 
@@ -228,7 +244,7 @@ export const groupHeader = style({
   alignItems: "stretch",
   minHeight: vars.size.control.md,
   background: vars.color.surface["2"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
   // In a window: a wash over the glass, the selected tab clear of it.
   selectors: { [`${window} &`]: { background: windowWash } },
 });
@@ -242,6 +258,11 @@ export const tabStrip = style({
   overflowY: "hidden",
   scrollbarWidth: "none",
 });
+
+/** A sidebar's group: its rail lists the panels, so the strip does not; an empty header takes no row. */
+globalStyle(`${groupHeader}[data-railed] ${tabStrip}`, { display: "none" });
+globalStyle(`${groupHeader}[data-railed]`, { justifyContent: "flex-end" });
+globalStyle(`${groupHeader}[data-railed="bare"]`, { display: "none" });
 
 /** Composed content shares the row, while the dock tabs keep their own navigation. */
 globalStyle(`${groupHeader}[data-composed] ${tabStrip}`, { flex: "0 1 auto", maxWidth: "40%" });
@@ -290,7 +311,7 @@ export const dockTab = style({
   paddingInlineEnd: vars.space["1"],
   color: vars.color.fgMuted,
   whiteSpace: "nowrap",
-  borderInlineEnd: `${vars.border.thin} solid ${vars.color.border}`,
+  borderInlineEnd: `${vars.border.thin} solid ${vars.color.separator}`,
   outline: "none",
   cursor: "default",
   userSelect: "none",
@@ -474,12 +495,12 @@ export const panelRail = style({
   alignItems: "center",
   gap: vars.space["2"],
   paddingBlock: vars.space["2"],
-  borderInlineEnd: `1px solid ${vars.color.border}`,
+  borderInlineEnd: `${vars.border.thin} solid ${vars.color.separator}`,
   flexShrink: 0,
   selectors: {
     '&[data-side="right"]': {
       borderInlineEnd: 0,
-      borderInlineStart: `1px solid ${vars.color.border}`,
+      borderInlineStart: `${vars.border.thin} solid ${vars.color.separator}`,
     },
   },
 });

@@ -90,6 +90,7 @@ interface Context {
   layout: () => Layout;
   change: (layout: Layout) => void;
   panels: Record<string, PanelSpec>;
+  sidebars: readonly DockSidebar[];
   drag: Store<Drag | null>;
   root: RefObject<HTMLDivElement | null>;
 }
@@ -255,11 +256,17 @@ const panelAt = (element: Element) =>
   (element.closest("[role=tab]") ?? element).querySelector<HTMLElement>("[data-panel]")?.dataset
     .panel ?? element.closest<HTMLElement>("[data-panel]")?.dataset.panel;
 
-/** Focuses a group's selected tab. */
+/** Focuses a group's selected tab, or its panel where the group draws no strip (a sidebar's: its rail lists them). */
 function focusGroup(root: HTMLElement | null, group: string) {
-  root
-    ?.querySelector<HTMLElement>(`[data-dock-group="${group}"] [role=tab][aria-selected=true]`)
-    ?.focus();
+  const tab = root?.querySelector<HTMLElement>(
+    `[data-dock-group="${group}"] [role=tab][aria-selected=true]`,
+  );
+  if (!tab) return;
+  if (!tab.closest("[data-railed]")) return tab.focus();
+  const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+  if (!panel) return;
+  if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
+  panel.focus();
 }
 
 /** What a tab's context menu offers, for one panel. */
@@ -386,6 +393,16 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
   };
   const maximize = () => context.change(toggleMaximizedGroup(context.layout(), group.id));
   const actions = context.panels[group.active]?.actions;
+  // A sidebar's group, every panel in it one of its rail's: the rail picks the panel, so
+  // the strip would only list them twice. What is left of the header (the active panel's
+  // actions, a header it composes) keeps its row; with neither, there is no row.
+  // Maximised, the rails are hidden: the strip is back, to pick a panel and to restore by.
+  const railed =
+    context.layout().maximized !== group.id &&
+    context.sidebars.some(
+      (sidebar) =>
+        sidebar.id === group.id && group.panels.every((panel) => sidebar.panels.includes(panel)),
+    );
 
   return (
     <Tabs
@@ -397,6 +414,7 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
       <div
         className={css.groupHeader}
         data-composed={activeHeader.occupied || undefined}
+        data-railed={railed ? (actions || activeHeader.occupied ? "" : "bare") : undefined}
         onKeyDownCapture={onKeyDown}
       >
         <ContextMenu
@@ -678,6 +696,7 @@ export function DockView({ layout, onLayoutChange, panels, sidebars = [] }: Dock
       onLayoutChange(next);
     },
     panels,
+    sidebars,
     drag,
     root,
   };

@@ -80,7 +80,7 @@ export const top = style({
   alignItems: "center",
   gap: vars.space["1"],
   padding: vars.space["2"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
 });
 
 export const crumbs = style({
@@ -464,7 +464,7 @@ export const foot = style({
   alignItems: "center",
   gap: vars.space["2"],
   padding: vars.space["2"],
-  borderTop: `${vars.border.thin} solid ${vars.color.border}`,
+  borderTop: `${vars.border.thin} solid ${vars.color.separator}`,
 });
 export const footName = style({
   "@media": { "(max-width: 40rem)": { flexBasis: "100%" } },

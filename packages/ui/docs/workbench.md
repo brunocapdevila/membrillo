@@ -144,6 +144,11 @@ const initialLayout = {
 <DockView layout={layout} onLayoutChange={setLayout} panels={panels} sidebars={sidebars} />;
 ```
 
+The rail is the sidebar's only list of its panels: its group draws no tab
+strip (the same panels would be listed twice), and its header keeps a row
+only for the active panel's `actions` or a header it composes. A panel that
+is not the sidebar's, dropped into its group, brings the strip back.
+
 Clicking the active rail entry folds its region; clicking another opens that
 panel. Folding keeps content mounted and retains the resized width in the
 ordinary `Layout`, so `serializeLayout` / `parseLayout` need no sidebar-specific
@@ -151,8 +156,8 @@ storage. Rails use keyboard-accessible buttons with expanded state, and remain
 available when a sidebar's tabs are all closed. Entries whose panels are not
 registered are omitted.
 
-A panel can still be dragged, split or floated using the dock. Its declared
-membership stays the same: choosing its rail entry returns it to its home
+A sidebar's panel moved elsewhere (by a command, or a layout kept from before)
+keeps its declared membership: choosing its rail entry returns it to its home
 region, without folding the editor or an unrelated fixed-size panel. If the
 region was removed entirely, reopening recreates it on its declared edge at
 its initial width. A maximized group hides the rails; reopening through a

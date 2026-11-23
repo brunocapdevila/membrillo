@@ -82,12 +82,14 @@ export interface MenuBarProps {
  * A desktop menu bar: open one menu and the others open as the pointer moves
  * over them; left and right arrows walk between menus. A `center` and an
  * `end` share the bar, so an app needs no toolbar row for them; the centre
- * is the bar's, not what the menus leave, so it stays put as menus change.
+ * sits in the middle of what the menus and the end leave, and where it does
+ * not fit (a wide one, a narrow page) it takes the next line under the menus.
  */
 export function MenuBar({ menus, center, end }: MenuBarProps) {
   const run = useRunCommand();
   const [open, setOpen] = useState<number | null>(null);
-  const bar = useRef<HTMLElement>(null);
+  /** The menus' own part of the bar: a click on the centre or the end is a click elsewhere. */
+  const bar = useRef<HTMLDivElement>(null);
   // Non-modal menus don't close on a click elsewhere by themselves: this does. In the
   // capture phase, before a canvas (React Flow's) can stop the event.
   useEffect(() => {
@@ -109,35 +111,37 @@ export function MenuBar({ menus, center, end }: MenuBarProps) {
     setOpen((current) => (current === null ? null : (current + by + menus.length) % menus.length));
   };
   return (
-    <nav ref={bar} className={css.menubar} aria-label="Menu bar">
-      {menus.map((menu, i) => (
-        <MenuTrigger
-          key={menu.label}
-          isOpen={open === i}
-          onOpenChange={(isOpen) => setOpen(isOpen ? i : null)}
-        >
-          <Button
-            intent="ghost"
-            size="sm"
-            onHoverStart={() => open !== null && open !== i && setOpen(i)}
+    <nav className={css.menubar} aria-label="Menu bar">
+      <div ref={bar} className={css.menubarStart}>
+        {menus.map((menu, i) => (
+          <MenuTrigger
+            key={menu.label}
+            isOpen={open === i}
+            onOpenChange={(isOpen) => setOpen(isOpen ? i : null)}
           >
-            {menu.label}
-          </Button>
-          {/* Non-modal: the other menu buttons stay reachable, so hovering switches menus. */}
-          <Popover placement="bottom start" isNonModal>
-            <div
-              onKeyDown={(event) => {
-                if (event.key === "ArrowRight") step(event, 1);
-                if (event.key === "ArrowLeft") step(event, -1);
-              }}
+            <Button
+              intent="ghost"
+              size="sm"
+              onHoverStart={() => open !== null && open !== i && setOpen(i)}
             >
-              <Menu data-menubar-menu autoFocus="first" onAction={(id) => run(String(id))}>
-                {entries(menu.items, menu.label)}
-              </Menu>
-            </div>
-          </Popover>
-        </MenuTrigger>
-      ))}
+              {menu.label}
+            </Button>
+            {/* Non-modal: the other menu buttons stay reachable, so hovering switches menus. */}
+            <Popover placement="bottom start" isNonModal>
+              <div
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight") step(event, 1);
+                  if (event.key === "ArrowLeft") step(event, -1);
+                }}
+              >
+                <Menu data-menubar-menu autoFocus="first" onAction={(id) => run(String(id))}>
+                  {entries(menu.items, menu.label)}
+                </Menu>
+              </div>
+            </Popover>
+          </MenuTrigger>
+        ))}
+      </div>
       {center && <div className={css.menubarCenter}>{center}</div>}
       <div className={css.menubarEnd}>{end}</div>
     </nav>

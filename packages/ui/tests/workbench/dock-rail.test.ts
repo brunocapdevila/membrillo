@@ -1,0 +1,91 @@
+// @vitest-environment happy-dom
+import "./style-scope.ts";
+import { act, createElement as h, StrictMode, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, expect, it } from "vite-plus/test";
+import { sidebarGroup, type DockSidebar } from "../src/dock-sidebar.ts";
+import { DockView, type PanelSpec } from "../src/dock-view.tsx";
+import { split, tabs, type Layout } from "../src/dock.ts";
+
+let root: Root;
+let container: HTMLDivElement;
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+});
+async function render(children: ReactNode) {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root.render(h(StrictMode, null, children)));
+}
+
+const left: DockSidebar = { id: "left", panels: ["library", "profile"] };
+const panel = (title: string, actions?: ReactNode): PanelSpec => ({
+  title,
+  render: () => h("p", null, title),
+  actions,
+});
+const header = (group: string) =>
+  container.querySelector<HTMLElement>(`[data-dock-group="${group}"] > div`)!;
+const dock = (layout: Layout, panels: Record<string, PanelSpec>) =>
+  h(DockView, { layout, onLayoutChange: () => {}, panels, sidebars: [left] });
+
+it("leaves a sidebar's panels to its rail: its group's header says railed, bare with nothing else in it", async () => {
+  const layout: Layout = {
+    root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
+    floating: [],
+  };
+  await render(
+    dock(layout, {
+      library: panel("Library"),
+      profile: panel("Profile"),
+      editor: panel("Editor"),
+    }),
+  );
+  expect(header("left").dataset.railed).toBe("bare");
+  // The rail lists them; the other groups keep their strips.
+  expect(container.querySelectorAll("nav button").length).toBe(2);
+  expect(header("centre").dataset.railed).toBeUndefined();
+});
+
+it("keeps the header's row for the active panel's actions, and the strip for a panel that is not the sidebar's", async () => {
+  const withActions: Layout = {
+    root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
+    floating: [],
+  };
+  const panels = {
+    library: panel("Library", h("button", null, "?")),
+    profile: panel("Profile"),
+    editor: panel("Editor"),
+  };
+  await render(dock(withActions, panels));
+  expect(header("left").dataset.railed).toBe("");
+  await act(async () => root.unmount());
+  container.remove();
+  const foreign: Layout = {
+    root: split("s", "row", [
+      { ...sidebarGroup(left), panels: ["library", "profile", "editor"] },
+      tabs("centre", ["other"]),
+    ]),
+    floating: [],
+  };
+  await render(dock(foreign, { ...panels, other: panel("Other") }));
+  expect(header("left").dataset.railed).toBeUndefined();
+});
+
+it("gives a maximised sidebar group its strip back (the rails are hidden then)", async () => {
+  const layout: Layout = {
+    root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
+    floating: [],
+  };
+  const panels = { library: panel("Library"), profile: panel("Profile"), editor: panel("Editor") };
+  await render(dock(layout, panels));
+  await act(async () => root.unmount());
+  container.remove();
+  await render(dock({ ...layout, maximized: "left" }, panels));
+  expect(header("left").dataset.railed).toBeUndefined();
+});
