@@ -112,8 +112,8 @@ const runs: PanelSpec = {
 };
 ```
 
-Milundo Kit exposes this through `<Editor.Workspace dockHeader />` or
-`<Editor.Workspace.Tabs dockHeader />` in a composed workspace. The adapter
+Milundo Kit exposes this through `<Composer.Workspace dockHeader />` or
+`<Composer.Workspace.Tabs dockHeader />` in a composed workspace. The adapter
 supplies document tabs, while Membrillo owns the shared row. Panel closability
 remains an independent `PanelSpec.closable` policy; composing a header does not
 close documents or make a persistent main editor removable.
@@ -161,7 +161,7 @@ panel belongs to one declaration.
 
 The pure operations `showSidebarPanel`, `toggleSidebarPanel` and
 `sidebarPanelIsOpen` are available for commands and other compositions. The
-`milundo-kit` adapter forwards `Editor.Layout.sidebars` to `DockView` and routes
+`milundo-composer` adapter forwards `Composer.Layout.sidebars` to `DockView` and routes
 its existing Show commands through `showSidebarPanel`; it owns no rail or
 sidebar interaction logic.
 
