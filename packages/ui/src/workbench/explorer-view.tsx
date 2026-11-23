@@ -13,6 +13,7 @@
  * `places={false}` drops the sidebar, `onChoose` follows the choice and
  * `selected` chooses one for it.
  */
+import { useAnchoredSelection } from "./explorer-anchor.ts";
 import { Badge, Button, Dialog, Modal } from "membrillo-ui";
 import {
   Button as AriaButton,
@@ -672,13 +673,15 @@ function ResourceExplorer<R extends Resource>({
     event.preventDefault();
   };
 
+  const anchored = useAnchoredSelection(selectionKeys);
   /** What every view's collection shares: one choice, opened by Enter or a double click. */
   const collection = {
     "aria-label": "Resources",
     selectionMode,
     selectionBehavior: "replace" as const,
-    selectedKeys: selectionKeys,
+    selectedKeys: anchored.selectedKeys,
     onSelectionChange: (keys: Selection) => {
+      anchored.keep(keys);
       const next = keys === "all" ? new Set(byKey.keys()) : new Set(keys);
       setChosenKeys(next);
       const key = [...next].at(-1);

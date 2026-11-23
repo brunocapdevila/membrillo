@@ -1,4 +1,5 @@
 /** An explorer visualization using only the public context and model. */
+import { useAnchoredSelection } from "./explorer-anchor.ts";
 import { Fragment, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import {
   Button as AriaButton,
@@ -136,6 +137,7 @@ function Column({
   });
   const selected =
     next?.kind === "folder" ? [`folder:${next.location}/${next.folder}`] : browser.state.selection;
+  const anchored = useAnchoredSelection(selected);
   const navigate = (event: KeyboardEvent) => {
     if (
       event.metaKey ||
@@ -176,8 +178,9 @@ function Column({
         dragAndDropHooks={browser.move ? dragAndDropHooks : undefined}
         selectionMode={browser.selectionMode}
         selectionBehavior="replace"
-        selectedKeys={selected}
+        selectedKeys={anchored.selectedKeys}
         onSelectionChange={(keys) => {
+          anchored.keep(keys);
           const chosen = entries.filter((entry) => keys === "all" || keys.has(keyOf(entry)));
           const last = chosen.at(-1);
           if (last?.kind === "folder") enter(last);
