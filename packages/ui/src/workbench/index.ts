@@ -77,6 +77,12 @@ export {
 } from "./windows.ts";
 export { Viewport, type ViewportProps } from "./viewport-view.tsx";
 export {
+  CursorMark,
+  type CursorMarkProps,
+  ViewOverlay,
+  type ViewOverlayProps,
+} from "./view-overlay.tsx";
+export {
   fitRect,
   homeView,
   panBy,

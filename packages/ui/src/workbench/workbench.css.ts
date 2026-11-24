@@ -438,6 +438,41 @@ export const viewportWorld = style({
   transformOrigin: "0 0",
 });
 
+/** Over a surface, for marks at points of it; what is under it is clicked through it. */
+export const viewOverlay = style({
+  position: "absolute",
+  inset: 0,
+  overflow: "hidden",
+  pointerEvents: "none",
+});
+
+/** Someone's pointer: placed by a transform from the overlay's corner, its tip at the point. */
+export const cursorMark = style({
+  position: "absolute",
+  top: 0,
+  left: 0,
+  display: "flex",
+  alignItems: "flex-start",
+  // Followed, not jumped to: their pointer comes a few times a second.
+  transition: "transform 80ms linear",
+  willChange: "transform",
+  "@media": { "(prefers-reduced-motion: reduce)": { transition: "none" } },
+});
+
+export const cursorName = style({
+  marginBlockStart: "14px",
+  marginInlineStart: "-2px",
+  paddingInline: vars.space["1"],
+  borderRadius: vars.radius.sm,
+  color: "#fff",
+  fontFamily: vars.font.family.ui,
+  fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.semibold,
+  lineHeight: 1.5,
+  whiteSpace: "nowrap",
+  textShadow: "0 0 2px rgb(0 0 0 / 0.6)",
+});
+
 export const viewportControls = style({
   position: "absolute",
   insetInlineEnd: vars.space["2"],
