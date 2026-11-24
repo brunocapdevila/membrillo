@@ -75,6 +75,7 @@ export {
 } from "./overlays.tsx";
 export { Knob, type KnobProps } from "./knob.tsx";
 export { Slider, type SliderProps } from "./slider.tsx";
+export { Fader, type FaderProps } from "./fader.tsx";
 export { VectorField, type VectorFieldProps } from "./vector-field.tsx";
 export {
   Pane,

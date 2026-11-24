@@ -8,6 +8,16 @@ export const slider = style({
   alignItems: "center",
   gap: vars.space["1"],
   fontSize: vars.font.size.control,
+  selectors: {
+    // A fader: its name, its track as tall as it is given, its value under it.
+    '&[data-orientation="vertical"]': {
+      gridTemplateColumns: "minmax(0, 1fr)",
+      gridTemplateRows: "auto minmax(0, 1fr) auto",
+      justifyItems: "center",
+      height: "100%",
+      minHeight: 0,
+    },
+  },
 });
 
 /** Label, track and value on one row: an inspector's property row. */
@@ -21,6 +31,7 @@ export const sliderOutput = style({
   fontVariantNumeric: "tabular-nums",
   selectors: {
     [`${sliderInline} &`]: { gridColumn: "3", gridRow: "1", textAlign: "end" },
+    [`${slider}[data-orientation="vertical"] &`]: { gridColumn: "1", gridRow: "3" },
   },
 });
 
@@ -31,6 +42,22 @@ export const sliderTrack = style({
   selectors: {
     // Inline, the track sits between the label and the value.
     [`${sliderInline} &`]: { gridColumn: "2", gridRow: "1" },
+    '&[data-orientation="vertical"]': {
+      gridColumn: "1",
+      gridRow: "2",
+      width: vars.size.control.sm,
+      height: "100%",
+      minHeight: "3rem",
+    },
+    '&[data-orientation="vertical"]::before': {
+      insetInline: "auto",
+      insetBlock: 0,
+      left: "50%",
+      top: 0,
+      width: 4,
+      height: "auto",
+      transform: "translateX(-50%)",
+    },
     "&::before": {
       content: "",
       position: "absolute",
@@ -53,6 +80,16 @@ export const sliderFill = style({
   transform: "translateY(-50%)",
   background: vars.color.intent.accent.solid,
   borderRadius: vars.radius.full,
+  selectors: {
+    // Filled from the bottom up; its place and height are the component's.
+    [`${sliderTrack}[data-orientation="vertical"] &`]: {
+      left: "50%",
+      top: "auto",
+      width: 4,
+      height: "auto",
+      transform: "translateX(-50%)",
+    },
+  },
 });
 
 export const sliderThumb = style({
@@ -66,5 +103,7 @@ export const sliderThumb = style({
   selectors: {
     "&[data-dragging]": { background: vars.color.intent.accent.solid },
     "&[data-focus-visible]": focusRing,
+    // Its height along the track is the component's; across it, the middle.
+    [`${sliderTrack}[data-orientation="vertical"] &`]: { left: "50%" },
   },
 });

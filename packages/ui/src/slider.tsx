@@ -70,7 +70,11 @@ export function Slider<T extends number | number[] = number>({
             <>
               <div
                 className={sliderFill}
-                style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
+                style={
+                  props.orientation === "vertical"
+                    ? { bottom: `${from * 100}%`, height: `${(to - from) * 100}%` }
+                    : { left: `${from * 100}%`, width: `${(to - from) * 100}%` }
+                }
               />
               {state.values.map((_, index) => (
                 <SliderThumb key={index} index={index} className={sliderThumb} />
