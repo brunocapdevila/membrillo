@@ -8,6 +8,7 @@ Import a recipe by its own file (`membrillo-design/styles/button`), not the `./s
 
 - `membrillo-design/theme` → `./src/theme/index.ts`
 - `membrillo-design/theme/stock` → `./src/theme/stock.css.ts`
+- `membrillo-design/theme/tokens`, `/theme/palette`, `/theme/contrast` → `./src/theme/tokens.ts`, `palette.ts`, `contrast.ts`: the tokens as plain data, no stylesheet, for a script in Node (melidrome's API reference takes its colours from them)
 - `membrillo-design/styles` → `./src/styles/index.ts`
 - `membrillo-design/styles/focus` → `./src/styles/focus.ts`
 - `membrillo-design/styles/states` → `./src/styles/states.ts`

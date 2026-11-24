@@ -10,6 +10,9 @@
   "exports": {
     "./theme": "./src/theme/index.ts",
     "./theme/stock": "./src/theme/stock.css.ts",
+    "./theme/tokens": "./src/theme/tokens.ts",
+    "./theme/palette": "./src/theme/palette.ts",
+    "./theme/contrast": "./src/theme/contrast.ts",
     "./styles": "./src/styles/index.ts",
     "./styles/focus": "./src/styles/focus.ts",
     "./styles/states": "./src/styles/states.ts",
