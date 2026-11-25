@@ -24,6 +24,12 @@ export const slider = style({
 export const sliderInline = style({
   gridTemplateColumns: "minmax(5rem, 30%) minmax(0, 1fr) minmax(3.5rem, auto)",
   columnGap: vars.space["2"],
+  selectors: {
+    // No label (named by aria-label): the track and the value.
+    "&[data-unlabelled]": { gridTemplateColumns: "minmax(0, 1fr) minmax(3.5rem, auto)" },
+    // Nor a value: the track alone.
+    "&[data-unlabelled][data-bare]": { gridTemplateColumns: "minmax(0, 1fr)" },
+  },
 });
 
 export const sliderOutput = style({
@@ -31,6 +37,7 @@ export const sliderOutput = style({
   fontVariantNumeric: "tabular-nums",
   selectors: {
     [`${sliderInline} &`]: { gridColumn: "3", gridRow: "1", textAlign: "end" },
+    [`${sliderInline}[data-unlabelled] &`]: { gridColumn: "2" },
     [`${slider}[data-orientation="vertical"] &`]: { gridColumn: "1", gridRow: "3" },
   },
 });
@@ -42,6 +49,7 @@ export const sliderTrack = style({
   selectors: {
     // Inline, the track sits between the label and the value.
     [`${sliderInline} &`]: { gridColumn: "2", gridRow: "1" },
+    [`${sliderInline}[data-unlabelled] &`]: { gridColumn: "1" },
     '&[data-orientation="vertical"]': {
       gridColumn: "1",
       gridRow: "2",

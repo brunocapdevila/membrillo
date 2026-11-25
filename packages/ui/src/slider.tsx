@@ -24,6 +24,8 @@ export type SliderProps<T extends number | number[] = number> = AriaSliderProps<
   layout?: "stack" | "inline";
   /** Writes a value for the output; default: React Aria's, from `formatOptions`. */
   format?: (value: number) => string;
+  /** Whether its value is written beside it (default); off, the track alone, as a mixer's fader. */
+  output?: boolean;
 };
 
 /**
@@ -34,6 +36,7 @@ export function Slider<T extends number | number[] = number>({
   label,
   layout = "stack",
   format,
+  output = true,
   className,
   ...props
 }: SliderProps<T>) {
@@ -48,6 +51,9 @@ export function Slider<T extends number | number[] = number>({
         props.onChange?.(value);
       }}
       className={withClass(classes, className)}
+      // Inline with no label of its own (named by aria-label): track and value only.
+      data-unlabelled={label === undefined || undefined}
+      data-bare={!output || undefined}
       onDoubleClick={(event) => {
         props.onDoubleClick?.(event);
         if (event.defaultPrevented || props.defaultValue === undefined) return;
@@ -58,9 +64,11 @@ export function Slider<T extends number | number[] = number>({
       }}
     >
       {label !== undefined && <Label className={labelStyle}>{label}</Label>}
-      <SliderOutput className={sliderOutput}>
-        {format ? ({ state }) => state.values.map(format).join(" – ") : undefined}
-      </SliderOutput>
+      {output && (
+        <SliderOutput className={sliderOutput}>
+          {format ? ({ state }) => state.values.map(format).join(" – ") : undefined}
+        </SliderOutput>
+      )}
       <SliderTrack className={sliderTrack}>
         {({ state }) => {
           const last = state.values.length - 1;
