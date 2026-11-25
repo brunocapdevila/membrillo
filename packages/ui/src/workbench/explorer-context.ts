@@ -39,7 +39,11 @@ export interface ExplorerContextValue<R extends Resource = Resource> {
     event: { preventDefault(): void; clientX: number; clientY: number },
   ): void;
   frameProps: HTMLAttributes<HTMLDivElement>;
-  contentProps: HTMLAttributes<HTMLDivElement> & { ref: RefObject<HTMLDivElement | null> };
+  contentProps: HTMLAttributes<HTMLDivElement> & {
+    ref: RefObject<HTMLDivElement | null>;
+    /** Marks the element that scrolls the resources. */
+    "data-explorer-content": true;
+  };
   navigation: ReactNode;
   breadcrumbs: ReactNode;
   viewPicker: ReactNode;

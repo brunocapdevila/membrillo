@@ -161,4 +161,18 @@ describe("the observable explorer", () => {
     model.resources([]);
     expect(model.snapshot()).toMatchObject({ chosen: undefined, selection: [] });
   });
+
+  it("notes a scroll telling no one: the page shows it already; the next snapshot has it", () => {
+    const model = createExplorerModel();
+    const told = vi.fn();
+    model.subscribe(told);
+    const before = model.snapshot();
+    model.scrolled(50);
+    expect(told).not.toHaveBeenCalled();
+    expect(model.snapshot().scrollTop).toBe(50);
+    const after = model.snapshot();
+    model.scrolled(50);
+    expect(model.snapshot()).toBe(after);
+    expect(before.scrollTop).toBe(0);
+  });
 });

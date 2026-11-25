@@ -30,6 +30,11 @@ export interface ExplorerModel {
   snapshot(this: void): ExplorerState;
   subscribe(this: void, listener: () => void): () => void;
   update(this: void, change: Partial<Omit<ExplorerState, "place" | "views">>): void;
+  /**
+   * Notes where the person scrolled to, telling no listener: the page shows
+   * it already, so nothing is drawn again for it. The next snapshot has it.
+   */
+  scrolled(this: void, scrollTop: number): void;
   goTo(this: void, place: Place): void;
   back(this: void): void;
   forward(this: void): void;
@@ -141,6 +146,9 @@ export function createExplorerModel({
       };
     },
     update,
+    scrolled: (scrollTop) => {
+      if (scrollTop !== state.scrollTop) state = frozen({ ...state, scrollTop }, state);
+    },
     goTo: (place) => travel(go(state.travels, place)),
     back: () => travel(back(state.travels)),
     forward: () => travel(forward(state.travels)),

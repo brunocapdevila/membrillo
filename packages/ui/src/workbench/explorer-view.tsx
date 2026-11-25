@@ -69,6 +69,9 @@ import {
   ExplorerPreviewMedia,
   ExplorerPreviewDetails,
   selectionPicture,
+  type PresentationChanges,
+  ResourceBadges,
+  ResourcePicture,
 } from "./explorer-preview.tsx";
 import { ExplorerColumns } from "./explorer-columns.tsx";
 import { sideKey } from "./explorer-edge.tsx";
@@ -120,6 +123,12 @@ export interface ResourceExplorerProps<R extends Resource> {
   detailOf?: (resource: R) => ReactNode;
   /** Short words about a resource (`2D`): on a tile's picture, after a row's name. */
   badgesOf?: (resource: R) => readonly string[] | undefined;
+  /**
+   * Tells when `pictureOf` or `badgesOf` may say something new (a picture
+   * drawn): each picture and badge shown asks again, alone, and the
+   * explorer is not drawn again. Without it, new functions draw it again.
+   */
+  presentationChanges?: PresentationChanges;
   /** Where it opens: the first location by default. */
   start?: Place;
   /** Reports navigation, including Back and Forward, so a host can remember where to reopen. */
@@ -253,6 +262,7 @@ function ResourceExplorer<R extends Resource>({
   iconOf,
   detailOf,
   badgesOf,
+  presentationChanges,
   previewOf,
   start,
   onPlaceChange,
@@ -335,7 +345,19 @@ function ResourceExplorer<R extends Resource>({
   const sideWidth =
     keptSide?.version === 1 && typeof keptSide.value === "number" ? keptSide.value : undefined;
   const scrollTop = state.scrollTop;
-  const setScrollTop = (scrollTop: number) => model.update({ scrollTop });
+  // The session last told, and to whom: a scroll is told with it, drawing nothing again.
+  const lastSession = useRef<{
+    session: ExplorerSession;
+    tell?: (session: ExplorerSession) => void;
+  }>(undefined);
+  const setScrollTop = (top: number) => {
+    model.scrolled(top);
+    const last = lastSession.current;
+    if (last && last.session.scrollTop !== top) {
+      last.session = { ...last.session, scrollTop: top };
+      last.tell?.(last.session);
+    }
+  };
   const main = useRef<HTMLDivElement>(null);
   const place = here(travels);
   const entries = useMemo(
@@ -498,10 +520,10 @@ function ResourceExplorer<R extends Resource>({
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = scrollTop;
     // Collections arrive asynchronously; restore again when their rows become available.
-    // The scroll handler owns changes made by the person.
+    // The scroll handler owns changes made by the person (noted in the model as they come).
   }, [order, view, scrollTop]);
   useEffect(() => {
-    onSessionChange?.({
+    const session: ExplorerSession = {
       place,
       view,
       chosen,
@@ -510,7 +532,9 @@ function ResourceExplorer<R extends Resource>({
       scrollTop,
       selection: state.selection,
       viewState: state.viewState,
-    });
+    };
+    lastSession.current = { session, tell: onSessionChange };
+    onSessionChange?.(session);
   }, [
     place,
     view,
@@ -719,19 +743,22 @@ function ResourceExplorer<R extends Resource>({
   );
   // A list's first column is for pictures and folders: none of either, no column.
   const pictured = hasResourcePictures(pictureOf, previewOf, iconOf, entries);
-  const badges = (resource: R, onPicture = false) => {
-    const words = badgesOf?.(resource);
-    if (!words?.length) return null;
-    return (
-      <span className={onPicture ? css.tileBadges : css.rowBadges}>
-        {words.map((word) => (
-          <Badge key={word} tone={onPicture ? "onPicture" : "plain"}>
-            {word}
-          </Badge>
-        ))}
-      </span>
-    );
-  };
+  const badges = (resource: R, onPicture = false) => (
+    <ResourceBadges
+      resource={resource}
+      badgesOf={badgesOf}
+      changes={presentationChanges}
+      draw={(words) => (
+        <span className={onPicture ? css.tileBadges : css.rowBadges}>
+          {words.map((word) => (
+            <Badge key={word} tone={onPicture ? "onPicture" : "plain"}>
+              {word}
+            </Badge>
+          ))}
+        </span>
+      )}
+    />
+  );
   /** A resource's picture, or its initial; a folder, open as its row is. */
   // In a row (`bare`), a folder is its icon alone; a tile keeps the box.
   const picture = (entry: Entry<R>, className: string, open = false, bare = false) => {
@@ -747,20 +774,24 @@ function ResourceExplorer<R extends Resource>({
           })}
         </div>
       );
-    const url = entry.kind === "resource" ? pictureOf?.(entry.resource) : undefined;
-    return url ? (
-      <img className={className} src={url} alt="" />
-    ) : (
-      <span
-        className={entry.kind === "folder" && bare ? `${className} ${css.thumbBare}` : className}
-        aria-hidden
-      >
-        {entry.kind === "folder" ? (
+    if (entry.kind === "folder")
+      return (
+        <span className={bare ? `${className} ${css.thumbBare}` : className} aria-hidden>
           <FolderIcon open={open} />
-        ) : (
-          resourceGlyph(entry.resource, iconOf)
-        )}
-      </span>
+        </span>
+      );
+    return (
+      <ResourcePicture
+        resource={entry.resource}
+        pictureOf={pictureOf}
+        changes={presentationChanges}
+        className={className}
+        glyph={
+          <span className={className} aria-hidden>
+            {resourceGlyph(entry.resource, iconOf)}
+          </span>
+        }
+      />
     );
   };
   const filtered = filter.trim() !== "" || place.kind !== "folder";
@@ -860,7 +891,8 @@ function ResourceExplorer<R extends Resource>({
     star: (resource) => star(resource),
     picture: (resource) => picture({ kind: "resource", resource }, css.treeThumb, false, true),
     preview: (resource) =>
-      selectionPreviewOf?.(resource) ?? selectionPicture(resource, pictureOf, iconOf),
+      selectionPreviewOf?.(resource) ??
+      selectionPicture(resource, pictureOf, iconOf, presentationChanges),
     contextMenu,
     frameProps: {
       "data-explorer": true,
@@ -876,6 +908,7 @@ function ResourceExplorer<R extends Resource>({
       style: sideWidth === undefined ? undefined : { "--explorer-side-width": `${sideWidth}px` },
     } as HTMLAttributes<HTMLDivElement>,
     contentProps: {
+      "data-explorer-content": true,
       className: css.main,
       ref: main,
       onScroll: (event) => setScrollTop(event.currentTarget.scrollTop),

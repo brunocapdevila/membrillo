@@ -137,3 +137,4 @@ export {
   type ExplorerViewDefinition,
 } from "./explorer-model.ts";
 export { ExplorerColumns } from "./explorer-columns.tsx";
+export type { PresentationChanges } from "./explorer-preview.tsx";

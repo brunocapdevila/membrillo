@@ -1,5 +1,5 @@
 /** Selection previews are independent of the editor and of the chosen visualization. */
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useSyncExternalStore } from "react";
 import { useExplorer } from "./explorer-context.ts";
 import { ExplorerEdge, usePanelWidth } from "./explorer-edge.tsx";
 import type { Resource } from "./explorer.ts";
@@ -110,17 +110,73 @@ export function ExplorerPreviewDetails() {
   );
 }
 
+/** Tells its listener when what an explorer's `pictureOf` or `badgesOf` says may have changed; gives back what stops it. */
+export type PresentationChanges = (listener: () => void) => () => void;
+const unchanging: PresentationChanges = () => () => {};
+
+/**
+ * What `read` says now, read again each time `changes` tells: the part of
+ * the page showing it is drawn again, alone. `read` gives a string (or
+ * nothing), so the same answer is the same snapshot.
+ */
+const useTold = (changes: PresentationChanges | undefined, read: () => string | undefined) =>
+  useSyncExternalStore(changes ?? unchanging, read, read);
+
+/** A resource's picture as `pictureOf` says it, followed as `changes` tells; `glyph` while it has none. */
+export function ResourcePicture<R extends Resource>({
+  resource,
+  pictureOf,
+  changes,
+  className,
+  alt = "",
+  glyph,
+}: {
+  resource: R;
+  pictureOf?: (resource: R) => string | undefined;
+  changes?: PresentationChanges;
+  className: string;
+  alt?: string;
+  glyph: ReactNode;
+}) {
+  const url = useTold(changes, () => pictureOf?.(resource));
+  return url ? <img className={className} src={url} alt={alt} /> : glyph;
+}
+
+/** A resource's badges as `badgesOf` says them, followed as `changes` tells, each drawn by `badge`. */
+export function ResourceBadges<R extends Resource>({
+  resource,
+  badgesOf,
+  changes,
+  draw,
+}: {
+  resource: R;
+  badgesOf?: (resource: R) => readonly string[] | undefined;
+  changes?: PresentationChanges;
+  draw: (words: readonly string[]) => ReactNode;
+}) {
+  // Joined: the same words are the same snapshot, however often a new array gives them.
+  const words = useTold(changes, () => badgesOf?.(resource)?.join("\n") || undefined);
+  return words === undefined ? null : draw(words.split("\n"));
+}
+
 export function selectionPicture<R extends Resource>(
   resource: R,
   pictureOf?: (resource: R) => string | undefined,
   iconOf?: (resource: R) => ReactNode,
+  changes?: PresentationChanges,
 ) {
-  const url = pictureOf?.(resource);
-  return url ? (
-    <img className={css.previewPicture} src={url} alt={resource.name} />
-  ) : (
-    <span className={css.previewGlyph} aria-hidden>
-      {iconOf?.(resource) ?? resource.name.slice(0, 1).toUpperCase()}
-    </span>
+  return (
+    <ResourcePicture
+      resource={resource}
+      pictureOf={pictureOf}
+      changes={changes}
+      className={css.previewPicture}
+      alt={resource.name}
+      glyph={
+        <span className={css.previewGlyph} aria-hidden>
+          {iconOf?.(resource) ?? resource.name.slice(0, 1).toUpperCase()}
+        </span>
+      }
+    />
   );
 }
