@@ -62,3 +62,14 @@ export const treeChevron = style({
   transition: `transform ${vars.motion.duration.fast} ${vars.motion.easing.standard}`,
   selectors: { [`${treeItem}[data-expanded] &`]: { transform: "rotate(90deg)" } },
 });
+
+/** What a row says at its end (a count, a time): pushed right, muted, its digits aligned. */
+export const treeTrailing = style({
+  marginInlineStart: "auto",
+  paddingInlineStart: vars.space["2"],
+  color: vars.color.fgMuted,
+  fontSize: vars.font.size.xs,
+  fontVariantNumeric: "tabular-nums",
+  whiteSpace: "nowrap",
+  selectors: { [`${treeItem}[data-selected] &`]: { color: "inherit" } },
+});

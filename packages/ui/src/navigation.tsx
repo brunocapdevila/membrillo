@@ -12,7 +12,7 @@ import {
   toggleGroup,
   toolbar,
 } from "membrillo-design/styles/toolbar";
-import { tree, treeChevron, treeItem } from "membrillo-design/styles/tree";
+import { tree, treeChevron, treeItem, treeTrailing } from "membrillo-design/styles/tree";
 import {
   createContext,
   useContext,
@@ -203,16 +203,22 @@ export function ChevronIcon({ style }: { style?: CSSProperties }) {
   );
 }
 
-/** A tree row: chevron when it has children, then its label; nest TreeItems inside. */
+/**
+ * A tree row: chevron when it has children, then its label, then what it
+ * says at its end (`trailing`: a count, a time), pushed right; nest
+ * TreeItems inside.
+ */
 export function TreeItem({
   title,
   icon,
+  trailing,
   children,
   className,
   ...props
 }: Omit<TreeItemProps, "children" | "textValue"> & {
   title: string;
   icon?: ReactNode;
+  trailing?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -229,6 +235,7 @@ export function TreeItem({
             )}
             {icon}
             <span>{title}</span>
+            {trailing !== undefined && <span className={treeTrailing}>{trailing}</span>}
           </>
         )}
       </TreeItemContent>
