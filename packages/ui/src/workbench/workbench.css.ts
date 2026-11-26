@@ -490,6 +490,13 @@ export const viewportControls = style({
   fontVariantNumeric: "tabular-nums",
 });
 
+/** The projection and floor buttons beside a 3D view's axes gizmo (`ViewGizmoControls`): the host places the row. */
+export const viewGizmoControls = style({
+  display: "flex",
+  alignItems: "center",
+  gap: "4px",
+});
+
 // The inspector: property rows in foldouts.
 
 export const inspector = style({

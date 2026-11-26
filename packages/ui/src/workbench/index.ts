@@ -76,6 +76,7 @@ export {
   type WindowState,
 } from "./windows.ts";
 export { Viewport, type ViewportProps } from "./viewport-view.tsx";
+export { ViewGizmoControls, type ViewGizmoControlsProps } from "./view-gizmo-controls.tsx";
 export {
   CursorMark,
   type CursorMarkProps,
