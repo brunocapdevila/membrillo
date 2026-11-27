@@ -37,6 +37,8 @@ import {
   raiseFloating,
   removePanel,
   resizeSplit,
+  takesNoRoom,
+  toggleFoldedGroup,
   toggleMaximizedGroup,
   type DockNode,
   type Layout,
@@ -72,6 +74,19 @@ export interface DockViewProps {
   panels: Record<string, PanelSpec>;
   /** Explicit sidebar regions and their persistent panel rails. */
   sidebars?: readonly DockSidebar[];
+  /**
+   * Groups stacked in a column fold to their header, by a button in it
+   * (`TabGroup.folded`): an asset's own panels inside its tab, say. Off by default.
+   */
+  foldable?: boolean;
+  /**
+   * How its groups are drawn. `panels` (the default): each a strip of tabs,
+   * as an app's panels. `sections`: the parts of one editor, nested in a
+   * panel of the app's own: a group's header a quiet heading (no ×: Delete or
+   * its menu close a tab), and a lone panel that does not fold, with nothing
+   * in its header, has no header at all.
+   */
+  variant?: "panels" | "sections";
 }
 
 type Target =
@@ -91,6 +106,8 @@ interface Context {
   change: (layout: Layout) => void;
   panels: Record<string, PanelSpec>;
   sidebars: readonly DockSidebar[];
+  foldable: boolean;
+  sections: boolean;
   drag: Store<Drag | null>;
   root: RefObject<HTMLDivElement | null>;
 }
@@ -159,7 +176,10 @@ function indexAt(strip: Element, x: number): number {
 function targetAt(context: Context, x: number, y: number): Target | null {
   const root = context.root.current!;
   const rootBox = root.getBoundingClientRect();
-  const over = document.elementFromPoint(x, y);
+  let over = document.elementFromPoint(x, y);
+  // Over a dock nested in one of this one's panels: what holds that dock here.
+  while (over && over.closest("[data-dock]") !== root)
+    over = over.closest("[data-dock]")?.parentElement ?? null;
   const area = over?.closest<HTMLElement>("[data-dock-area]");
   if (!area || !root.contains(area)) return null;
   const areaBox = area.getBoundingClientRect();
@@ -351,7 +371,91 @@ function useOverflow(strip: RefObject<HTMLDivElement | null>, deps: unknown[]) {
   return overflowing;
 }
 
-function GroupView({ group, context }: { group: TabGroup; context: Context }) {
+/** An attribute there only when `on`. */
+const flag = (on: boolean | undefined) => on || undefined;
+
+/** A group's fold, when it has one: its panels out of sight, its header kept, or back again. */
+function FoldButton({
+  group,
+  context,
+  shown,
+}: {
+  group: TabGroup;
+  context: Context;
+  shown: boolean;
+}) {
+  if (!shown) return null;
+  const title = titleOf(context, group.active);
+  return (
+    <Button
+      intent="ghost"
+      size="xs"
+      iconOnly
+      className={css.foldButton}
+      aria-label={`${group.folded ? "Unfold" : "Fold"} ${title}`}
+      aria-expanded={!group.folded}
+      data-fold={group.id}
+      onPress={() => context.change(toggleFoldedGroup(context.layout(), group.id))}
+    >
+      <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden>
+        <path
+          d={group.folded ? "M3 1 6 4 3 7" : "M1 3 4 6 7 3"}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+        />
+      </svg>
+    </Button>
+  );
+}
+
+/**
+ * A section that folds is a heading to click, anywhere but its own buttons; Enter or
+ * Space on its tab does the same (its fold button is the toggle's name and state).
+ */
+function sectionFold(group: TabGroup, context: Context, foldable: boolean) {
+  const headingFolds = context.sections && foldable;
+  const toggleFold = () => context.change(toggleFoldedGroup(context.layout(), group.id));
+  const onHeadingClick = (event: React.MouseEvent) => {
+    const target = event.target as Element;
+    if (!headingFolds || target.closest("button, [data-panel-actions], [data-panel]")) return;
+    toggleFold();
+  };
+  return { headingFolds, toggleFold, onHeadingClick };
+}
+
+/**
+ * Whether a group's header keeps its row. A sidebar's group, every panel in it one of its
+ * rail's: the rail picks the panel, so the strip would only list them twice; what is left
+ * of the header (the active panel's actions, a header it composes: `filled`) keeps its
+ * row, with neither there is none (`railed` "bare"). Maximised, the rails are hidden: the
+ * strip is back, to pick a panel and to restore by. A section alone, unfoldable, with
+ * nothing in its header has no row either (`bare`).
+ */
+function headerRow(group: TabGroup, context: Context, foldable: boolean, filled: boolean) {
+  const maximized = context.layout().maximized === group.id;
+  const inRail = context.sidebars.some(
+    (sidebar) =>
+      sidebar.id === group.id && group.panels.every((panel) => sidebar.panels.includes(panel)),
+  );
+  const railed = !maximized && inRail ? (filled ? "" : "bare") : undefined;
+  const bare = context.sections && !maximized && !foldable && group.panels.length === 1 && !filled;
+  return { railed, bare };
+}
+
+function GroupView({
+  group,
+  context,
+  foldable = false,
+  accordion = false,
+}: {
+  group: TabGroup;
+  context: Context;
+  /** Whether its header has a fold (a group in a column of a foldable dock). */
+  foldable?: boolean;
+  /** Whether it is a part of a `sections` dock's column, as tall as its content. */
+  accordion?: boolean;
+}) {
   const strip = useRef<HTMLDivElement>(null);
   const [headers] = useState(() => new Map<string, ReturnType<typeof createDockHeaderChannel>>());
   const headerFor = (panel: string) => {
@@ -384,7 +488,10 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
     const panel = panelAt(event.target as Element);
     if (!panel) return;
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (event.key === "Delete") close(panel);
+    // On a section's heading, the tab shown folds; another tab is chosen as ever.
+    if (headingFolds && panel === group.active && (event.key === "Enter" || event.key === " "))
+      toggleFold();
+    else if (event.key === "Delete") close(panel);
     else if (step && event.altKey && event.shiftKey)
       context.change(moveTab(context.layout(), panel, step));
     else return;
@@ -392,31 +499,30 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
     event.stopPropagation();
   };
   const maximize = () => context.change(toggleMaximizedGroup(context.layout(), group.id));
+  const { headingFolds, toggleFold, onHeadingClick } = sectionFold(group, context, foldable);
   const actions = context.panels[group.active]?.actions;
-  // A sidebar's group, every panel in it one of its rail's: the rail picks the panel, so
-  // the strip would only list them twice. What is left of the header (the active panel's
-  // actions, a header it composes) keeps its row; with neither, there is no row.
-  // Maximised, the rails are hidden: the strip is back, to pick a panel and to restore by.
-  const railed =
-    context.layout().maximized !== group.id &&
-    context.sidebars.some(
-      (sidebar) =>
-        sidebar.id === group.id && group.panels.every((panel) => sidebar.panels.includes(panel)),
-    );
+  const { railed, bare } = headerRow(group, context, foldable, !!actions || activeHeader.occupied);
 
   return (
     <Tabs
       className={css.group}
       data-dock-group={group.id}
+      data-folded={flag(group.folded)}
+      data-sections={flag(context.sections)}
+      data-accordion={flag(accordion)}
       selectedKey={group.active}
       onSelectionChange={(key) => context.change(activate(context.layout(), String(key)))}
     >
       <div
         className={css.groupHeader}
         data-composed={activeHeader.occupied || undefined}
-        data-railed={railed ? (actions || activeHeader.occupied ? "" : "bare") : undefined}
+        data-railed={railed}
+        data-bare={flag(bare)}
+        data-folds={flag(headingFolds)}
         onKeyDownCapture={onKeyDown}
+        onClick={onHeadingClick}
       >
+        <FoldButton group={group} context={context} shown={foldable} />
         <ContextMenu
           menu={(target) => {
             const panel = panelAt(target) ?? group.active;
@@ -429,17 +535,19 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
                 key={panel}
                 id={panel}
                 className={css.dockTab}
-                data-closable={closable(context, panel) || undefined}
+                data-closable={(closable(context, panel) && !context.sections) || undefined}
               >
                 <span
                   className={css.dockTabLabel}
                   data-panel={panel}
                   onPointerDown={(event) => startTabDrag(event, panel, context)}
-                  onDoubleClick={maximize}
+                  onDoubleClick={headingFolds ? undefined : maximize}
+                  // The tab takes its own clicks: on a section's heading, the shown one's label folds too.
+                  onClick={headingFolds && panel === group.active ? toggleFold : undefined}
                 >
                   {titleOf(context, panel)}
                 </span>
-                {closable(context, panel) && (
+                {closable(context, panel) && !context.sections && (
                   // Pointer only: from the keyboard, Delete or the context menu close a tab.
                   <span
                     className={css.tabClose}
@@ -498,7 +606,7 @@ function GroupView({ group, context }: { group: TabGroup; context: Context }) {
           </MenuTrigger>
         )}
       </div>
-      <div className={css.groupBody}>
+      <div className={css.groupBody} inert={flag(group.folded)}>
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
             <DockHeaderScope.Provider value={headerFor(panel)}>
@@ -563,45 +671,90 @@ function Gutter({
   );
 }
 
+const folded = (node: DockNode) => node.kind === "tabs" && !!node.folded;
+
+/**
+ * The child a line before child `i` resizes with it, if one goes there: a collapsed child takes
+ * its line with it (the one before it, or after the first), and a folded one both of its own
+ * (its header does not resize), one line joining the open children on either side.
+ */
+const gutterBefore = (split: Split, i: number): number | undefined => {
+  const child = split.children[i]!;
+  if (child.collapsed || folded(child)) return undefined;
+  const before = split.children.findLastIndex((other, j) => j < i && !folded(other));
+  if (before < 0 || (before === 0 && split.children[0]!.collapsed)) return undefined;
+  return before;
+};
+
+/** A child's flex: a folded one its header, a fixed one its pixels until the split is too small. */
+const flexOf = (child: DockNode, share: number) => {
+  if (takesNoRoom(child)) return "0 0 auto";
+  return child.basis !== undefined ? `0 1 ${child.basis}px` : `${share} 1 0`;
+};
+
+/**
+ * In a column of a `sections` dock (an accordion), a part is as tall as its
+ * content, from the top, the room left below the last; parts that do not fit
+ * shrink and scroll. A split among them takes the room left.
+ */
+const accordionFlexOf = (child: DockNode) => {
+  if (takesNoRoom(child)) return "0 0 auto";
+  return child.kind === "tabs" ? "0 1 auto" : "1 1 0";
+};
+
 function SplitView({ split, context }: { split: Split; context: Context }) {
   const box = useRef<HTMLDivElement>(null);
   // Flexbox fills only part of the space when the grow factors sum below 1:
   // the shared children's shares are scaled to sum to 1 among themselves.
   const shared = split.children.reduce(
-    (sum, child, i) => sum + (!child.collapsed && child.basis === undefined ? split.sizes[i]! : 0),
+    (sum, child, i) =>
+      sum + (!takesNoRoom(child) && child.basis === undefined ? split.sizes[i]! : 0),
     0,
   );
+  const foldable = context.foldable && split.direction === "column";
+  const accordion = context.sections && split.direction === "column";
   return (
     <div ref={box} className={css.splitView} style={{ flexDirection: split.direction }}>
-      {split.children.map((child, i) => (
-        <Fragment key={child.id}>
-          {/* A collapsed child takes its line with it: the one before it, or after the first. */}
-          {i > 0 && !child.collapsed && !(i === 1 && split.children[0]!.collapsed) && (
-            <Gutter split={split} index={i - 1} context={context} box={box} />
-          )}
-          <div
-            className={css.pane}
-            data-collapsed={child.collapsed || undefined}
-            inert={child.collapsed || undefined}
-            style={{
-              // A fixed child keeps its pixels until the split is too small for them.
-              flex:
-                child.basis !== undefined
-                  ? `0 1 ${child.basis}px`
-                  : `${split.sizes[i]! / (shared || 1)} 1 0`,
-            }}
-          >
-            <NodeView node={child} context={context} />
-          </div>
-        </Fragment>
-      ))}
+      {split.children.map((child, i) => {
+        // An accordion's parts are sized by their content: no line to resize them by.
+        const line = accordion ? undefined : gutterBefore(split, i);
+        return (
+          <Fragment key={child.id}>
+            {line !== undefined && (
+              <Gutter split={split} index={line} context={context} box={box} />
+            )}
+            <div
+              className={css.pane}
+              data-collapsed={child.collapsed || undefined}
+              inert={child.collapsed || undefined}
+              style={{
+                flex: accordion
+                  ? accordionFlexOf(child)
+                  : flexOf(child, split.sizes[i]! / (shared || 1)),
+              }}
+            >
+              <NodeView node={child} context={context} foldable={foldable} accordion={accordion} />
+            </div>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
 
-function NodeView({ node, context }: { node: DockNode; context: Context }) {
+function NodeView({
+  node,
+  context,
+  foldable,
+  accordion,
+}: {
+  node: DockNode;
+  context: Context;
+  foldable?: boolean;
+  accordion?: boolean;
+}) {
   return node.kind === "tabs" ? (
-    <GroupView group={node} context={context} />
+    <GroupView group={node} context={context} foldable={foldable} accordion={accordion} />
   ) : (
     <SplitView split={node} context={context} />
   );
@@ -683,7 +836,14 @@ function SidebarRail({
  * steps between groups, Shift+F10 opens a tab's menu, Delete closes a tab,
  * Alt+Shift+arrows move it.
  */
-export function DockView({ layout, onLayoutChange, panels, sidebars = [] }: DockViewProps) {
+export function DockView({
+  layout,
+  onLayoutChange,
+  panels,
+  sidebars = [],
+  foldable = false,
+  variant = "panels",
+}: DockViewProps) {
   const root = useRef<HTMLDivElement>(null);
   const current = useRef(layout);
   current.current = layout;
@@ -697,6 +857,8 @@ export function DockView({ layout, onLayoutChange, panels, sidebars = [] }: Dock
     },
     panels,
     sidebars,
+    foldable,
+    sections: variant === "sections",
     drag,
     root,
   };
@@ -709,7 +871,8 @@ export function DockView({ layout, onLayoutChange, panels, sidebars = [] }: Dock
     : undefined;
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "F6") return;
+    // A dock inside one of this one's panels steps among its own groups first.
+    if (event.key !== "F6" || event.defaultPrevented) return;
     const from = (document.activeElement as Element | null)?.closest<HTMLElement>(
       "[data-dock-group]",
     );
@@ -732,6 +895,7 @@ export function DockView({ layout, onLayoutChange, panels, sidebars = [] }: Dock
     <div
       ref={root}
       className={css.dock}
+      data-dock
       data-dock-area={mainArea}
       onKeyDown={onKeyDown}
       onFocusCapture={(event) => {

@@ -288,6 +288,13 @@ export const panelActions = style({
   paddingInline: vars.space["1"],
 });
 
+/** A group's fold, before its tabs. */
+export const foldButton = style({
+  alignSelf: "center",
+  flexShrink: 0,
+  marginInlineStart: vars.space["1"],
+});
+
 export const overflowButton = style({
   alignSelf: "center",
   flexShrink: 0,
@@ -347,7 +354,44 @@ export const tabClose = style({
   },
 });
 
-export const groupBody = style({ position: "relative", flex: "1 1 auto", minHeight: 0 });
+// A `sections` dock: the parts of one editor. A header is a quiet heading over its part, on
+// the part's own surface; a lone part with nothing in its header has none.
+const section = `${group}[data-sections] > ${groupHeader}`;
+globalStyle(section, {
+  minHeight: vars.size.control.sm,
+  background: "transparent",
+  borderBottom: 0,
+});
+globalStyle(`${section}[data-bare]`, { display: "none" });
+globalStyle(`${section}[data-folds]`, { cursor: "pointer" });
+globalStyle(`${section}[data-folds] ${dockTab}`, { cursor: "pointer" });
+globalStyle(`${section} ${dockTab}`, {
+  paddingInline: vars.space["2"],
+  borderInlineEnd: 0,
+  color: vars.color.fgSubtle,
+  fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.semibold,
+  letterSpacing: vars.font.letterSpacing.wide,
+  textTransform: "uppercase",
+});
+globalStyle(`${section} ${dockTab}[data-selected]`, {
+  color: vars.color.fgMuted,
+  background: "transparent",
+  boxShadow: "none",
+});
+globalStyle(`${section} ${dockTab}[data-hovered]`, {
+  color: vars.color.fg,
+  background: "transparent",
+});
+globalStyle(`${section} ${foldButton}`, { marginInlineStart: vars.space["0.5"] });
+
+export const groupBody = style({
+  position: "relative",
+  flex: "1 1 auto",
+  minHeight: 0,
+  // Folded, its panels stay mounted, out of sight.
+  selectors: { [`${group}[data-folded] > &`]: { display: "none" } },
+});
 
 /** Every panel stays mounted; the hidden ones keep their state. */
 export const panelBody = style({
@@ -356,6 +400,14 @@ export const panelBody = style({
   overflow: "auto",
   outline: "none",
   selectors: { "&[inert]": { display: "none" } },
+});
+
+// An accordion's part (a `sections` dock's column): its panel in the flow, so the part is
+// as tall as its content; squeezed, its body scrolls.
+globalStyle(`${group}[data-accordion] > ${groupBody}`, { overflow: "auto" });
+globalStyle(`${group}[data-accordion] > ${groupBody} > ${panelBody}`, {
+  position: "static",
+  overflow: "visible",
 });
 
 export const dropZone = style({

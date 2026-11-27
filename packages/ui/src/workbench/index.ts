@@ -25,6 +25,8 @@ export {
   split,
   tabs,
   toggleCollapsedNode,
+  toggleFoldedGroup,
+  takesNoRoom,
   toggleMaximizedGroup,
   type DockNode,
   type FloatingDock,

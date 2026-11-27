@@ -28,7 +28,9 @@ import {
   revealPanel,
   serializeLayout,
   sidebarOf,
+  takesNoRoom,
   toggleCollapsedNode,
+  toggleFoldedGroup,
   split,
   tabs,
   toggleMaximizedGroup,
@@ -263,6 +265,45 @@ describe("a dock layout", () => {
     expect(fixed.children.map((c) => c.id)).toEqual(["x", "b"]);
   });
 
+  it("resizes across a folded group: the open ones either side trade", () => {
+    const stack = split(
+      "stack",
+      "column",
+      [tabs("a", ["a"]), { ...tabs("b", ["b"]), folded: true }, tabs("c", ["c"])],
+      [0.4, 0.2, 0.4],
+    );
+    const layout = resizeSplit({ root: stack, floating: [] }, "stack", 0, 100, 1000);
+    expect((layout.root as Split).sizes.map((s) => +s.toFixed(2))).toEqual([0.5, 0.2, 0.3]);
+  });
+
+  it("opens a folded group once no column holds it", () => {
+    const row = split("row", "row", [
+      tabs("x", ["x"]),
+      split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
+    ]);
+    const left = removePanel({ root: row, floating: [] }, "b");
+    expect(groupOf(left, "a")?.folded).toBeUndefined();
+    const alone = removePanel(
+      {
+        root: split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
+        floating: [],
+      },
+      "b",
+    );
+    expect((alone.root as TabGroup).folded).toBeUndefined();
+    const window = {
+      id: "w",
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      root: split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
+    };
+    expect(
+      (removePanel({ root: null, floating: [window] }, "b").floating[0]!.root as TabGroup).folded,
+    ).toBeUndefined();
+  });
+
   it("resizes a split by pixels: shares trade, fixed sizes take the change", () => {
     let layout = resizeSplit(ide(), "s2", 0, 100, 1000);
     const column = () => (layout.root as Split).children[1] as Split;
@@ -434,6 +475,45 @@ describe("a dock layout", () => {
     expect(revealPanel(floating, "console")).toEqual(floating);
   });
 
+  it("folds a group to its header and opens it again, kept when saved", () => {
+    let layout = toggleFoldedGroup(ide(), "bottom");
+    expect(groupOf(layout, "console")).toMatchObject({ folded: true });
+    expect(takesNoRoom(groupOf(layout, "console")!)).toBe(true);
+    expect(parseLayout(serializeLayout(layout), panelsOf(layout))).toEqual(layout);
+    layout = toggleFoldedGroup(layout, "bottom");
+    expect(groupOf(layout, "console")).toEqual(tabs("bottom", ["console"]));
+    expect(takesNoRoom(groupOf(layout, "console")!)).toBe(false);
+    // Revealing a panel in a folded group opens it; an open one is left as it is.
+    const revealed = revealPanel(toggleFoldedGroup(ide(), "main"), "graph");
+    expect(groupOf(revealed, "graph")).toEqual({
+      ...tabs("main", ["scene", "graph"]),
+      active: "graph",
+    });
+    expect(takesNoRoom((ide().root as Split).children[1]!)).toBe(false);
+  });
+
+  it("gives a folded group none of its split's room when a neighbour is resized with Shift", () => {
+    const layout: Layout = {
+      root: split(
+        "outer",
+        "row",
+        [
+          split("left", "column", [{ ...tabs("a", ["a"]), basis: 100 }, tabs("b", ["b"])]),
+          split("right", "column", [
+            { ...tabs("c", ["c"]), basis: 50, folded: true },
+            { ...tabs("d", ["d"]), folded: true },
+            tabs("e", ["e"]),
+          ]),
+        ],
+        [0.5, 0.5],
+      ),
+      floating: [],
+    };
+    // Along the folded groups' own axis: their basis is no share of the change.
+    const column = resizeSplit(layout, "right", 1, 100, 1000, { proportional: true }).root as Split;
+    expect((column.children[1] as Split).children[0]!.basis).toBe(50);
+  });
+
   it("keeps a collapsed sidebar collapsed when it stands in for its split", () => {
     let layout = dockToEdge(ide(), "console", mainArea, "left", 300);
     layout = movePanel(layout, "scene", "group1", "bottom");
@@ -520,6 +600,7 @@ describe("a dock layout", () => {
       JSON.stringify({ root: { id: "x", kind: "tabs", panels: [1], active: "" }, floating: [] }),
       JSON.stringify({ root: { ...tabs("x", []), basis: "wide" }, floating: [] }),
       JSON.stringify({ root: { ...tabs("x", []), collapsed: "yes" }, floating: [] }),
+      JSON.stringify({ root: { ...tabs("x", []), folded: "yes" }, floating: [] }),
       JSON.stringify({
         root: { id: "s", kind: "split", direction: "up", children: [], sizes: [] },
         floating: [],

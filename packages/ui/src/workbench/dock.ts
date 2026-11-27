@@ -25,6 +25,8 @@ export interface TabGroup extends Sized {
   id: string;
   panels: string[];
   active: string;
+  /** Folded to its header: its tabs shown, its panels not, taking no share of its split. */
+  folded?: boolean;
 }
 
 export interface Split extends Sized {
@@ -197,7 +199,8 @@ export function normalise(node: DockNode | null): DockNode | null {
       children.push(...tidy.children);
       sizes.push(...tidy.sizes.map((share) => share * size));
     } else {
-      children.push(tidy);
+      // Only a column folds its groups: one left in a row is open.
+      children.push(node.direction === "column" ? tidy : unfolded(tidy));
       sizes.push(size);
     }
   });
@@ -206,17 +209,24 @@ export function normalise(node: DockNode | null): DockNode | null {
   return { ...node, children, sizes: scaled(sizes) };
 }
 
+/** A node open, if it is a group folded to its header. */
+function unfolded(node: DockNode): DockNode {
+  if (node.kind !== "tabs" || !node.folded) return node;
+  const { folded: _, ...open } = node;
+  return open;
+}
+
 function tidy(layout: Layout): Layout {
   const out: Layout = {
     root: normalise(layout.root),
     floating: layout.floating.flatMap((floating) => {
       const root = normalise(floating.root);
-      return root ? [{ ...floating, root: unsized(root) }] : [];
+      return root ? [{ ...floating, root: unsized(unfolded(root)) }] : [];
     }),
   };
   if (out.root) {
-    // Root sizing is immaterial, but a lone sidebar can still be folded.
-    const { basis: _, ...root } = out.root;
+    // Root sizing is immaterial, but a lone sidebar can still be collapsed; no column folds it.
+    const { basis: _, ...root } = unfolded(out.root);
     out.root = root;
   }
   const maximized = layout.maximized;
@@ -403,10 +413,18 @@ export function raiseFloating(layout: Layout, window: string): Layout {
 export const closeFloating = (layout: Layout, window: string): Layout =>
   tidy({ ...layout, floating: layout.floating.filter((floating) => floating.id !== window) });
 
-/** The boundary after child `index` moved by `delta` pixels, the split being `length` long. */
+/** The next child after `index` not folded to its header, or -1. */
+const openAfter = (node: Split, index: number) =>
+  node.children.findIndex((child, i) => i > index && !(child.kind === "tabs" && child.folded));
+
+/**
+ * The boundary after child `index` moved by `delta` pixels, the split being
+ * `length` long: between it and the next child not folded, the folded ones between left as they are.
+ */
 function movedBoundary(node: Split, index: number, delta: number, length: number): Split {
+  const next = openAfter(node, index);
   const a = node.children[index];
-  const b = node.children[index + 1];
+  const b = node.children[next];
   if (!a || !b || length <= 0) return node;
   const children = [...node.children];
   if (a.basis !== undefined || b.basis !== undefined) {
@@ -414,35 +432,40 @@ function movedBoundary(node: Split, index: number, delta: number, length: number
     if (a.basis !== undefined)
       children[index] = { ...a, basis: Math.max(minBasis, a.basis + delta) };
     if (b.basis !== undefined)
-      children[index + 1] = { ...b, basis: Math.max(minBasis, b.basis - delta) };
+      children[next] = { ...b, basis: Math.max(minBasis, b.basis - delta) };
     return { ...node, children };
   }
   const sizes = [...node.sizes];
   const shareA = sizes[index]!;
-  const shareB = sizes[index + 1]!;
+  const shareB = sizes[next]!;
   // Shares are of what the fixed children leave.
   const fixed = node.children.reduce((sum, child) => sum + (child.basis ?? 0), 0);
   const share = delta / Math.max(1, length - fixed);
   const clamped = Math.min(shareB - minShare, Math.max(minShare - shareA, share));
   sizes[index] = shareA + clamped;
-  sizes[index + 1] = shareB - clamped;
+  sizes[next] = shareB - clamped;
   return { ...node, sizes };
 }
 
+/** A node given none of its split's room: collapsed away, or a group folded to its header. */
+export const takesNoRoom = (node: DockNode): boolean =>
+  !!node.collapsed || (node.kind === "tabs" && !!node.folded);
+
 /** Each child's pixels along a split `length` long, as the view lays them out. */
 function pixelsOf(split: Split, length: number): number[] {
-  // A collapsed child is hidden: it takes nothing from the others.
+  // A collapsed child is hidden, a folded one only its header: they take nothing from the others.
   const fixed = split.children.reduce(
-    (sum, child) => sum + (child.collapsed ? 0 : (child.basis ?? 0)),
+    (sum, child) => sum + (takesNoRoom(child) ? 0 : (child.basis ?? 0)),
     0,
   );
   const shared = split.children.reduce(
-    (sum, child, i) => sum + (!child.collapsed && child.basis === undefined ? split.sizes[i]! : 0),
+    (sum, child, i) =>
+      sum + (!takesNoRoom(child) && child.basis === undefined ? split.sizes[i]! : 0),
     0,
   );
   const free = Math.max(1, length - fixed);
   return split.children.map((child, i) =>
-    child.collapsed ? 0 : (child.basis ?? (split.sizes[i]! / (shared || 1)) * free),
+    takesNoRoom(child) ? 0 : (child.basis ?? (split.sizes[i]! / (shared || 1)) * free),
   );
 }
 
@@ -526,15 +549,24 @@ function pathTo(node: DockNode, id: string): string[] {
   return [];
 }
 
-/** Shows a panel: its tab active, and every collapsed sidebar around it open. */
+/** Shows a panel: its tab active, its group unfolded, and every collapsed sidebar around it open. */
 export function revealPanel(layout: Layout, panel: string): Layout {
   const group = groupOf(layout, panel);
   if (!group) return layout;
   const path = new Set(rootsOf(layout).flatMap((root) => pathTo(root, group.id)));
-  return mapNodes(activate(layout, panel), (node) =>
+  const shown = mapNodes(activate(layout, panel), (node) =>
     path.has(node.id) && node.collapsed ? sized(node, { basis: node.basis }) : node,
   );
+  return group.folded ? toggleFoldedGroup(shown, group.id) : shown;
 }
+
+/** Folds a group to its header, or opens it again: its size in its split kept for then. */
+export const toggleFoldedGroup = (layout: Layout, group: string): Layout =>
+  mapGroups(layout, (g) => {
+    if (g.id !== group) return g;
+    const { folded, ...rest } = g;
+    return folded ? rest : { ...rest, folded: true };
+  });
 
 /** Folds a fixed-size node away, or opens it again: a sidebar's toggle. */
 export const toggleCollapsedNode = (layout: Layout, node: string): Layout =>
@@ -592,6 +624,7 @@ function isNode(value: unknown): value is DockNode {
   if (value.collapsed !== undefined && typeof value.collapsed !== "boolean") return false;
   if (value.kind === "tabs")
     return (
+      (value.folded === undefined || typeof value.folded === "boolean") &&
       Array.isArray(value.panels) &&
       value.panels.every((panel) => typeof panel === "string") &&
       typeof value.active === "string"

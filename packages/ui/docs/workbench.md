@@ -170,6 +170,15 @@ The pure operations `showSidebarPanel`, `toggleSidebarPanel` and
 its existing Show commands through `showSidebarPanel`; it owns no rail or
 sidebar interaction logic.
 
+A dock that is one editor's parts, nested in a panel of the app's (an asset's
+tab), is drawn with `variant="sections"`: a group's header is a quiet heading
+(small, uppercase, muted, no ×; Delete and its menu still close a tab), a lone
+part that does not fold with nothing in its header has no header at all, and
+a column's parts stack from the top as an accordion, each as tall as its
+content (no line between them; squeezed, a part scrolls), the room left below
+the last; with `foldable` a part folds by a click anywhere on its heading or
+Enter/Space on its tab.
+
 `WindowLayer` and `Window` are free-floating windows of their own (`createWindowStore`, `openWindowIn`).
 
 ## Views
