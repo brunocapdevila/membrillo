@@ -4,6 +4,8 @@ An editor's shell for React, on membrillo-ui: the frame, a menu bar and a comman
 [`milundo-commands`](../../../milundo-kit/packages/milundo-commands/README.md) registry, dockable panels in tab groups
 and floating windows, a pan-and-zoom viewport, an inspector and a resource explorer. The view-local models are plain
 data and pure functions (`dock.ts`, `windows.ts`, `viewport.ts`, `explorer.ts`, tested whole); the views draw them.
+What only a layout shows is tested in real browsers (`browser/`, `vp run test:browser` here, the
+`membrillo-workbench:browser` suite): the explorer's entries scrolled under its bar, a row chosen revealed.
 
 ## The rule: pure view
 

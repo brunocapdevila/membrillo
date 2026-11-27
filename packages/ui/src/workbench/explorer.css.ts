@@ -81,6 +81,18 @@ export const top = style({
   gap: vars.space["1"],
   padding: vars.space["2"],
   borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
+  selectors: {
+    // The entries scrolled under it, the bar shows its edge: the rows pass under a line rather
+    // than vanish under the filter. Drawn as a background, under the border, so a theme whose
+    // separator is a line keeps that line and one with none (stock) gets the border's.
+    "[data-entries-scrolled] > &": {
+      backgroundImage: `linear-gradient(${vars.color.border}, ${vars.color.border})`,
+      backgroundOrigin: "border-box",
+      backgroundPosition: "bottom",
+      backgroundSize: `100% ${vars.border.thin}`,
+      backgroundRepeat: "no-repeat",
+    },
+  },
 });
 
 export const crumbs = style({

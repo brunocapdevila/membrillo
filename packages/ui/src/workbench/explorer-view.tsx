@@ -519,6 +519,7 @@ function ResourceExplorer<R extends Resource>({
 
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = scrollTop;
+    markScrolled(main.current);
     // Collections arrive asynchronously; restore again when their rows become available.
     // The scroll handler owns changes made by the person (noted in the model as they come).
   }, [order, view, scrollTop]);
@@ -592,10 +593,17 @@ function ResourceExplorer<R extends Resource>({
     () => (revealKey === undefined ? undefined : resources.find((one) => one.key === revealKey)),
     [revealKey, resources],
   );
+  // The row chosen when the reveal below last ran: a choice told again (a host on mount, its tab
+  // focused again) is no new choice, and leaves the list where the person scrolled it.
+  const chosenBefore = useRef(chosen);
   useEffect(() => {
+    const before = chosenBefore.current;
+    chosenBefore.current = chosen;
     if (!resource) return;
     if (resource.key === chosen && state.reveal !== resource.key) return;
     if (state.reveal === resource.key && byKey.has(resource.key)) {
+      // Among the entries already, it may still be scrolled out of sight, or half under the bar.
+      if (before !== resource.key) reveal.current = resource.key;
       model.update({ reveal: undefined });
       return;
     }
@@ -650,7 +658,7 @@ function ResourceExplorer<R extends Resource>({
     if (!row) return;
     reveal.current = undefined;
     row.scrollIntoView({ block: "nearest" });
-  }, [order, chosen, view]);
+  }, [order, chosen, view, state.reveal]);
 
   const handleItemKey = (event: KeyboardEvent) => {
     if (!main.current?.contains(event.target as Node)) return false;
@@ -911,7 +919,10 @@ function ResourceExplorer<R extends Resource>({
       "data-explorer-content": true,
       className: css.main,
       ref: main,
-      onScroll: (event) => setScrollTop(event.currentTarget.scrollTop),
+      onScroll: (event) => {
+        markScrolled(event.currentTarget);
+        setScrollTop(event.currentTarget.scrollTop);
+      },
     },
     ...chrome,
     body,
@@ -980,6 +991,17 @@ function hasResourcePictures(
     icon !== undefined ||
     entries.some((entry) => entry.kind === "folder")
   );
+}
+
+/**
+ * Marks the explorer whose entries are scrolled from their top, so its bar draws the edge they
+ * pass under: in a theme with no separator a row cut there would be cut along nothing. Written
+ * on the element, not through state, so a scroll draws nothing again.
+ */
+function markScrolled(content: HTMLElement | null) {
+  content
+    ?.closest("[data-explorer]")
+    ?.toggleAttribute("data-entries-scrolled", content.scrollTop > 0);
 }
 
 function ExplorerFrame({ children }: { children?: ReactNode }) {
