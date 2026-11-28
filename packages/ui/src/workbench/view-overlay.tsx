@@ -5,6 +5,8 @@ export interface ViewOverlayProps {
   /** Marks, at points of the surface it covers. */
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;
+  /** Over a surface that draws in layers of its own (React Flow's nodes): its level among them. */
+  zIndex?: number;
 }
 
 /**
@@ -12,9 +14,13 @@ export interface ViewOverlayProps {
  * of it: other people's pointers, pins. It covers its positioned parent and
  * takes no pointer: what is under it is clicked through it.
  */
-export function ViewOverlay({ children, ref }: ViewOverlayProps) {
+export function ViewOverlay({ children, ref, zIndex }: ViewOverlayProps) {
   return (
-    <div ref={ref} className={css.viewOverlay}>
+    <div
+      ref={ref}
+      className={css.viewOverlay}
+      style={zIndex === undefined ? undefined : { zIndex }}
+    >
       {children}
     </div>
   );
