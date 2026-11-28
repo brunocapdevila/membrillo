@@ -128,6 +128,14 @@ export {
   type DateRangePickerProps,
   type TimeFieldProps,
 } from "./dates.tsx";
+export {
+  Avatar,
+  type AvatarPerson,
+  type AvatarProps,
+  AvatarStack,
+  type AvatarStackProps,
+  initialOf,
+} from "./avatar.tsx";
 export { Badge, type BadgeProps } from "./badge.tsx";
 export {
   DropZone,
