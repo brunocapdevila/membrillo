@@ -63,7 +63,8 @@ export interface AvatarStackProps {
 /** People in a row, each over the one before: the first `max`, then how many more. */
 export function AvatarStack({ "aria-label": label, people, max = 5 }: AvatarStackProps) {
   const fits = people.length <= max;
-  const shown = fits ? people : people.slice(0, Math.max(0, max - 1));
+  // One at the least before "+N": the first (this person, in a presence) never hidden.
+  const shown = fits ? people : people.slice(0, Math.max(1, max - 1));
   const rest = people.slice(shown.length);
   const named = rest.map((one) => one.label ?? one.name).join(", ");
   return (
