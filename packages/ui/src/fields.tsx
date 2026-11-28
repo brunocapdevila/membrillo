@@ -20,7 +20,7 @@ import {
   type FieldVariants,
 } from "membrillo-design/styles/field";
 import { menu, menuCheck, menuItem, menuLabel } from "membrillo-design/styles/menu";
-import { useRef, type ReactNode } from "react";
+import { type ContextType, useContext, useRef, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import {
   Button as AriaButton,
@@ -33,6 +33,7 @@ import {
   ListBox,
   ListBoxItem,
   NumberField as AriaNumberField,
+  NumberFieldStateContext,
   SearchField as AriaSearchField,
   Select as AriaSelect,
   SelectValue,
@@ -58,6 +59,7 @@ import { useControlledState } from "./controlled-state.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "./choice-filter.css.ts";
 import { Popover } from "./popover.tsx";
+import { steppedValue } from "./number-keys.ts";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 
@@ -124,6 +126,7 @@ const plainNumber: Intl.NumberFormatOptions = { useGrouping: false, maximumFract
 /**
  * A number field whose label scrubs: drag it sideways to change the value,
  * shift for ten times faster, alt for ten times finer, as Blender and Unity do.
+ * Its arrow keys go ten steps at a time with Shift (`steppedValue`).
  */
 export function NumberField({
   label,
@@ -145,6 +148,10 @@ export function NumberField({
 }: NumberFieldProps) {
   const [current, setCurrent] = useControlledState(value, defaultValue ?? 0, onChange);
   const start = useRef({ value: 0, dragged: 0 });
+  /** The field's own state, as React Aria keeps it: what is typed, committed with Shift's arrows. */
+  const fieldState = useRef<NumberFieldState | null>(null);
+  /** Whether something was typed since the last step: what Shift's arrows commit first. */
+  const typed = useRef(false);
   const perPixel = scrubStep ?? step ?? 1;
   const decimals = Math.max(0, -Math.floor(Math.log10(perPixel)));
   const { moveProps } = useMove({
@@ -183,13 +190,39 @@ export function NumberField({
       step={step}
       className={withClass(field({ layout }), className)}
     >
+      <FieldState into={fieldState} />
       {label && (
         <Label {...moveProps} className={scrubLabel}>
           {label}
         </Label>
       )}
-      <Group className={inputGroup}>
-        <Input className={groupedInput} placeholder={placeholder} />
+      <Group
+        className={inputGroup}
+        // Before the field's own arrows (its spin button's): one press, one change.
+        onKeyDownCapture={(event) => {
+          const state = fieldState.current;
+          const range = { step: stepOf(step, formatOptions), minValue, maxValue };
+          if (!state || props.isReadOnly || props.isDisabled) return;
+          if (steppedValue(0, event, range) === null) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const key = { key: event.key, shiftKey: event.shiftKey };
+          // What is typed first, as the field's own arrows take it; then ten steps from there.
+          // (Only what is typed: a commit of what is shown puts it back over the step.)
+          if (typed.current) state.commit();
+          typed.current = false;
+          setTimeout(() => {
+            const next = steppedValue(fieldState.current?.numberValue ?? current, key, range);
+            if (next !== null) setCurrent(next);
+          }, 0);
+        }}
+      >
+        <Input
+          className={groupedInput}
+          placeholder={placeholder}
+          onInput={() => (typed.current = true)}
+          onBlur={() => (typed.current = false)}
+        />
         {steppers && (
           <>
             <AriaButton slot="decrement" className={groupButton}>
@@ -205,6 +238,19 @@ export function NumberField({
     </AriaNumberField>
   );
 }
+
+/** A number field's state, as React Aria keeps it (its context's, no package of its own). */
+type NumberFieldState = NonNullable<ContextType<typeof NumberFieldStateContext>>;
+
+/** Hands the enclosing number field's state to `into`, each render (it draws nothing). */
+function FieldState({ into }: { into: { current: NumberFieldState | null } }) {
+  into.current = useContext(NumberFieldStateContext);
+  return null;
+}
+
+/** A field's step as its own arrows go: given, else React Aria's (a percent's 1%, else 1). */
+const stepOf = (step: number | undefined, format: Intl.NumberFormatOptions | undefined) =>
+  step ?? (format?.style === "percent" ? 0.01 : 1);
 
 /** One option of a Select or ComboBox: a menu-like row with a check when chosen. */
 export function Option({

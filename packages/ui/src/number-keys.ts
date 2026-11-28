@@ -1,0 +1,49 @@
+/**
+ * The arrow keys of a number field with Shift held: ten steps at a time, as its
+ * label's scrub goes ten times faster with Shift. Plain arrows, Page Up and
+ * Down, Home and End are left to the field itself. (No finer Alt: a field
+ * keeps its values on its step, and would round a tenth of one away.)
+ */
+
+export interface NumberKey {
+  key: string;
+  shiftKey: boolean;
+}
+
+export interface NumberRange {
+  /** The field's step: what its own arrows go by. Default 1. */
+  step?: number;
+  minValue?: number;
+  maxValue?: number;
+}
+
+/** The decimals `step` is written with: 0.25 two, 5 none. */
+const decimalsOf = (step: number) => {
+  const [, fraction = ""] = String(step).split(".");
+  const exponent = /e-(\d+)$/.exec(String(step));
+  return exponent ? Number(exponent[1]) + fraction.replace(/e.*$/, "").length : fraction.length;
+};
+
+/**
+ * The value `key` gives a field at `value`, or null for a key it leaves to the
+ * field (no Shift, not an arrow up or down) or a step that is none (0, below,
+ * not a number). Ten steps on, on the field's grid (its steps from its
+ * minimum, or from 0), held to its range, never "-0".
+ */
+export function steppedValue(
+  value: number,
+  key: NumberKey,
+  range: NumberRange = {},
+): number | null {
+  const direction = key.key === "ArrowUp" ? 1 : key.key === "ArrowDown" ? -1 : 0;
+  const step = range.step ?? 1;
+  if (direction === 0 || !key.shiftKey || !(step > 0) || !Number.isFinite(step)) return null;
+  const from = Number.isNaN(value) ? 0 : value;
+  const base = Number.isFinite(range.minValue) ? range.minValue! : 0;
+  const snapped = base + Math.round((from + direction * step * 10 - base) / step) * step;
+  const clamped = Math.min(
+    range.maxValue ?? Infinity,
+    Math.max(range.minValue ?? -Infinity, snapped),
+  );
+  return Number(clamped.toFixed(decimalsOf(step))) || 0;
+}
