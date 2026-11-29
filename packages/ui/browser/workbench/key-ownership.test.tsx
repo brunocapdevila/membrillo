@@ -26,7 +26,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandsProvider, useKeyClaim } from "../src/index.ts";
+import { CommandsProvider, createKeyRouter, useKeyClaim } from "../src/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -282,15 +282,19 @@ it("a menu's item picked with the mouse, then Space: the menu does not open agai
   expect(menuOpen()).toBe(false);
 });
 
-it("a menu opened and closed from the keyboard: focus back on its trigger, Space opens it again", async () => {
+it("a menu closed from the keyboard gives focus back to its trigger: Space is the app's again, Enter opens it", async () => {
   const trigger = mountMenu();
   await walkTo(trigger);
   await userEvent.keyboard("{Enter}");
   await until(menuOpen, "the menu to open");
   await userEvent.keyboard("{Escape}");
   await until(() => !menuOpen() && document.activeElement === trigger, "focus back on the trigger");
+  // Focus a popup gives back is not the keyboard walking (melidrome's transport plays on Space).
   await userEvent.keyboard(" ");
-  await until(menuOpen, "Space to open the menu again");
+  await frames(4);
+  expect(menuOpen()).toBe(false);
+  await userEvent.keyboard("{Enter}");
+  await until(menuOpen, "Enter to open the menu again");
 });
 
 /** An app whose Space is a claim, with its press and its release (a tap plays, a hold pans). */
@@ -363,4 +367,51 @@ it("a claimed Space: a control walked onto keeps it, a field typed in keeps it, 
   await userEvent.click(document.body);
   await userEvent.keyboard(" ");
   expect(heard).toEqual(["down", "up"]);
+});
+
+it("one router for the page: a provider given the app's router runs its commands and claims through it, once", async () => {
+  const keys = createKeyRouter();
+  const detach = keys.attach(window);
+  const registry: Commands = createCommands({ platform: "mac" });
+  const heard: string[] = [];
+  registry.register({
+    id: "home",
+    title: "Home",
+    keybinding: "Home",
+    run: () => void heard.push("command Home"),
+  });
+  // The app's own claim, made on its router before any provider (melidrome's computer keys).
+  const removeEarly = keys.claim({
+    takes: (event) => event.key === "a",
+    down: () => heard.push("claim a"),
+    rank: 0,
+  });
+  function Claims() {
+    useKeyClaim({
+      takes: (event) => event.code === "Space",
+      down: () => heard.push("claim Space"),
+      rank: 1,
+    });
+    return null;
+  }
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  flushSync(() =>
+    root.render(
+      <CommandsProvider registry={registry} keys={keys}>
+        <Claims />
+        <Button>Loop</Button>
+      </CommandsProvider>,
+    ),
+  );
+  cleanup = () => {
+    root.unmount();
+    host.remove();
+    removeEarly();
+    detach();
+  };
+  await userEvent.click(document.querySelector("button")!);
+  await userEvent.keyboard(" a{Home}");
+  expect(heard).toEqual(["claim Space", "claim a", "command Home"]);
 });

@@ -113,19 +113,23 @@ export interface KeyOwnership {
 
 export function createKeyOwnership({ inFront }: KeyOwnershipOptions = {}): KeyOwnership {
   /**
-   * The elements the keyboard brought focus to since the pointer was last used: focus given back
-   * to one (a menu closed with Escape, back on its trigger) is still the keyboard's. Any pointer
-   * press starts the list again.
+   * The element the keyboard walked focus onto (Tab, an arrow). Focus given back to a control by a
+   * popup closing is not walking, however the popup was used: chosen from with Enter, its trigger
+   * leaves Space to the app again (melidrome's transport plays), and Enter opens it again.
    */
-  let reached = new WeakSet<Element>();
+  let walked: Element | null = null;
   let walking = false;
+  /** Whether the pointer, not the keyboard, was used last: only then is a control marked landed. */
+  let pointerLast = false;
+  /** The element walked onto when the window lost focus: focus coming back to it is still walked. */
+  let leftWith: Element | null = null;
   const owns = (event: KeyboardEvent) => {
     const at = event.target instanceof Node ? event.target.ownerDocument : globalThis.document;
     const focused = at?.activeElement ?? null;
     if (event.isComposing || takesText(event.target) || takesText(focused)) return true;
     if (!focused || focused.closest(surfaces)) return !!focused;
     if (inFront?.(focused)) return false;
-    const walkedHere = reached.has(focused);
+    const walkedHere = focused === walked;
     if (focused.closest(lists)) return !activating(event) || walkedHere;
     if (moving.has(event.key) && focused.closest(ranged)) return true;
     return (
@@ -145,20 +149,32 @@ export function createKeyOwnership({ inFront }: KeyOwnershipOptions = {}): KeyOw
       const key = (event: Event) => {
         const press = event as KeyboardEvent;
         walking = walks.has(press.key) && !press.metaKey && !press.ctrlKey && !press.altKey;
+        pointerLast = false;
       };
       const pointer = () => {
         walking = false;
-        reached = new WeakSet();
+        walked = null;
+        leftWith = null;
+        pointerLast = true;
       };
       const focus = (event: Event) => {
         const element = event.target;
+        // The window coming back (⌘-Tab away and back) gives focus back to where it was: walked
+        // there before, still walked.
+        const back = element instanceof Element && element === leftWith;
+        leftWith = null;
+        walked = (walking || back) && element instanceof Element ? element : null;
         if (!(element instanceof Element)) return;
-        if (walking) reached.add(element);
         // Walked onto: a mark left from before (no focus-out comes from a control disabled or
-        // hidden while focused) goes.
-        if (reached.has(element)) element.removeAttribute(landedFocus);
+        // hidden while focused) goes. The mark (no keyboard ring) is for a control the pointer put
+        // focus on: given back by a popup used from the keyboard, the ring stays, so a keyboard
+        // user always sees where focus is, though Space there is the app's.
+        if (walked || !pointerLast) element.removeAttribute(landedFocus);
         else if (element.matches(pressed) && !takesText(element))
           element.setAttribute(landedFocus, "");
+      };
+      const away = (event: Event) => {
+        if (event.target === target) leftWith = walked;
       };
       const unfocus = (event: Event) => {
         if (event.target instanceof Element) event.target.removeAttribute(landedFocus);
@@ -167,7 +183,9 @@ export function createKeyOwnership({ inFront }: KeyOwnershipOptions = {}): KeyOw
       target.addEventListener("pointerdown", pointer, true);
       target.addEventListener("focusin", focus, true);
       target.addEventListener("focusout", unfocus, true);
+      target.addEventListener("blur", away);
       return () => {
+        target.removeEventListener("blur", away);
         target.removeEventListener("keydown", key, true);
         target.removeEventListener("pointerdown", pointer, true);
         target.removeEventListener("focusin", focus, true);

@@ -59,8 +59,8 @@ export {
   useKeybindingLabel,
   useKeyClaim,
   useRunCommand,
-  type KeyClaim,
 } from "./keyboard.tsx";
+export { createKeyRouter, type KeyClaim, type KeyRouter } from "./key-router.ts";
 export {
   controlKey,
   createKeyOwnership,

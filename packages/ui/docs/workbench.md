@@ -28,17 +28,21 @@ App models live in the app or its `milundo-*` packages, never here.
   context key from focus, read again from the focused element before each press (`isTextField`: a text input, a
   text area, anything editable), so a focused text field keeps its own keys (`Mod+Z`, Backspace, letters). A
   focused select keeps only its plain keys (no Mod, Ctrl or Alt); every chord, ⌘Z and ⌘C too, still runs commands.
-  Who has a control key (Space, Enter, the arrows, Home, End, Page Up and Down) is **key ownership**'s to say
-  (`createKeyOwnership`, `src/key-ownership.ts`; the provider makes its own, or takes one as `ownership`), decided
-  before the focused control hears it (React Aria's buttons stop Space on their element): open surfaces and lists keep
-  their keys; a slider, a tab list or a select keeps its arrows however focus came; any control keeps Space and Enter
-  once the keyboard walked onto it (Tab, an arrow), and none after a click or a popup closing on it. So Space after
-  clicking a button, a select, a tab or a checkbox runs the app's binding (play) and never presses it again, and its
-  release is the app's too. Where focus goes is untouched: a dialog still gives focus back to its trigger. A control
-  focus only landed on is marked `data-landed-focus`, and membrillo's base styles draw no keyboard ring on it. The
-  rule is melidrome's keyboard router's (#788), which now asks it before its own claims (the computer keys, the
-  transport). Real browsers prove it, every kind of control clicked or walked onto
-  (`browser/key-ownership.test.tsx`, `vp run test:browser` here).
+  A page's keys go through **one key router** (`createKeyRouter`, `src/key-router.ts`; the provider makes its own, or
+  shares one an app made and attached before as `keys`, as melidrome's world does through `Composer.Root`'s `keys`),
+  in one order: what focus is on, by **key ownership**'s rule (`createKeyOwnership`, `src/key-ownership.ts`); then the
+  app's **claims** (`useKeyClaim`, or `keys.claim`: a key with its press and its release, a note held, a tap that plays
+  and a hold that pans, ranked: melidrome's computer keys before its transport); then the commands. Open surfaces and
+  lists keep their keys; a slider, a tab list or a select keeps its arrows however focus came; any control keeps Space
+  and Enter once the keyboard walked onto it (Tab, an arrow), and none after
+  a click or a popup closing on it: Space and Enter there are decided before the control hears them (React Aria's
+  buttons stop Space on their element), Space is never the control's, Enter only where nothing of the app's takes it.
+  Every other key is heard after what focus is on, so a widget handling its own keys still does. A key a claim or the
+  app took has its repeats and release too, wherever focus went; the window losing focus lets it go. Where focus goes
+  is untouched: a dialog still gives focus back to its trigger. A control focus only landed on is marked
+  `data-landed-focus`, and membrillo's base styles draw no keyboard ring on it. Real browsers prove it, every kind of
+  control clicked or walked onto, claims and one router shared (`browser/key-ownership.test.tsx`, `vp run
+test:browser` here).
   `useCommand` and `useCommandList` register commands while a component is mounted, each replacing one of its id
   (the one before answers again after); one that does not parse goes to the provider's `onError` (`console.error`).
   So does a command that fails, run from a menu, the palette or a key (unless the registry has its own `onError`);
