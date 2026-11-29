@@ -1,0 +1,178 @@
+/**
+ * Who has a key: what focus is on, or the app (its shortcuts, its transport). One written order,
+ * not each listener guessing from where focus is, and never where focus goes: a dialog still
+ * gives focus back to its trigger, a select to itself.
+ *
+ * 1. **What keys are typed into, or a surface open over the page** (a text field, a dialog, a
+ *    menu, a listbox): theirs, all of them.
+ * 2. **A list a letter finds in** (a tree, a grid, a select): its letters and moving keys however
+ *    focus came; Space and Enter once the keyboard walked onto it.
+ * 3. **A control with a value or a place** (a slider, a spin button, a tab list): its moving keys
+ *    (the arrows, Home, End) however focus came.
+ * 4. **Any control**: its activation keys (Space, Enter) and moving keys once the keyboard walked
+ *    onto it (Tab, an arrow). A control a click or a closing popup left focused has none: a click
+ *    is not the keyboard moving to it, so Space after a click is the app's (play), not the
+ *    clicked button's, select's, tab's or checkbox's.
+ *
+ * Everything else is the app's. Taken from melidrome's keyboard router (#788), where it was
+ * proven, and made the workbench's for every app: the commands provider asks it before running
+ * a key, and melidrome's router before its claims.
+ */
+
+/** Surfaces open over the page: every key theirs. */
+const surfaces =
+  "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-holds-space]";
+/** Lists a letter finds an item in: their letters and moving keys however focus came. */
+const lists = "[role=tree], [role=treegrid], [role=grid], select";
+/** Controls Space or Enter presses, toggles or opens: theirs once the keyboard walked onto them. */
+const pressed =
+  "button, a[href], input:not([type=range]), select, [role=button], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=combobox], [aria-haspopup]";
+/**
+ * The keys that activate a control, by what they are (`key`, as commands match them): Space and
+ * Enter, the numpad's Enter too.
+ */
+const activating = (event: KeyboardEvent) => event.key === " " || event.key === "Enter";
+/**
+ * The keys that move within a control: a value's least, a list's first, a step. By `key`, so the
+ * numpad's arrows with NumLock off are arrows too.
+ */
+const moving = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+/** Controls with a value or a place the moving keys move, however focus came. */
+const ranged =
+  "input, select, [role=slider], [role=spinbutton], [role=combobox], [role=tablist], [role=radiogroup]";
+/**
+ * A key a focused control takes for itself, on its own element, before the page hears it (React
+ * Aria's buttons stop Space there): whoever decides who has it must do so before the control.
+ */
+export const controlKey = (event: KeyboardEvent): boolean =>
+  plain(event) && (activating(event) || moving.has(event.key));
+
+const plain = (event: KeyboardEvent) => !event.metaKey && !event.ctrlKey && !event.altKey;
+
+/** The keys that walk focus: the focus they bring is the keyboard's. */
+const walks = new Set(["Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+
+const notText = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+/** What keys are typed into: an input that takes text, a text area, anything editable. */
+export const takesText = (node: EventTarget | null): boolean =>
+  node instanceof HTMLElement &&
+  (node.isContentEditable ||
+    node instanceof HTMLTextAreaElement ||
+    (node instanceof HTMLInputElement && !notText.has(node.type)));
+
+/**
+ * On a control focus landed on without the keyboard walking there (a click, a popup closing): the
+ * browser would draw the keyboard's ring on it at the next key (Chromium does after any click),
+ * as if it had been walked onto, while its keys are the app's. membrillo's base styles hide it.
+ */
+export const landedFocus = "data-landed-focus";
+
+export interface KeyOwnershipOptions {
+  /**
+   * Whether focus on this element names the editor in front, so its keys are the app's (a
+   * document's tab, in an editor of documents). None by default.
+   */
+  inFront?: (focused: Element) => boolean;
+}
+
+export interface KeyOwnership {
+  /** Whether what focus is on has this key: then nothing of the app's acts on it. */
+  owns(event: KeyboardEvent): boolean;
+  /**
+   * Whether this is Space or Enter on a control focus only landed on (a button, a select, a tab,
+   * a checkbox, a list's row, clicked or given focus back by a popup after a click): not the
+   * control's, though it would take it on its own element first. Space is never the control's
+   * then, whether or not the app binds it; Enter is the app's only where it binds it (a row
+   * clicked, then Enter, still opens it). Only these are decided before the control hears them;
+   * a widget the rule does not know (a viewport, a splitter) always hears its keys.
+   */
+  landedActivation(event: KeyboardEvent): boolean;
+  /** Follows how focus comes in `target` (the window): walked by the keyboard or landed. Its removal. */
+  attach(target: EventTarget): () => void;
+}
+
+export function createKeyOwnership({ inFront }: KeyOwnershipOptions = {}): KeyOwnership {
+  /**
+   * The elements the keyboard brought focus to since the pointer was last used: focus given back
+   * to one (a menu closed with Escape, back on its trigger) is still the keyboard's. Any pointer
+   * press starts the list again.
+   */
+  let reached = new WeakSet<Element>();
+  let walking = false;
+  const owns = (event: KeyboardEvent) => {
+    const at = event.target instanceof Node ? event.target.ownerDocument : globalThis.document;
+    const focused = at?.activeElement ?? null;
+    if (event.isComposing || takesText(event.target) || takesText(focused)) return true;
+    if (!focused || focused.closest(surfaces)) return !!focused;
+    if (inFront?.(focused)) return false;
+    const walkedHere = reached.has(focused);
+    if (focused.closest(lists)) return !activating(event) || walkedHere;
+    if (moving.has(event.key) && focused.closest(ranged)) return true;
+    return (
+      walkedHere &&
+      focused.closest(pressed) !== null &&
+      (activating(event) || moving.has(event.key))
+    );
+  };
+  return {
+    owns,
+    landedActivation(event) {
+      if (!plain(event) || !activating(event) || owns(event)) return false;
+      const focused = (event.target as Node | null)?.ownerDocument?.activeElement ?? null;
+      return !!focused && focused.closest(`${pressed}, ${lists}`) !== null;
+    },
+    attach(target) {
+      const key = (event: Event) => {
+        const press = event as KeyboardEvent;
+        walking = walks.has(press.key) && !press.metaKey && !press.ctrlKey && !press.altKey;
+      };
+      const pointer = () => {
+        walking = false;
+        reached = new WeakSet();
+      };
+      const focus = (event: Event) => {
+        const element = event.target;
+        if (!(element instanceof Element)) return;
+        if (walking) reached.add(element);
+        // Walked onto: a mark left from before (no focus-out comes from a control disabled or
+        // hidden while focused) goes.
+        if (reached.has(element)) element.removeAttribute(landedFocus);
+        else if (element.matches(pressed) && !takesText(element))
+          element.setAttribute(landedFocus, "");
+      };
+      const unfocus = (event: Event) => {
+        if (event.target instanceof Element) event.target.removeAttribute(landedFocus);
+      };
+      target.addEventListener("keydown", key, true);
+      target.addEventListener("pointerdown", pointer, true);
+      target.addEventListener("focusin", focus, true);
+      target.addEventListener("focusout", unfocus, true);
+      return () => {
+        target.removeEventListener("keydown", key, true);
+        target.removeEventListener("pointerdown", pointer, true);
+        target.removeEventListener("focusin", focus, true);
+        target.removeEventListener("focusout", unfocus, true);
+      };
+    },
+  };
+}
