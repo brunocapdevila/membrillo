@@ -1,5 +1,5 @@
 import { globalStyle, createVar, style } from "@vanilla-extract/css";
-import { focusRing, focusRingReach } from "membrillo-design/styles/focus";
+import { focusRing, focusRingReach, forcedFocus } from "membrillo-design/styles/focus";
 import { menuItem } from "membrillo-design/styles/menu";
 import { nestedRadius, vars } from "membrillo-design/theme";
 
@@ -461,27 +461,30 @@ export const paletteCategory = style({
 
 // The viewport: a world that pans and zooms over a grid, screen-space overlays on top.
 
-export const viewport = style({
-  position: "relative",
-  width: "100%",
-  height: "100%",
-  overflow: "hidden",
-  outline: "none",
-  touchAction: "none",
-  background: vars.color.surface["0"],
-  // Minor lines, then every fifth one stronger.
-  backgroundImage: [
-    `linear-gradient(${vars.color.border} 1px, transparent 1px)`,
-    `linear-gradient(90deg, ${vars.color.border} 1px, transparent 1px)`,
-    `linear-gradient(${vars.color.borderStrong} 1px, transparent 1px)`,
-    `linear-gradient(90deg, ${vars.color.borderStrong} 1px, transparent 1px)`,
-  ].join(", "),
-  selectors: {
-    "&[data-ready-to-pan]": { cursor: "grab" },
-    "&[data-panning]": { cursor: "grabbing" },
-    "&:focus-visible": { boxShadow: `inset 0 0 0 2px ${vars.color.focusRing}` },
+export const viewport = style([
+  forcedFocus("&:focus-visible"),
+  {
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+    outline: "none",
+    touchAction: "none",
+    background: vars.color.surface["0"],
+    // Minor lines, then every fifth one stronger.
+    backgroundImage: [
+      `linear-gradient(${vars.color.border} 1px, transparent 1px)`,
+      `linear-gradient(90deg, ${vars.color.border} 1px, transparent 1px)`,
+      `linear-gradient(${vars.color.borderStrong} 1px, transparent 1px)`,
+      `linear-gradient(90deg, ${vars.color.borderStrong} 1px, transparent 1px)`,
+    ].join(", "),
+    selectors: {
+      "&[data-ready-to-pan]": { cursor: "grab" },
+      "&[data-panning]": { cursor: "grabbing" },
+      "&:focus-visible": { boxShadow: `inset 0 0 0 2px ${vars.color.focusRing}` },
+    },
   },
-});
+]);
 
 export const viewportWorld = style({
   position: "absolute",

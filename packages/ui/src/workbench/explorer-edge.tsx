@@ -1,6 +1,6 @@
 /** The line between two parts of the explorer, dragged to give one of them the width wanted. */
 import { splitGutter } from "membrillo-design/styles/split";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMove } from "react-aria";
 import { useExplorer } from "./explorer-context.ts";
 
@@ -60,6 +60,25 @@ export function ExplorerEdge({
   };
   // An edge gone mid-drag (its column's folder changed) gets no end of the move.
   useEffect(() => () => holdFrames(false), []);
+  // A panel at its own width (none given) is said at the width it is drawn, followed as it
+  // changes (the window narrowing), with the range its limits allow.
+  const [measured, setMeasured] = useState<number>();
+  const [range, setRange] = useState<readonly [min: number, max: number]>();
+  useLayoutEffect(() => {
+    const line = edge.current;
+    const panelOf =
+      line && (panel === "before" ? line.previousElementSibling : line.nextElementSibling);
+    if (!line) return;
+    const read = () => {
+      setRange(limits(line));
+      if (width === undefined) setMeasured(Math.round(drawn(line)));
+    };
+    read();
+    if (!panelOf || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(panelOf);
+    return () => watch.disconnect();
+  }, [width, panel]);
   const { moveProps } = useMove({
     onMoveStart() {
       setDragging(true);
@@ -79,12 +98,14 @@ export function ExplorerEdge({
     <div
       {...moveProps}
       ref={edge}
-      className={[splitGutter, className].filter(Boolean).join(" ")}
+      className={className ? `${splitGutter} ${className}` : splitGutter}
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
       aria-label={label}
-      aria-valuenow={width}
+      aria-valuenow={width ?? measured ?? 0}
+      aria-valuemin={range?.[0]}
+      aria-valuemax={range?.[1]}
       aria-valuetext={width === undefined ? "its own width" : `${width} pixels`}
       data-dragging={dragging || undefined}
       // Where the drag starts from: the panel as it is drawn, whether or not it was given a width.
