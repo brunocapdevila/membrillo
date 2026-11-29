@@ -35,5 +35,14 @@ globalStyle("[hidden]:not([hidden='until-found'])", { display: "none !important"
 globalStyle("html body", { visibility: "visible" });
 
 globalStyle(":where(:focus-visible)", focusRing);
+// A control focus only landed on (a click, a popup closing; membrillo-workbench's key ownership
+// marks it) draws no keyboard ring at the next key: its Space and Enter are the app's.
+globalStyle("[data-landed-focus]:focus-visible, [data-landed-focus][data-focus-visible]", {
+  outline: "none !important",
+});
+// A checkbox, a switch, a radio: the mark is on its hidden input, the ring on the box beside it.
+globalStyle("[data-focus-visible]:has(input[data-landed-focus]) *", {
+  outline: "none !important",
+});
 
 globalStyle("::selection", { background: vars.color.selection });
