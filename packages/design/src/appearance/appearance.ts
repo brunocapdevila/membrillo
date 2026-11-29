@@ -7,6 +7,7 @@ import {
   type ColorMode,
   type Density,
   createAppearanceState,
+  shownTheme,
 } from "./state.ts";
 
 export { colorModes, densities, type Appearance, type ColorMode, type Density } from "./state.ts";
@@ -56,32 +57,73 @@ export function createAppearance({
   onError?: (error: unknown) => void;
 }): AppearanceStore {
   const modeClasses = Object.values(colorMode);
+  const read = () => {
+    try {
+      return storageKey ? JSON.parse(localStorage.getItem(storageKey) ?? "null") : null;
+    } catch {
+      return null;
+    }
+  };
+  // The system's "more contrast", followed while the person has not chosen a theme of their own:
+  // a theme picked (and kept with the look as `themeChosen`), or one shown as a preview. A mode or
+  // a density picked is not a theme.
+  let themeChosen = read()?.themeChosen === true;
+  let previewing = false;
+  const contrast =
+    typeof matchMedia === "function" ? matchMedia("(prefers-contrast: more)") : undefined;
+  const themeOf = (appearance: Appearance<AppearanceTheme>) =>
+    shownTheme<AppearanceTheme>(appearance.theme, {
+      chose: themeChosen || previewing,
+      defaultTheme: defaults.theme,
+      moreContrast: contrast?.matches ?? false,
+      contrastTheme: (presetNames as readonly string[]).includes("contrast")
+        ? ("contrast" as AppearanceTheme)
+        : undefined,
+    });
+  let showing: Appearance<AppearanceTheme> | undefined;
   const densityClasses = Object.values(density);
   let shown: Promise<unknown> = Promise.resolve();
   const state = createAppearanceState<AppearanceTheme>({
     themes: stock ? ["stock", ...presetNames] : [...presetNames],
     defaults,
-    load() {
-      try {
-        return storageKey ? JSON.parse(localStorage.getItem(storageKey) ?? "null") : null;
-      } catch {
-        return null;
-      }
-    },
+    load: read,
     save(appearance) {
       try {
-        if (storageKey) localStorage.setItem(storageKey, JSON.stringify(appearance));
+        if (storageKey)
+          localStorage.setItem(storageKey, JSON.stringify({ ...appearance, themeChosen }));
       } catch {
         // No storage (a private window): the look holds for this visit.
       }
     },
     show(appearance) {
+      showing = appearance;
       root.classList.remove(...modeClasses, ...densityClasses);
       // The theme's stylesheet arrives when it can: the one before stays until then.
-      shown = applyPresetTheme(root, appearance?.theme ?? "stock").catch(onError);
+      shown = applyPresetTheme(root, appearance ? themeOf(appearance) : "stock").catch(onError);
       if (appearance?.mode) root.classList.add(colorMode[appearance.mode]);
       if (appearance?.density) root.classList.add(density[appearance.density]);
     },
   });
-  return { ...state, root, ready: () => shown.then(() => undefined) };
+  // The system's setting changed while shown: shown again by it.
+  contrast?.addEventListener("change", () => {
+    if (showing) shown = applyPresetTheme(root, themeOf(showing)).catch(onError);
+  });
+  return {
+    ...state,
+    set(change) {
+      if (change.theme !== undefined) themeChosen = true;
+      state.set(change);
+    },
+    preview(change) {
+      if (change.theme === undefined) return state.preview(change);
+      previewing = true;
+      const back = state.preview(change);
+      return () => {
+        previewing = false;
+        back();
+      };
+    },
+    root,
+    ready: () => shown.then(() => undefined),
+  };
 }

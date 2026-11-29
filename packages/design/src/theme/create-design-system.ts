@@ -19,10 +19,31 @@ function reduceMotion(selector: string) {
   });
 }
 
+/**
+ * On a touch screen a control is at least 24 pixels each way (WCAG 2.5.8), whatever the density:
+ * the control sizes say so, and every control sized by them follows.
+ */
+function touchTargets(selector: string, controls: Record<"xs" | "sm" | "md" | "lg", string>) {
+  globalStyle(selector, {
+    "@media": {
+      "(pointer: coarse)": {
+        vars: assignVars(vars.size.control, {
+          xs: `max(24px, ${controls.xs})`,
+          sm: `max(24px, ${controls.sm})`,
+          md: `max(24px, ${controls.md})`,
+          lg: `max(24px, ${controls.lg})`,
+        }),
+      },
+    },
+  });
+}
+
 /** A design system as a class: apply it to any element to theme what is inside. */
 export function createDesignSystem(input: DesignSystemInput = {}, debugId?: string): string {
-  const className = createTheme(vars, resolveTokens(input, themeRefs), debugId);
+  const tokens = resolveTokens(input, themeRefs);
+  const className = createTheme(vars, tokens, debugId);
   reduceMotion(`.${className}`);
+  touchTargets(`.${className}`, tokens.size.control);
   return className;
 }
 
@@ -35,7 +56,9 @@ export function createGlobalDesignSystem(
   input: DesignSystemInput = {},
   selector = ":where(:root)",
 ) {
-  createGlobalTheme(selector, vars, resolveTokens(input, themeRefs));
+  const tokens = resolveTokens(input, themeRefs);
+  createGlobalTheme(selector, vars, tokens);
   globalStyle(selector, { colorScheme: "light dark" });
   reduceMotion(selector);
+  touchTargets(selector, tokens.size.control);
 }

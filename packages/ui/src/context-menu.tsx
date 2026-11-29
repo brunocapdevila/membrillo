@@ -55,21 +55,24 @@ export function ContextMenu({ children, menu, isDisabled = false }: ContextMenuP
           restorePopoverFocus(previous.current);
         }}
       >
-        <AriaButton
-          aria-hidden
-          excludeFromTabOrder
-          style={{
-            position: "fixed",
-            left: at?.x ?? 0,
-            top: at?.y ?? 0,
-            width: 1,
-            height: 1,
-            padding: 0,
-            border: 0,
-            opacity: 0,
-            pointerEvents: "none",
-          }}
-        />
+        {/* Only the menu's anchor: hidden from assistive technology by its wrapper, which keeps
+            the `aria-hidden` React Aria's Button drops (a nameless button found in every page). */}
+        <span aria-hidden="true">
+          <AriaButton
+            excludeFromTabOrder
+            style={{
+              position: "fixed",
+              left: at?.x ?? 0,
+              top: at?.y ?? 0,
+              width: 1,
+              height: 1,
+              padding: 0,
+              border: 0,
+              opacity: 0,
+              pointerEvents: "none",
+            }}
+          />
+        </span>
         <Popover placement="bottom start" offset={2}>
           {at && menu(at.target)}
         </Popover>

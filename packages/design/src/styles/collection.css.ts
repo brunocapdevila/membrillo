@@ -2,7 +2,7 @@ import { style } from "@vanilla-extract/css";
 import { nestedRadius } from "../theme/radius.ts";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
-import { disabled, focusVisible, hovered } from "./states.ts";
+import { disabled, focusVisible, forcedSelected, hovered } from "./states.ts";
 
 /**
  * Collections on the page, not in a popover: list boxes, grid lists, tag
@@ -51,18 +51,21 @@ export const listBox = style({
 });
 
 /** A list box item on the page: the menu row, with the tree's selection. */
-export const listBoxItem = style({
-  display: "flex",
-  alignItems: "center",
-  gap: vars.space["2"],
-  minHeight: vars.size.control.sm,
-  paddingInline: vars.space["2"],
-  borderRadius: rowRadius,
-  outline: "none",
-  cursor: "default",
-  userSelect: "none",
-  selectors: rowSelectors,
-});
+export const listBoxItem = style([
+  forcedSelected("&[data-selected]"),
+  {
+    display: "flex",
+    alignItems: "center",
+    gap: vars.space["2"],
+    minHeight: vars.size.control.sm,
+    paddingInline: vars.space["2"],
+    borderRadius: rowRadius,
+    outline: "none",
+    cursor: "default",
+    userSelect: "none",
+    selectors: rowSelectors,
+  },
+]);
 
 export const gridList = style([listBox, {}]);
 
@@ -211,14 +214,17 @@ export const columnResizer = style({
   },
 });
 
-export const row = style({
-  outline: "none",
-  cursor: "default",
-  selectors: {
-    ...rowSelectors,
-    "&[data-dragging]": { opacity: 0.5 },
+export const row = style([
+  forcedSelected("&[data-selected]"),
+  {
+    outline: "none",
+    cursor: "default",
+    selectors: {
+      ...rowSelectors,
+      "&[data-dragging]": { opacity: 0.5 },
+    },
   },
-});
+]);
 
 export const cell = style({
   boxSizing: "border-box",

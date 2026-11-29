@@ -1,6 +1,7 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
 import { vars } from "../theme/contract.css.ts";
+import { forcedFocus } from "./focus.ts";
 import { disabled } from "./states.ts";
 
 /**
@@ -65,29 +66,32 @@ const focusedBorder = {
 };
 
 /** The box of a text-like control: sunk into the page in both modes. */
-export const input = style({
-  boxSizing: "border-box",
-  width: "100%",
-  minWidth: 0,
-  minHeight: vars.size.control.sm,
-  margin: 0,
-  paddingBlock: 0,
-  paddingInline: vars.space["2"],
-  font: "inherit",
-  fontSize: vars.font.size.control,
-  color: vars.color.fg,
-  background: vars.color.surface["0"],
-  border: `${vars.border.thin} solid ${vars.color.border}`,
-  borderRadius: vars.radius.md,
-  outline: "none",
-  selectors: {
-    "&::placeholder": { color: vars.color.fgSubtle },
-    "&[data-hovered]": { borderColor: vars.color.borderStrong },
-    "&[data-focused], &:focus-visible": focusedBorder,
-    "&[data-invalid]": { borderColor: vars.color.intent.danger.solid },
-    [disabled]: { opacity: vars.opacity.disabled },
+export const input = style([
+  forcedFocus("&[data-focused], &:focus-visible"),
+  {
+    boxSizing: "border-box",
+    width: "100%",
+    minWidth: 0,
+    minHeight: vars.size.control.sm,
+    margin: 0,
+    paddingBlock: 0,
+    paddingInline: vars.space["2"],
+    font: "inherit",
+    fontSize: vars.font.size.control,
+    color: vars.color.fg,
+    background: vars.color.surface["0"],
+    border: `${vars.border.thin} solid ${vars.color.border}`,
+    borderRadius: vars.radius.md,
+    outline: "none",
+    selectors: {
+      "&::placeholder": { color: vars.color.fgSubtle },
+      "&[data-hovered]": { borderColor: vars.color.borderStrong },
+      "&[data-focused], &:focus-visible": focusedBorder,
+      "&[data-invalid]": { borderColor: vars.color.intent.danger.solid },
+      [disabled]: { opacity: vars.opacity.disabled },
+    },
   },
-});
+]);
 
 /** An input with buttons inside its box: a number with steppers, a combobox. */
 export const inputGroup = style([
@@ -99,6 +103,7 @@ export const inputGroup = style([
     overflow: "hidden",
     selectors: { "&[data-focus-within]": focusedBorder },
   },
+  forcedFocus("&[data-focus-within]"),
 ]);
 
 /** The input inside a group: the group draws the box. */

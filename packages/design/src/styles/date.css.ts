@@ -1,7 +1,7 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { input } from "./field.css.ts";
-import { focusRing } from "./focus.ts";
+import { focusRing, forcedFocus } from "./focus.ts";
 import { disabled } from "./states.ts";
 
 /** Date and time fields: an input-like box of editable segments. */
@@ -20,6 +20,7 @@ export const dateInput = style([
       },
     },
   },
+  forcedFocus("&[data-focus-within]"),
 ]);
 
 /** A date picker's box: segments, then a button that opens the calendar. */

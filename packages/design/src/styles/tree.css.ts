@@ -1,6 +1,6 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
-import { disabled, focusVisible, hovered, selected } from "./states.ts";
+import { disabled, focusVisible, forcedSelected, hovered, selected } from "./states.ts";
 
 export const tree = style({
   display: "grid",
@@ -11,41 +11,44 @@ export const tree = style({
 });
 
 /** One row; React Aria sets `--tree-item-level`, so rows indent by depth. */
-export const treeItem = style({
-  display: "flex",
-  alignItems: "center",
-  gap: vars.space["1"],
-  minHeight: vars.size.control.sm,
-  paddingInlineStart: `calc(${vars.space["1"]} + (var(--tree-item-level, 1) - 1) * ${vars.space["4"]})`,
-  paddingInlineEnd: vars.space["2"],
-  borderRadius: vars.radius.sm,
-  outline: "none",
-  cursor: "default",
-  userSelect: "none",
-  selectors: {
-    [hovered]: { background: vars.color.surface["3"] },
-    [selected]: {
-      background: vars.color.intent.accent.surface,
-      color: vars.color.intent.accent.text,
+export const treeItem = style([
+  forcedSelected("&[data-selected], &[aria-pressed=true]"),
+  {
+    display: "flex",
+    alignItems: "center",
+    gap: vars.space["1"],
+    minHeight: vars.size.control.sm,
+    paddingInlineStart: `calc(${vars.space["1"]} + (var(--tree-item-level, 1) - 1) * ${vars.space["4"]})`,
+    paddingInlineEnd: vars.space["2"],
+    borderRadius: vars.radius.sm,
+    outline: "none",
+    cursor: "default",
+    userSelect: "none",
+    selectors: {
+      [hovered]: { background: vars.color.surface["3"] },
+      [selected]: {
+        background: vars.color.intent.accent.surface,
+        color: vars.color.intent.accent.text,
+      },
+      // A navigation tree's current page, and the sections above it.
+      "&[data-current]": {
+        background: vars.color.intent.accent.surface,
+        color: vars.color.intent.accent.text,
+        fontWeight: vars.font.weight.semibold,
+      },
+      "&[data-current-ancestor]": { fontWeight: vars.font.weight.semibold },
+      "&[data-selected][data-focused]": {
+        background: vars.color.intent.accent.solid,
+        color: vars.color.intent.accent.onSolid,
+      },
+      [focusVisible]: {
+        outline: `${vars.border.thin} solid ${vars.color.focusRing}`,
+        outlineOffset: "-1px",
+      },
+      [disabled]: { opacity: vars.opacity.disabled },
     },
-    // A navigation tree's current page, and the sections above it.
-    "&[data-current]": {
-      background: vars.color.intent.accent.surface,
-      color: vars.color.intent.accent.text,
-      fontWeight: vars.font.weight.semibold,
-    },
-    "&[data-current-ancestor]": { fontWeight: vars.font.weight.semibold },
-    "&[data-selected][data-focused]": {
-      background: vars.color.intent.accent.solid,
-      color: vars.color.intent.accent.onSolid,
-    },
-    [focusVisible]: {
-      outline: `${vars.border.thin} solid ${vars.color.focusRing}`,
-      outlineOffset: "-1px",
-    },
-    [disabled]: { opacity: vars.opacity.disabled },
   },
-});
+]);
 
 /** The expand chevron: turns when the row is expanded; keeps its space on leaves. */
 export const treeChevron = style({

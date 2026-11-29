@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createAppearanceState, type Appearance } from "../src/appearance/state.ts";
+import { createAppearanceState, shownTheme, type Appearance } from "../src/appearance/state.ts";
 
 const make = (saved: unknown, defaults: Appearance<"a" | "b"> = { theme: "a" }) => {
   const save = vi.fn();
@@ -93,5 +93,20 @@ describe("an appearance", () => {
     const { state } = make({ theme: "c" });
     expect(state.themes).toEqual(["a", "b"]);
     expect(state.chosen().theme).toBe("a");
+  });
+});
+
+describe("the system's more contrast", () => {
+  const base = { defaultTheme: "a" as const, contrastTheme: "b" as const };
+  it("shows the high-contrast theme in place of the default the person never changed", () => {
+    expect(shownTheme("a", { ...base, chose: false, moreContrast: true })).toBe("b");
+  });
+  it("leaves a theme the person chose, one they preview, or a system without the wish", () => {
+    expect(shownTheme("a", { ...base, chose: true, moreContrast: true })).toBe("a");
+    expect(shownTheme<"a" | "b" | "c">("c", { ...base, chose: false, moreContrast: true })).toBe(
+      "c",
+    );
+    expect(shownTheme("a", { ...base, chose: false, moreContrast: false })).toBe("a");
+    expect(shownTheme("a", { defaultTheme: "a", chose: false, moreContrast: true })).toBe("a");
   });
 });

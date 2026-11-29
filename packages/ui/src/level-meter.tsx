@@ -65,7 +65,9 @@ export function LevelMeter({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={1}
-      aria-valuenow={level}
+      // A level its host writes on the element each frame is not said each frame: it is live.
+      aria-valuenow={level ?? 0}
+      aria-valuetext={level === undefined ? "live" : undefined}
       data-orientation={orientation}
       data-clipping={clipping ? "" : undefined}
       style={values}

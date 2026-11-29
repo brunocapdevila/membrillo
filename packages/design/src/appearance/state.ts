@@ -112,3 +112,20 @@ export function createAppearanceState<Theme extends string>(
     },
   };
 }
+
+/**
+ * The theme a page shows: the one shown, unless the person never chose one, it is the app's
+ * default, and their system asks for more contrast (`prefers-contrast: more`) while a high-contrast
+ * theme is offered: then that one. A theme they chose, or one they preview, always shows.
+ */
+export function shownTheme<Theme extends string>(
+  shown: Theme,
+  {
+    chose,
+    defaultTheme,
+    moreContrast,
+    contrastTheme,
+  }: { chose: boolean; defaultTheme: Theme; moreContrast: boolean; contrastTheme?: Theme },
+): Theme {
+  return !chose && moreContrast && contrastTheme && shown === defaultTheme ? contrastTheme : shown;
+}
