@@ -15,6 +15,8 @@ globalStyle(`${prose} :where(h1, h2, h3)`, {
   lineHeight: vars.font.lineHeight.tight,
   letterSpacing: vars.font.letterSpacing.tight,
   marginBlock: "1.6em 0.5em",
+  // A heading's lines of even length, never a word alone on the last.
+  textWrap: "balance",
 });
 globalStyle(`${prose} :where(h1)`, {
   fontSize: "clamp(2rem, 1.5rem + 2.5vw, 3.25rem)",
@@ -22,7 +24,8 @@ globalStyle(`${prose} :where(h1)`, {
 });
 globalStyle(`${prose} :where(h2)`, { fontSize: "clamp(1.4rem, 1.2rem + 1vw, 1.9rem)" });
 globalStyle(`${prose} :where(h3)`, { fontSize: vars.font.size.xl });
-globalStyle(`${prose} :where(p, ul, ol)`, { marginBlock: "0.9em" });
+// A paragraph's last line not left with one short word.
+globalStyle(`${prose} :where(p, ul, ol)`, { marginBlock: "0.9em", textWrap: "pretty" });
 // Bare links only: an <a> with a class (a recipe's button) keeps its own look.
 globalStyle(`${prose} :where(a:not([class]))`, {
   color: vars.color.intent.accent.text,

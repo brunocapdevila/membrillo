@@ -43,6 +43,8 @@ export const modal = style({
   width: "min(32rem, 100%)",
   maxHeight: "100%",
   overflow: "auto",
+  // Scrolled to its end, the page under it does not take over the scroll.
+  overscrollBehavior: "contain",
   color: vars.color.fg,
   background: vars.color.glass,
   backdropFilter: vars.backdrop.glass,

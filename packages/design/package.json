@@ -22,7 +22,9 @@
     "./presets/themes": "./src/presets/presets.css.ts",
     "./presets/lazy": "./src/presets/lazy.ts",
     "./appearance": "./src/appearance/appearance.ts",
-    "./native": "./src/native.ts"
+    "./appearance/head": "./src/appearance/head.ts",
+    "./native": "./src/native.ts",
+    "./vite": "./src/vite.ts"
   },
   "dependencies": {
     "@vanilla-extract/css": "catalog:",

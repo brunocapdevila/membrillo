@@ -22,6 +22,8 @@ export const popover = style({
   boxShadow: vars.shadow.medium,
   outline: "none",
   overflow: "auto",
+  // Scrolled to its end, the page under it does not take over the scroll.
+  overscrollBehavior: "contain",
   selectors: {
     // A submenu rises by its padding and border, so its first item is level
     // with the item that opened it.

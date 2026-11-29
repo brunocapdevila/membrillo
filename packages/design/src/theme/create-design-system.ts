@@ -38,12 +38,24 @@ function touchTargets(selector: string, controls: Record<"xs" | "sm" | "md" | "l
   });
 }
 
+/**
+ * What the browser draws itself takes the system's colours: native checkboxes, radios and ranges
+ * its accent, scrollbars its quiet border on the surface they cross. Both inherit, so set once.
+ */
+function nativeColours(selector: string) {
+  globalStyle(selector, {
+    accentColor: vars.color.intent.accent.solid,
+    scrollbarColor: `${vars.color.borderStrong} transparent`,
+  });
+}
+
 /** A design system as a class: apply it to any element to theme what is inside. */
 export function createDesignSystem(input: DesignSystemInput = {}, debugId?: string): string {
   const tokens = resolveTokens(input, themeRefs);
   const className = createTheme(vars, tokens, debugId);
   reduceMotion(`.${className}`);
   touchTargets(`.${className}`, tokens.size.control);
+  nativeColours(`.${className}`);
   return className;
 }
 
@@ -61,4 +73,5 @@ export function createGlobalDesignSystem(
   globalStyle(selector, { colorScheme: "light dark" });
   reduceMotion(selector);
   touchTargets(selector, tokens.size.control);
+  nativeColours(selector);
 }

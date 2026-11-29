@@ -57,6 +57,19 @@ export function createAppearance({
   onError?: (error: unknown) => void;
 }): AppearanceStore {
   const modeClasses = Object.values(colorMode);
+  // The browser's own chrome (a phone's address bar, an installed app's title bar) in the page's
+  // colour: the body's, as the theme and mode now draw it.
+  const tintBrowser = () => {
+    const page = root.ownerDocument;
+    if (!page.body) return;
+    let meta = page.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = page.createElement("meta");
+      meta.name = "theme-color";
+      page.head.append(meta);
+    }
+    meta.content = getComputedStyle(page.body).backgroundColor;
+  };
   const read = () => {
     try {
       return storageKey ? JSON.parse(localStorage.getItem(storageKey) ?? "null") : null;
@@ -97,19 +110,43 @@ export function createAppearance({
     },
     show(appearance) {
       showing = appearance;
+      // The page's head may have set the stored mode before the first paint: the classes say it now.
+      root.style.removeProperty("color-scheme");
       root.classList.remove(...modeClasses, ...densityClasses);
       // The theme's stylesheet arrives when it can: the one before stays until then.
-      shown = applyPresetTheme(root, appearance ? themeOf(appearance) : "stock").catch(onError);
+      shown = applyPresetTheme(root, appearance ? themeOf(appearance) : "stock")
+        .then(tintBrowser)
+        .catch(onError);
       if (appearance?.mode) root.classList.add(colorMode[appearance.mode]);
       if (appearance?.density) root.classList.add(density[appearance.density]);
     },
   });
-  // The system's setting changed while shown: shown again by it.
-  contrast?.addEventListener("change", () => {
-    if (showing) shown = applyPresetTheme(root, themeOf(showing)).catch(onError);
-  });
+  // The system turning light or dark repaints a page in the system's mode: its tint follows; its
+  // contrast changing shows the page again by it. Listened to while shown, never after.
+  const scheme =
+    typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : undefined;
+  const schemeChanged = () => {
+    if (showing) shown = shown.then(tintBrowser).catch(onError);
+  };
+  const contrastChanged = () => {
+    if (showing) shown = applyPresetTheme(root, themeOf(showing)).then(tintBrowser).catch(onError);
+  };
+  let listening = 0;
   return {
     ...state,
+    attach() {
+      const stop = state.attach();
+      if (listening++ === 0) {
+        scheme?.addEventListener("change", schemeChanged);
+        contrast?.addEventListener("change", contrastChanged);
+      }
+      return () => {
+        stop();
+        if (--listening > 0) return;
+        scheme?.removeEventListener("change", schemeChanged);
+        contrast?.removeEventListener("change", contrastChanged);
+      };
+    },
     set(change) {
       if (change.theme !== undefined) themeChosen = true;
       state.set(change);
