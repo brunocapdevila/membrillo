@@ -17,6 +17,8 @@
  */
 import {
   controlKey,
+  letter,
+  rows,
   createKeyOwnership,
   type KeyOwnership,
   type KeyOwnershipOptions,
@@ -44,9 +46,10 @@ export interface KeyRouter {
   claim(claim: KeyClaim): () => void;
   /**
    * Who runs the app's commands on a press (the commands provider): whether it took the press (a
-   * command ran, or a chord waits for its next stroke). Its removal.
+   * command ran), or `"pending"` when a chord waits for its next stroke, which then goes to the
+   * commands whatever focus is on. Its removal.
    */
-  commands(press: (event: KeyboardEvent) => boolean): () => void;
+  commands(press: (event: KeyboardEvent) => boolean | "pending"): () => void;
   /** Routes `target`'s keys (the window), and follows how focus comes there: its removal. */
   attach(target: EventTarget): () => void;
 }
@@ -55,23 +58,31 @@ const chord = (event: KeyboardEvent) => event.metaKey || event.ctrlKey || event.
 
 /**
  * Whether what focus is on keeps a key heard after it: a control key it owns (a slider's arrows, a
- * button walked onto), or a plain key in a select (its letters choose). Letters elsewhere stay the
- * app's (a tool's key after a row clicked in a tree), and every chord runs commands.
+ * button walked onto), a plain key in a select (its letters choose), or a letter in a tree walked
+ * onto (its type-to-find, even where no row matches). Letters elsewhere stay the app's (a tool's
+ * key after a row clicked in a tree), and every chord runs commands.
  */
 const keeps = (ownership: KeyOwnership, event: KeyboardEvent) => {
   const focused = document.activeElement;
+  const walkedRow = letter(event) && focused?.closest(rows) != null && !ownership.landedKey(event);
   return (
     !chord(event) &&
     !takesText(focused) &&
-    (controlKey(event) || focused instanceof HTMLSelectElement) &&
+    (controlKey(event) || focused instanceof HTMLSelectElement || walkedRow) &&
     ownership.owns(event)
   );
 };
 
+/** A modifier alone (⌘, Shift…): a chord still waits through it. */
+const isModifier = (event: KeyboardEvent) =>
+  event.key === "Meta" || event.key === "Control" || event.key === "Alt" || event.key === "Shift";
+
 export function createKeyRouter(options: KeyOwnershipOptions = {}): KeyRouter {
   const ownership = createKeyOwnership(options);
   const claims: KeyClaim[] = [];
-  let runCommands: ((event: KeyboardEvent) => boolean) | undefined;
+  let runCommands: ((event: KeyboardEvent) => boolean | "pending") | undefined;
+  /** A chord waits for its next stroke: that stroke is the commands', not what focus is on. */
+  let chording = false;
   /** Keys a claim took, by code: their release goes to it. */
   const held = new Map<string, KeyClaim>();
   /** Keys the app took from a control early: their repeats and release are the app's too. */
@@ -95,7 +106,11 @@ export function createKeyRouter(options: KeyOwnershipOptions = {}): KeyRouter {
     claim.down(event);
     return true;
   };
-  const commanded = (event: KeyboardEvent) => runCommands?.(event) ?? false;
+  const commanded = (event: KeyboardEvent) => {
+    const took = runCommands?.(event) ?? false;
+    chording = took === "pending";
+    return took !== false;
+  };
 
   const decideEarly = (event: KeyboardEvent) => {
     // A key the app took, held: its repeats are the app's too, never the control's.
@@ -107,23 +122,33 @@ export function createKeyRouter(options: KeyOwnershipOptions = {}): KeyRouter {
     }
     // A new press: a release lost before it (the window left while it was held) is forgotten.
     taken.delete(event.code);
+    // A chord's next stroke is the commands', before what focus is on (a tree's type-to-find).
+    if (chording && !isModifier(event)) {
+      early.add(event);
+      if (!commanded(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      taken.add(event.code);
+      return;
+    }
     // A claim takes its key before what focus is on hears it, wherever focus does not own it (a
     // note played with a select clicked does not make it choose by the letter).
     if (!ownership.owns(event) && claimed(event)) {
       early.add(event);
       return;
     }
-    if (!ownership.landedActivation(event)) return;
+    if (!ownership.landedKey(event)) return;
     early.add(event);
     // Space is never a clicked control's, the app binding it or not (a menu's trigger opening
-    // again under the hand that just closed it); Enter is the app's only where it binds it.
+    // again under the hand that just closed it); Enter, or a letter on a clicked row, is the app's
+    // only where it binds it.
     if (!commanded(event) && event.key !== " ") return;
     event.preventDefault();
     event.stopPropagation();
     taken.add(event.code);
   };
   const heard = (event: KeyboardEvent) => {
-    if (early.has(event) || keeps(ownership, event)) return;
+    if (early.has(event) || (!chording && keeps(ownership, event))) return;
     commanded(event);
   };
   const released = (event: KeyboardEvent) => {

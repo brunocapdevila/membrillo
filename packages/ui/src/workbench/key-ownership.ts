@@ -6,7 +6,10 @@
  * 1. **What keys are typed into, or a surface open over the page** (a text field, a dialog, a
  *    menu, a listbox): theirs, all of them.
  * 2. **A list a letter finds in** (a tree, a grid, a select): its letters and moving keys however
- *    focus came; Space and Enter once the keyboard walked onto it.
+ *    focus came; Space and Enter once the keyboard walked onto it. One exception: a letter the app
+ *    binds to a command, on a row only clicked, is the app's (a tool's key after an entity picked
+ *    in a scene's tree runs the tool, not the tree's type-to-find); a claim of every letter (a
+ *    computer keyboard's notes) still leaves the tree its letters.
  * 3. **A control with a value or a place** (a slider, a spin button, a tab list): its moving keys
  *    (the arrows, Home, End) however focus came.
  * 4. **Any control**: its activation keys (Space, Enter) and moving keys once the keyboard walked
@@ -24,6 +27,8 @@ const surfaces =
   "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-holds-space]";
 /** Lists a letter finds an item in: their letters and moving keys however focus came. */
 const lists = "[role=tree], [role=treegrid], [role=grid], select";
+/** The lists of rows (not a select): a letter the app binds is its own after a row is clicked. */
+export const rows = "[role=tree], [role=treegrid], [role=grid]";
 /** Controls Space or Enter presses, toggles or opens: theirs once the keyboard walked onto them. */
 const pressed =
   "button, a[href], input:not([type=range]), select, [role=button], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=combobox], [aria-haspopup]";
@@ -57,6 +62,8 @@ export const controlKey = (event: KeyboardEvent): boolean =>
   plain(event) && (activating(event) || moving.has(event.key));
 
 const plain = (event: KeyboardEvent) => !event.metaKey && !event.ctrlKey && !event.altKey;
+/** A character a list's type-to-find takes (a letter, a digit): one printed character, not Space. */
+export const letter = (event: KeyboardEvent) => event.key.length === 1 && event.key !== " ";
 
 /** The keys that walk focus: the focus they bring is the keyboard's. */
 const walks = new Set(["Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
@@ -100,13 +107,16 @@ export interface KeyOwnership {
   owns(event: KeyboardEvent): boolean;
   /**
    * Whether this is Space or Enter on a control focus only landed on (a button, a select, a tab,
-   * a checkbox, a list's row, clicked or given focus back by a popup after a click): not the
-   * control's, though it would take it on its own element first. Space is never the control's
-   * then, whether or not the app binds it; Enter is the app's only where it binds it (a row
-   * clicked, then Enter, still opens it). Only these are decided before the control hears them;
-   * a widget the rule does not know (a viewport, a splitter) always hears its keys.
+   * a checkbox, a list's row, clicked or given focus back by a popup after a click), or a letter
+   * on a tree's or a grid's row so landed on: not the control's, though it would take it on its
+   * own element first (a tree's type-to-find stops the letter there). A claim never takes such a
+   * letter (the row owns it); only a command does. Space is never the control's then,
+   * whether or not the app binds it; Enter and a letter are the app's only where it binds them (a
+   * row clicked, then Enter, still opens it; a letter no command has still finds a row). Only
+   * these are decided before the control hears them; a widget the rule does not know (a
+   * viewport, a splitter) always hears its keys.
    */
-  landedActivation(event: KeyboardEvent): boolean;
+  landedKey(event: KeyboardEvent): boolean;
   /** Follows how focus comes in `target` (the window): walked by the keyboard or landed. Its removal. */
   attach(target: EventTarget): () => void;
 }
@@ -140,10 +150,21 @@ export function createKeyOwnership({ inFront }: KeyOwnershipOptions = {}): KeyOw
   };
   return {
     owns,
-    landedActivation(event) {
-      if (!plain(event) || !activating(event) || owns(event)) return false;
+    landedKey(event) {
+      if (!plain(event)) return false;
       const focused = (event.target as Node | null)?.ownerDocument?.activeElement ?? null;
-      return !!focused && focused.closest(`${pressed}, ${lists}`) !== null;
+      if (!focused) return false;
+      if (activating(event))
+        return !owns(event) && focused.closest(`${pressed}, ${lists}`) !== null;
+      // A row's letter, where the keyboard did not walk to it: a tree's or a grid's, never a
+      // select's (its letters choose), never in a surface over the page.
+      return (
+        letter(event) &&
+        focused !== walked &&
+        focused.closest(rows) !== null &&
+        !focused.closest(surfaces) &&
+        !takesText(focused)
+      );
     },
     attach(target) {
       const key = (event: Event) => {
@@ -163,7 +184,12 @@ export function createKeyOwnership({ inFront }: KeyOwnershipOptions = {}): KeyOw
         // there before, still walked.
         const back = element instanceof Element && element === leftWith;
         leftWith = null;
-        walked = (walking || back) && element instanceof Element ? element : null;
+        // A key moving focus within the list of rows it walked onto (type-to-find, Home, End, a
+        // page): still the keyboard's, so the list keeps its letters.
+        const list = walked?.closest(rows);
+        const within =
+          !pointerLast && !!list && element instanceof Element && list.contains(element);
+        walked = (walking || back || within) && element instanceof Element ? element : null;
         if (!(element instanceof Element)) return;
         // Walked onto: a mark left from before (no focus-out comes from a control disabled or
         // hidden while focused) goes. The mark (no keyboard ring) is for a control the pointer put

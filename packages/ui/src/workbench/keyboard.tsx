@@ -246,7 +246,7 @@ export function CommandsProvider({
       if (result.kind === "none") return false;
       event.preventDefault();
       if (result.kind === "ran") result.done.catch(report);
-      return true;
+      return result.kind === "pending" ? "pending" : true;
     });
     return () => {
       handing();
