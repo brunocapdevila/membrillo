@@ -111,3 +111,41 @@ it("draws a panel's icon as a tile, its title the button's name, the one shown e
   expect(profile!.textContent).toBe("Profile");
   expect(profile!.getAttribute("aria-expanded")).toBe("false");
 });
+
+it("gives each group of the dock a maximise at its header's end, a restore once maximised", async () => {
+  let changed: Layout | undefined;
+  const layout: Layout = {
+    root: split("s", "row", [tabs("a", ["editor"]), tabs("b", ["preview"])]),
+    floating: [],
+  };
+  const panels = { editor: panel("Editor"), preview: panel("Preview") };
+  await render(h(DockView, { layout, onLayoutChange: (next) => (changed = next), panels }));
+  const button = header("b").querySelector<HTMLButtonElement>('[aria-label="Maximise group"]')!;
+  await act(async () => button.click());
+  expect(changed?.maximized).toBe("b");
+  await act(async () =>
+    root.render(h(DockView, { layout: changed!, onLayoutChange: () => {}, panels })),
+  );
+  expect(header("b").querySelector('[aria-label="Restore group"]')).not.toBeNull();
+});
+
+it("maximises a group on a double-click on its strip's empty part, not on its actions", async () => {
+  let changed: Layout | undefined;
+  const layout: Layout = {
+    root: split("s", "row", [tabs("a", ["editor"]), tabs("b", ["preview"])]),
+    floating: [],
+  };
+  const panels = {
+    editor: panel("Editor", h("button", { "data-action": "help" }, "?")),
+    preview: panel("Preview"),
+  };
+  await render(h(DockView, { layout, onLayoutChange: (next) => (changed = next), panels }));
+  const dblclick = (target: Element) =>
+    act(async () => {
+      target.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+  await dblclick(header("a").querySelector("[data-action=help]")!);
+  expect(changed).toBeUndefined();
+  await dblclick(header("a"));
+  expect(changed?.maximized).toBe("a");
+});

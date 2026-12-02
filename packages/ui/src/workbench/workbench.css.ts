@@ -335,6 +335,21 @@ export const overflowButton = style({
   marginInline: vars.space["1"],
 });
 
+/**
+ * A group's maximise, at its header's end: shown while the header is pointed at or holds focus,
+ * always on a touch screen, and while the group is maximised, as the way back.
+ */
+export const maximizeButton = style({
+  alignSelf: "center",
+  flexShrink: 0,
+  marginInline: vars.space["1"],
+  opacity: 0,
+  selectors: {
+    [`${groupHeader}:hover &, ${groupHeader}:focus-within &, &[data-maximized]`]: { opacity: 1 },
+  },
+  "@media": { "(hover: none)": { opacity: 1 } },
+});
+
 /** A floating window's dock: it fills the window's body. */
 export const area = style({
   position: "relative",

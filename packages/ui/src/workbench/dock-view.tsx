@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -52,6 +53,7 @@ import {
 import { createDockHeaderChannel, DockHeaderHost, DockHeaderScope } from "./dock-header.tsx";
 import { sidebarPanelIsOpen, toggleSidebarPanel, type DockSidebar } from "./dock-sidebar.ts";
 import { createStore, useStore, type Store } from "./store.ts";
+import { MaximizeIcon, RestoreIcon } from "./icons.tsx";
 import { Window } from "./window.tsx";
 import * as css from "./workbench.css.ts";
 import type { Rect } from "./windows.ts";
@@ -506,7 +508,18 @@ function GroupView({
     event.stopPropagation();
   };
   const maximize = () => context.change(toggleMaximizedGroup(context.layout(), group.id));
+  // Only a group of the dock itself fills it, never one in a floating window; a section folds instead.
+  const maximized = context.layout().maximized === group.id;
+  const maximizable = !context.sections && areaOf(context.layout(), group.id) === mainArea;
   const { headingFolds, toggleFold, onHeadingClick } = sectionFold(group, context, foldable);
+  // The strip's empty part is a title bar: a double-click there maximises, as one on a tab does.
+  const onHeaderDoubleClick = (event: MouseEvent) => {
+    const target = event.target as Element;
+    if (!maximizable || headingFolds) return;
+    if (target.closest("button, input, [role=tab], [data-panel-actions], [data-dock-header]"))
+      return;
+    maximize();
+  };
   const actions = context.panels[group.active]?.actions;
   const { railed, bare } = headerRow(group, context, foldable, !!actions || activeHeader.occupied);
 
@@ -528,6 +541,7 @@ function GroupView({
         data-folds={flag(headingFolds)}
         onKeyDownCapture={onKeyDown}
         onClick={onHeadingClick}
+        onDoubleClick={onHeaderDoubleClick}
       >
         <FoldButton group={group} context={context} shown={foldable} />
         <ContextMenu
@@ -611,6 +625,19 @@ function GroupView({
               </Menu>
             </Popover>
           </MenuTrigger>
+        )}
+        {maximizable && (
+          <Button
+            intent="ghost"
+            size="xs"
+            iconOnly
+            className={css.maximizeButton}
+            data-maximized={flag(maximized)}
+            aria-label={maximized ? "Restore group" : "Maximise group"}
+            onPress={maximize}
+          >
+            {maximized ? <RestoreIcon /> : <MaximizeIcon />}
+          </Button>
         )}
       </div>
       <div className={css.groupBody} inert={flag(group.folded)}>

@@ -95,3 +95,17 @@ export function FolderIcon({ open }: { open: boolean }) {
     </Icon>
   );
 }
+
+/** Corners drawn out to the edges: a group made the whole dock. */
+export const MaximizeIcon = () => (
+  <Icon>
+    <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+  </Icon>
+);
+
+/** Corners drawn back in: the dock's other groups again. */
+export const RestoreIcon = () => (
+  <Icon>
+    <path d="M13 7H9V3M3 9h4v4M9 7l4.5-4.5M7 9l-4.5 4.5" />
+  </Icon>
+);
