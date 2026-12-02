@@ -6,6 +6,10 @@ import {
 } from "membrillo-design/appearance";
 import {
   Button,
+  HierarchyIcon,
+  InspectorIcon,
+  NodeGraphIcon,
+  SearchIcon,
   DialogBody,
   DialogTrigger,
   Modal,
@@ -478,21 +482,26 @@ function Editor({
 
   return (
     <Workbench
-      menuBar={<MenuBar menus={menus} />}
-      toolbar={
-        <ToggleGroup selectionMode="single" defaultSelectedKeys={["move"]} aria-label="Tool">
-          <Toggle id="move">Move</Toggle>
-          <Toggle id="rotate">Rotate</Toggle>
-          <Toggle id="scale">Scale</Toggle>
-        </ToggleGroup>
+      menuBar={
+        <MenuBar
+          menus={menus}
+          // The tools in the bar's middle: no toolbar row of their own.
+          center={
+            <ToggleGroup selectionMode="single" defaultSelectedKeys={["move"]} aria-label="Tool">
+              <Toggle id="move">Move</Toggle>
+              <Toggle id="rotate">Rotate</Toggle>
+              <Toggle id="scale">Scale</Toggle>
+            </ToggleGroup>
+          }
+        />
       }
       activityBar={
         <ActivityBar
           activities={[
-            { id: "explorer", label: "Scene", icon: "☰" },
-            { id: "search", label: "Search", icon: "⌕" },
-            { id: "graph", label: "Shader graph", icon: "⧉" },
-            { id: "inspector", label: "Inspector", icon: "⚙" },
+            { id: "explorer", label: "Scene", icon: <HierarchyIcon /> },
+            { id: "search", label: "Search", icon: <SearchIcon /> },
+            { id: "graph", label: "Shader graph", icon: <NodeGraphIcon /> },
+            { id: "inspector", label: "Inspector", icon: <InspectorIcon /> },
           ]}
           selected={activity}
           onSelect={(id) => {
