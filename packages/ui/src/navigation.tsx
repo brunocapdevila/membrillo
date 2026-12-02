@@ -160,7 +160,7 @@ export function Foldout({
       <Heading style={{ margin: 0 }}>
         <AriaButton slot="trigger" className={disclosureTrigger}>
           <span className={disclosureChevron} aria-hidden>
-            ›
+            <ChevronIcon />
           </span>
           {title}
         </AriaButton>

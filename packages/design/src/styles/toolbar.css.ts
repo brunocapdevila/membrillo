@@ -57,10 +57,11 @@ export const disclosureTrigger = style({
   },
 });
 
+/** The fold mark's box: membrillo-ui's ChevronIcon centred in it, turning in place as the section opens. */
 export const disclosureChevron = style({
-  display: "inline-block",
+  display: "inline-grid",
+  placeItems: "center",
   width: "1rem",
-  textAlign: "center",
   opacity: vars.opacity.muted,
   transition: `transform ${vars.motion.duration.fast} ${vars.motion.easing.standard}`,
   selectors: { [`${disclosure}[data-expanded] &`]: { transform: "rotate(90deg)" } },
