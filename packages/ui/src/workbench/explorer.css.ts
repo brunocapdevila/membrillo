@@ -382,7 +382,7 @@ export const treeRow = style({
 export const treeLine = style({
   position: "relative",
   ...row,
-  minHeight: "1.5rem",
+  minHeight: vars.size.row,
   gap: vars.space["1"],
   background: "none",
 });

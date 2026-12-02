@@ -42,10 +42,10 @@ export const menubar = style({
   alignItems: "center",
   gap: `${vars.space["0.5"]} ${vars.space["2"]}`,
   paddingInline: vars.space["1"],
-  // Room above and below for a menu button's focus ring, which the page's top edge would cut,
-  // and a little air: the bar holds an app's main controls, not only its menus.
-  paddingBlock: `calc(${focusRingReach} + ${vars.space["1"]})`,
-  minHeight: vars.size.control.lg,
+  // Room above and below for a menu button's focus ring, which the page's top edge would cut;
+  // a row high, as a panel's header is.
+  paddingBlock: focusRingReach,
+  minHeight: vars.size.row,
   background: structure.bar,
   borderBottom: `${vars.border.thin} solid ${structure.rule}`,
 });
@@ -276,7 +276,7 @@ export const groupHeader = style({
     // A tile's header is a row of it: its tabs pills inside, from its edge by one step.
     [`${tiles} &`]: {
       alignItems: "center",
-      minHeight: vars.size.control.lg,
+      minHeight: vars.size.row,
       paddingInline: vars.space["1"],
     },
   },
