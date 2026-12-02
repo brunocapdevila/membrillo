@@ -8,7 +8,6 @@ import {
   Button,
   HierarchyIcon,
   InspectorIcon,
-  NodeGraphIcon,
   SearchIcon,
   DialogBody,
   DialogTrigger,
@@ -26,7 +25,6 @@ import {
   AppearanceCommands,
   appearanceMenus,
   useAppearance,
-  ActivityBar,
   addPanel,
   cascadeRects,
   CommandPalette,
@@ -38,6 +36,7 @@ import {
   floatPanel,
   focusedPanel,
   groupOf,
+  type DockSidebar,
   type Layout,
   MenuBar,
   type MenuSpec,
@@ -48,6 +47,7 @@ import {
   removePanel,
   revealPanel,
   serializeLayout,
+  sidebarGroup,
   sidebarOf,
   split,
   StatusBar,
@@ -73,13 +73,17 @@ import * as css from "./workbench-demo.css.ts";
  * drop one on nothing to float it. ⇧⌘P lists every command.
  */
 
+// The left sidebar: its panels' icons in the rail beside it, the one shown filled; that one again folds it.
+const side: DockSidebar = { id: "side", panels: ["explorer", "search", "inspector"], width: 260 };
+const sidebars = [side];
+
 // A code editor: files in a fixed sidebar, editors centre, console in a fixed bottom panel.
 const codeLayout = (): Layout => ({
   root: split(
     "s1",
     "row",
     [
-      { ...tabs("side", ["explorer", "search"]), basis: 260 },
+      sidebarGroup(side),
       split(
         "s2",
         "column",
@@ -101,15 +105,7 @@ const sceneLayout = (): Layout => ({
     "s1",
     "row",
     [
-      {
-        ...split(
-          "s2",
-          "column",
-          [tabs("tree", ["explorer"]), tabs("files", ["search"])],
-          [0.6, 0.4],
-        ),
-        basis: 240,
-      },
+      { ...tabs("side", ["explorer", "search"]), basis: 240 },
       split(
         "s3",
         "column",
@@ -180,6 +176,7 @@ function loadSaved(): Record<string, string> {
 const panels: Record<string, PanelSpec> = {
   explorer: {
     title: "Scene",
+    icon: <HierarchyIcon />,
     render: () => (
       <div className={css.pad}>
         <SceneTree />
@@ -188,6 +185,7 @@ const panels: Record<string, PanelSpec> = {
   },
   search: {
     title: "Search",
+    icon: <SearchIcon />,
     render: () => (
       <div className={css.pad}>
         <TextField aria-label="Search" placeholder="Search assets…" />
@@ -203,7 +201,7 @@ const panels: Record<string, PanelSpec> = {
       </div>
     ),
   },
-  inspector: { title: "Inspector", render: () => <SceneInspector /> },
+  inspector: { title: "Inspector", icon: <InspectorIcon />, render: () => <SceneInspector /> },
   assets: { title: "Assets", render: () => <AssetsPanel /> },
   console: {
     title: "Console",
@@ -316,7 +314,6 @@ function Editor({
     }),
   );
   const { theme, mode, density } = useAppearance(appearance);
-  const [activity, setActivity] = useState("explorer");
   const [saved, setSaved] = useState(loadSaved);
   const [naming, setNaming] = useState(false);
   useEffect(() => writeStorage(savedKey, JSON.stringify(saved)), [saved]);
@@ -325,7 +322,7 @@ function Editor({
 
   const show = (panel: string) =>
     setLayout(revealPanel(addPanel(layout, panel, groupOf(layout, "scene")?.id), panel));
-  // The sidebar the scene tree is in: the activity bar and Mod+B fold it.
+  // The sidebar the scene tree is in: Mod+B folds it, as its rail's shown panel does.
   const sidebar = () => {
     const group = groupOf(layout, "explorer");
     return group && sidebarOf(layout, group.id);
@@ -495,23 +492,6 @@ function Editor({
           }
         />
       }
-      activityBar={
-        <ActivityBar
-          activities={[
-            { id: "explorer", label: "Scene", icon: <HierarchyIcon /> },
-            { id: "search", label: "Search", icon: <SearchIcon /> },
-            { id: "graph", label: "Shader graph", icon: <NodeGraphIcon /> },
-            { id: "inspector", label: "Inspector", icon: <InspectorIcon /> },
-          ]}
-          selected={activity}
-          onSelect={(id) => {
-            // The open activity again folds its sidebar, as in VS Code.
-            if (id === activity && groupOf(layout, id)?.active === id) return toggleSidebar();
-            setActivity(id);
-            setLayout(revealPanel(addPanel(layout, id, groupOf(layout, "explorer")?.id), id));
-          }}
-        />
-      }
       statusBar={
         <StatusBar end={<span>{paletteKeys} commands</span>}>
           <span>⎇ main</span>
@@ -520,7 +500,7 @@ function Editor({
       }
     >
       <AppearanceCommands store={appearance} />
-      <DockView layout={layout} onLayoutChange={setLayout} panels={panels} />
+      <DockView layout={layout} onLayoutChange={setLayout} panels={panels} sidebars={sidebars} />
       <WindowLayer
         store={windows}
         render={() => (
