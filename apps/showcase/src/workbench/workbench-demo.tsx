@@ -307,7 +307,7 @@ function Editor({
     createAppearance({
       root: scope.root,
       storageKey: scope.storageKey,
-      defaults: { theme: scope.theme ?? "stock", mode: scope.mode },
+      defaults: { theme: scope.theme ?? "stock", mode: scope.mode, structure: "tiles" },
       stock: true,
     }),
   );
