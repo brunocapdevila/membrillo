@@ -500,7 +500,13 @@ function Editor({
       }
     >
       <AppearanceCommands store={appearance} />
-      <DockView layout={layout} onLayoutChange={setLayout} panels={panels} sidebars={sidebars} />
+      <DockView
+        layout={layout}
+        onLayoutChange={setLayout}
+        panels={panels}
+        sidebars={sidebars}
+        foldable
+      />
       <WindowLayer
         store={windows}
         render={() => (
