@@ -1,6 +1,6 @@
 /**
  * An app's look, apart from how it is stored or shown: a theme, a colour mode
- * and a density chosen (and kept), and what a palette previews over them
+ * a density and a structure chosen (and kept), and what a palette previews over them
  * (never kept). `appearance.ts` gives it localStorage and a root's classes.
  */
 
@@ -8,12 +8,15 @@ export const colorModes = ["system", "light", "dark"] as const;
 export type ColorMode = (typeof colorModes)[number];
 export const densities = ["compact", "regular", "comfortable"] as const;
 export type Density = (typeof densities)[number];
+export const structures = ["tiles", "lines"] as const;
+export type Structure = (typeof structures)[number];
 
-/** A mode or density left out follows the page around it. */
+/** A mode, density or structure left out follows the page around it. */
 export interface Appearance<Theme extends string = string> {
   theme: Theme;
   mode?: ColorMode;
   density?: Density;
+  structure?: Structure;
 }
 
 export interface AppearanceState<Theme extends string = string> {
@@ -59,6 +62,7 @@ export function createAppearanceState<Theme extends string>(
     theme: one(themes, saved.theme) ?? defaults.theme,
     mode: one(colorModes, saved.mode) ?? defaults.mode,
     density: one(densities, saved.density) ?? defaults.density,
+    structure: one(structures, saved.structure) ?? defaults.structure,
   };
   let preview: Partial<Appearance<Theme>> | undefined;
   const listeners = new Set<() => void>();

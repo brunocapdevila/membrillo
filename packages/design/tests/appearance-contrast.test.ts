@@ -12,6 +12,7 @@ vi.mock("../src/presets/lazy.ts", () => ({
 vi.mock("../src/theme/modes.css.ts", () => ({
   colorMode: { system: "m-system", light: "m-light", dark: "m-dark" },
   density: { compact: "d-c", regular: "d-r", comfortable: "d-k" },
+  structure: { tiles: "s-t", lines: "s-l" },
 }));
 
 const { createAppearance } = await import("../src/appearance/appearance.ts");
@@ -52,5 +53,18 @@ describe("review 1005: more contrast", () => {
     store.attach();
     store.set({ theme: "workbench" });
     expect(applied.at(-1)).toBe("workbench");
+  });
+});
+
+describe("a structure", () => {
+  it("is worn by the root as its class, one at a time, and taken off when detached", () => {
+    const root = document.createElement("div");
+    const store = createAppearance({ root, defaults: { theme: "workbench", structure: "tiles" } });
+    const detach = store.attach();
+    expect(root.classList.contains("s-t")).toBe(true);
+    store.set({ structure: "lines" });
+    expect([root.classList.contains("s-t"), root.classList.contains("s-l")]).toEqual([false, true]);
+    detach();
+    expect(root.classList.contains("s-l")).toBe(false);
   });
 });

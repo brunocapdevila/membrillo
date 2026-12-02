@@ -1,16 +1,25 @@
 import { applyPresetTheme, presetNames } from "../presets/lazy.ts";
 import { presetTitles, type PresetName } from "../presets/names.ts";
-import { colorMode, density } from "../theme/modes.css.ts";
+import { colorMode, density, structure } from "../theme/modes.css.ts";
 import {
   type Appearance,
   type AppearanceState,
   type ColorMode,
   type Density,
+  type Structure,
   createAppearanceState,
   shownTheme,
 } from "./state.ts";
 
-export { colorModes, densities, type Appearance, type ColorMode, type Density } from "./state.ts";
+export {
+  colorModes,
+  densities,
+  structures,
+  type Appearance,
+  type ColorMode,
+  type Density,
+  type Structure,
+} from "./state.ts";
 
 /** A preset, or none of them: stock. */
 export type AppearanceTheme = PresetName | "stock";
@@ -32,12 +41,16 @@ export const densityTitles: Record<Density, string> = {
   regular: "Regular",
   comfortable: "Comfortable",
 };
+export const structureTitles: Record<Structure, string> = {
+  tiles: "Tiles",
+  lines: "Lines",
+};
 export const themeTitle = (theme: AppearanceTheme) =>
   theme === "stock" ? "Stock" : presetTitles[theme];
 
 /**
  * An app's look on `root`: a preset (its stylesheet loaded when worn), a
- * colour mode and a density, kept under `storageKey` in localStorage (nothing
+ * colour mode, a density and a structure, kept under `storageKey` in localStorage (nothing
  * kept without one). It offers every preset, and stock with `stock`. Call
  * `attach()` to show it; previews are never kept.
  */
@@ -95,6 +108,7 @@ export function createAppearance({
     });
   let showing: Appearance<AppearanceTheme> | undefined;
   const densityClasses = Object.values(density);
+  const structureClasses = Object.values(structure);
   let shown: Promise<unknown> = Promise.resolve();
   const state = createAppearanceState<AppearanceTheme>({
     themes: stock ? ["stock", ...presetNames] : [...presetNames],
@@ -112,13 +126,14 @@ export function createAppearance({
       showing = appearance;
       // The page's head may have set the stored mode before the first paint: the classes say it now.
       root.style.removeProperty("color-scheme");
-      root.classList.remove(...modeClasses, ...densityClasses);
+      root.classList.remove(...modeClasses, ...densityClasses, ...structureClasses);
       // The theme's stylesheet arrives when it can: the one before stays until then.
       shown = applyPresetTheme(root, appearance ? themeOf(appearance) : "stock")
         .then(tintBrowser)
         .catch(onError);
       if (appearance?.mode) root.classList.add(colorMode[appearance.mode]);
       if (appearance?.density) root.classList.add(density[appearance.density]);
+      if (appearance?.structure) root.classList.add(structure[appearance.structure]);
     },
   });
   // The system turning light or dark repaints a page in the system's mode: its tint follows; its

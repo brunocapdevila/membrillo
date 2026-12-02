@@ -8,6 +8,7 @@ vi.mock("../src/presets/lazy.ts", () => ({
 vi.mock("../src/theme/modes.css.ts", () => ({
   colorMode: { system: "m-system", light: "m-light", dark: "m-dark" },
   density: { compact: "d-c", regular: "d-r", comfortable: "d-k" },
+  structure: { tiles: "s-t", lines: "s-l" },
 }));
 
 const { createAppearance } = await import("../src/appearance/appearance.ts");

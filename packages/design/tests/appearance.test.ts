@@ -30,6 +30,17 @@ describe("an appearance", () => {
     expect(make(null).state.chosen()).toEqual({ theme: "a" });
   });
 
+  it("keeps a structure, and the default's for one it does not offer", () => {
+    expect(make({ theme: "a", structure: "tiles" }).state.chosen().structure).toBe("tiles");
+    expect(
+      make({ theme: "a", structure: "boxes" }, { theme: "a", structure: "lines" }).state.chosen()
+        .structure,
+    ).toBe("lines");
+    const { state, save } = make(null);
+    state.set({ structure: "tiles" });
+    expect(save).toHaveBeenCalledWith({ theme: "a", structure: "tiles" });
+  });
+
   it("keeps a choice, telling its listeners", () => {
     const { state, save } = make(null);
     const listener = vi.fn();

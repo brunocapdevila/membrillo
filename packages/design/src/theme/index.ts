@@ -1,7 +1,7 @@
 export { densityScale, vars } from "./contract.css.ts";
 export { createDesignSystem, createGlobalDesignSystem } from "./create-design-system.ts";
 export { inlineDesignSystem } from "./inline-design-system.ts";
-export { colorMode, density } from "./modes.css.ts";
+export { colorMode, density, structure, structureVars } from "./modes.css.ts";
 export { concentric, outerInset, outerRadius } from "./radius.css.ts";
 export { radiusScope } from "./radius-scope.ts";
 export { lightDark, oklch, ramp, rampSteps, type Ramp, type RampStep } from "./palette.ts";
