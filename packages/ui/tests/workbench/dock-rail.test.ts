@@ -89,3 +89,25 @@ it("gives a maximised sidebar group its strip back (the rails are hidden then)",
   await render(dock({ ...layout, maximized: "left" }, panels));
   expect(header("left").dataset.railed).toBeUndefined();
 });
+
+it("draws a panel's icon as a tile, its title the button's name, the one shown expanded", async () => {
+  const layout: Layout = {
+    root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
+    floating: [],
+  };
+  await render(
+    dock(layout, {
+      library: { ...panel("Library"), icon: h("svg", { "data-icon": "library" }) },
+      profile: panel("Profile"),
+      editor: panel("Editor"),
+    }),
+  );
+  const [library, profile] = container.querySelectorAll<HTMLButtonElement>("nav button");
+  expect(library!.querySelector("[data-icon=library]")).not.toBeNull();
+  expect(library!.textContent).toBe("");
+  expect(library!.getAttribute("aria-label")).toBe("Collapse Library");
+  expect(library!.getAttribute("aria-expanded")).toBe("true");
+  // Without an icon, the title down the rail.
+  expect(profile!.textContent).toBe("Profile");
+  expect(profile!.getAttribute("aria-expanded")).toBe("false");
+});

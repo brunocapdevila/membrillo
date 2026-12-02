@@ -6,6 +6,8 @@ import {
   MenuSeparator,
   MenuTrigger,
   Popover,
+  Tooltip,
+  TooltipTrigger,
 } from "membrillo-ui";
 import {
   Fragment,
@@ -56,6 +58,11 @@ import type { Rect } from "./windows.ts";
 
 export interface PanelSpec {
   title: string;
+  /**
+   * Its mark in a sidebar's rail: drawn there in place of the title, which becomes the button's
+   * tooltip and name. Without one the rail writes the title down its length.
+   */
+  icon?: ReactNode;
   render: () => ReactNode;
   /** Whether it can be closed; true by default. */
   closable?: boolean;
@@ -809,16 +816,36 @@ function SidebarRail({
     >
       {panels.map((id) => {
         const expanded = sidebarPanelIsOpen(layout, sidebar, id);
-        const title = context.panels[id]!.title;
+        const { title, icon } = context.panels[id]!;
+        const toggle = () => context.change(toggleSidebarPanel(context.layout(), sidebar, id));
+        const name = `${expanded ? "Collapse" : "Show"} ${title}`;
+        // An icon is a tile, its title a tooltip; the panel shown is the tile filled.
+        if (icon)
+          return (
+            <TooltipTrigger key={id} delay={500}>
+              <Button
+                intent="ghost"
+                size="lg"
+                iconOnly
+                className={css.panelRailIcon}
+                aria-label={name}
+                aria-expanded={expanded}
+                onPress={toggle}
+              >
+                {icon}
+              </Button>
+              <Tooltip placement={sidebar.side === "right" ? "left" : "right"}>{title}</Tooltip>
+            </TooltipTrigger>
+          );
         return (
           <Button
             key={id}
             intent="ghost"
             size="xs"
             className={css.panelRailButton}
-            aria-label={`${expanded ? "Collapse" : "Show"} ${title}`}
+            aria-label={name}
             aria-expanded={expanded}
-            onPress={() => context.change(toggleSidebarPanel(context.layout(), sidebar, id))}
+            onPress={toggle}
           >
             {title}
           </Button>

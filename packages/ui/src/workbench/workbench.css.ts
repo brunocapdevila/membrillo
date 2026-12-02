@@ -16,14 +16,13 @@ const tiles = structures.tiles;
 // structure says how the dock's groups meet: edge to edge with lines between, or as tiles apart on
 // a deeper canvas, the bars around them on it too (membrillo-design's `structureVars`).
 
-export const activityWidth = createVar();
 export const statusHeight = createVar();
 
 export const shell = style({
-  vars: { [activityWidth]: "2.75rem", [statusHeight]: "1.5rem" },
+  vars: { [statusHeight]: "1.5rem" },
   display: "grid",
-  gridTemplateAreas: `"menubar menubar" "toolbar toolbar" "activity main" "status status"`,
-  gridTemplateColumns: "auto minmax(0, 1fr)",
+  gridTemplateAreas: `"menubar" "toolbar" "main" "status"`,
+  gridTemplateColumns: "minmax(0, 1fr)",
   gridTemplateRows: "auto auto minmax(0, 1fr) auto",
   height: "100%",
   minHeight: 0,
@@ -91,37 +90,6 @@ export const toolbarRegion = style({
   background: structure.bar,
   borderBottom: `${vars.border.thin} solid ${structure.rule}`,
 });
-
-export const activityBar = style({
-  gridArea: "activity",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: vars.space["1"],
-  width: activityWidth,
-  paddingBlock: vars.space["1"],
-  background: structure.bar,
-  borderRight: `${vars.border.thin} solid ${structure.edge}`,
-});
-
-/** An activity's button: its icon at the icon size, the one shown a plain filled tile. */
-export const activity = style([
-  forcedSelected("&[data-selected]"),
-  {
-    fontSize: vars.size.icon.md,
-    selectors: {
-      // Square between lines, as the panels are; a tile's rounding in tiles. Within the bar, so it
-      // outranks the button's own corners and its accent selection.
-      [`${activityBar} &`]: { borderRadius: structure.radius },
-      [`${tiles} ${activityBar} &`]: { borderRadius: vars.radius.md },
-      [`${activityBar} &[data-selected]`]: {
-        color: vars.color.fg,
-        background: vars.color.surface["3"],
-      },
-      [`${activityBar} &[data-selected][data-hovered]`]: { background: vars.color.surface["4"] },
-    },
-  },
-]);
 
 export const main = style({ gridArea: "main", position: "relative", minWidth: 0, minHeight: 0 });
 
@@ -679,17 +647,42 @@ export const panelRail = style({
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
-  gap: vars.space["2"],
-  paddingBlock: vars.space["2"],
+  gap: vars.space["1"],
+  paddingBlock: vars.space["1"],
+  // A line before the sidebar between lines; on the canvas, as far from its tiles as they are apart.
   borderInlineEnd: `${vars.border.thin} solid ${structure.rule}`,
+  marginInlineEnd: structure.inset,
   flexShrink: 0,
   selectors: {
     '&[data-side="right"]': {
       borderInlineEnd: 0,
+      marginInlineEnd: 0,
       borderInlineStart: `${vars.border.thin} solid ${structure.rule}`,
+      marginInlineStart: structure.inset,
     },
   },
 });
+
+/** A panel's icon in the rail: a tile at the icon size, the panel shown a plain filled one. */
+export const panelRailIcon = style([
+  forcedSelected('&[aria-expanded="true"]'),
+  {
+    fontSize: vars.size.icon.md,
+    selectors: {
+      // Square between lines, as the panels are; a tile's rounding in tiles. Within the rail, so it
+      // outranks the button's own corners.
+      [`${panelRail} &`]: { borderRadius: structure.radius },
+      [`${tiles} ${panelRail} &`]: { borderRadius: vars.radius.md },
+      [`${panelRail} &[aria-expanded="true"]`]: {
+        color: vars.color.fg,
+        background: vars.color.surface["3"],
+      },
+      [`${panelRail} &[aria-expanded="true"][data-hovered]`]: {
+        background: vars.color.surface["4"],
+      },
+    },
+  },
+]);
 
 export const panelRailButton = style({
   writingMode: "vertical-rl",

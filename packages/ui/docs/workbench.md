@@ -16,9 +16,9 @@ App models live in the app or its `milundo-*` packages, never here.
 
 ## The shell
 
-- **`Workbench`**: the frame, `menuBar`, `toolbar`, `activityBar`, `statusBar` (each optional) around its children,
-  usually a `DockView` with a `WindowLayer` over it. `ActivityBar` and `StatusBar` (`end` for its right side) fill
-  two of its slots.
+- **`Workbench`**: the frame, `menuBar`, `toolbar`, `statusBar` (each optional) around its children,
+  usually a `DockView` with a `WindowLayer` over it. `StatusBar` (`end` for its right side) fills the last. The
+  column of icons beside a sidebar is the dock's own: its rail (below), each panel's `icon`.
 - **Commands.** The app's commands are a `milundo-commands` registry, `createCommands({ platform: detectPlatform() })`:
   a `Command` is `id`, `title`, `run`, and optionally `category` (the palette's group), `keybinding` (`"Mod+S"`, a
   chord `"Mod+K Mod+S"`, or several; menus show the first), `when` over its context keys, `enabled()` and
@@ -160,6 +160,10 @@ const initialLayout = {
 // The owner keeps layout and persists onLayoutChange as for any other dock.
 <DockView layout={layout} onLayoutChange={setLayout} panels={panels} sidebars={sidebars} />;
 ```
+
+A panel with an `icon` (`PanelSpec.icon`, `Composer.Panel`'s `icon`) is a tile in
+the rail, its title the tile's tooltip, the panel shown the tile filled; one
+without writes its title down the rail.
 
 The rail is the sidebar's only list of its panels: its group draws no tab
 strip (the same panels would be listed twice), and its header keeps a row
