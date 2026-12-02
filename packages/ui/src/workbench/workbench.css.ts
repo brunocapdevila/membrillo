@@ -1,9 +1,11 @@
 import { globalStyle, createVar, style } from "@vanilla-extract/css";
 import { focusRing, focusRingReach, forcedFocus } from "membrillo-design/styles/focus";
 import { menuItem } from "membrillo-design/styles/menu";
-import { nestedRadius, vars } from "membrillo-design/theme";
+import { nestedRadius, structureVars as structure, vars } from "membrillo-design/theme";
 
-// The shell: fixed regions around the dock, a CSS grid sized by variables.
+// The shell: fixed regions around the dock, a CSS grid sized by variables. The appearance's
+// structure says how the dock's groups meet: edge to edge with lines between, or as tiles apart on
+// a deeper canvas, the bars around them on it too (membrillo-design's `structureVars`).
 
 export const activityWidth = createVar();
 export const statusHeight = createVar();
@@ -18,7 +20,7 @@ export const shell = style({
   minHeight: 0,
   overflow: "hidden",
   color: vars.color.fg,
-  background: vars.color.surface["0"],
+  background: structure.ground,
   fontFamily: vars.font.family.ui,
   fontSize: vars.font.size.control,
 });
@@ -36,8 +38,8 @@ export const menubar = style({
   // and a little air: the bar holds an app's main controls, not only its menus.
   paddingBlock: `calc(${focusRingReach} + ${vars.space["1"]})`,
   minHeight: vars.size.control.lg,
-  background: vars.color.surface["1"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
+  background: structure.bar,
+  borderBottom: `${vars.border.thin} solid ${structure.rule}`,
 });
 
 /** The bar's start: its menus in a row. */
@@ -77,8 +79,8 @@ export const toolbarRegion = style({
   gap: vars.space["1"],
   paddingInline: vars.space["2"],
   paddingBlock: vars.space["1"],
-  background: vars.color.surface["1"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
+  background: structure.bar,
+  borderBottom: `${vars.border.thin} solid ${structure.rule}`,
 });
 
 export const activityBar = style({
@@ -89,8 +91,8 @@ export const activityBar = style({
   gap: vars.space["1"],
   width: activityWidth,
   paddingBlock: vars.space["1"],
-  background: vars.color.surface["1"],
-  borderRight: `${vars.border.thin} solid ${vars.color.border}`,
+  background: structure.bar,
+  borderRight: `${vars.border.thin} solid ${structure.edge}`,
 });
 
 export const main = style({ gridArea: "main", position: "relative", minWidth: 0, minHeight: 0 });
@@ -190,7 +192,15 @@ export const tray = style({
 
 // The dock: splits, gutters, tab groups, and what a dragged tab shows.
 
-export const dock = style({ position: "absolute", inset: 0, display: "flex", minHeight: 0 });
+export const dock = style({
+  position: "absolute",
+  inset: 0,
+  display: "flex",
+  minHeight: 0,
+  // Tiles stand apart from the shell's edges as from each other; the bar above is canvas already.
+  padding: `0 ${structure.inset} ${structure.inset}`,
+  selectors: { [`${window} &`]: { padding: 0 } },
+});
 
 export const splitView = style({ display: "flex", flex: "1 1 auto", minWidth: 0, minHeight: 0 });
 
@@ -211,8 +221,8 @@ export const gutter = style({
   // Above the panes on both sides, so its grab area is not painted over.
   zIndex: 1,
   flex: "0 0 auto",
-  // No line of its own: the shell's tone shows between two groups.
-  background: vars.color.separator,
+  // No line of its own: the shell's tone shows between two groups (the canvas, between tiles).
+  background: structure.between,
   touchAction: "none",
   outline: "none",
   selectors: {
@@ -220,8 +230,10 @@ export const gutter = style({
     [`${window} &`]: { background: vars.color.border },
     // A wider grab area than the line it draws.
     "&::after": { content: "", position: "absolute", inset: -3 },
-    "&[aria-orientation=vertical]": { width: vars.border.thin, cursor: "col-resize" },
-    "&[aria-orientation=horizontal]": { height: vars.border.thin, cursor: "row-resize" },
+    "&[aria-orientation=vertical]": { width: structure.gap, cursor: "col-resize" },
+    "&[aria-orientation=horizontal]": { height: structure.gap, cursor: "row-resize" },
+    [`${window} &[aria-orientation=vertical]`]: { width: vars.border.thin },
+    [`${window} &[aria-orientation=horizontal]`]: { height: vars.border.thin },
     // `:active`: it stays lit while dragged, the pointer off its few pixels.
     "&:hover, &:active, &[data-active], &:focus-visible": { background: vars.color.focusRing },
   },
@@ -234,8 +246,11 @@ export const group = style({
   minWidth: 0,
   minHeight: 0,
   background: vars.color.surface["1"],
+  // A tile's corners; what it holds kept inside them.
+  borderRadius: structure.radius,
+  overflow: "hidden",
   // In a window, the window's glass shows through.
-  selectors: { [`${window} &`]: { background: "transparent" } },
+  selectors: { [`${window} &`]: { background: "transparent", borderRadius: 0 } },
 });
 
 /** A group's header: its tabs, and a button listing them all when they overflow. */
@@ -244,7 +259,7 @@ export const groupHeader = style({
   alignItems: "stretch",
   minHeight: vars.size.control.md,
   background: vars.color.surface["2"],
-  borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
+  borderBottom: `${vars.border.thin} solid ${structure.rule}`,
   // In a window: a wash over the glass, the selected tab clear of it.
   selectors: { [`${window} &`]: { background: windowWash } },
 });
@@ -592,12 +607,12 @@ export const panelRail = style({
   alignItems: "center",
   gap: vars.space["2"],
   paddingBlock: vars.space["2"],
-  borderInlineEnd: `${vars.border.thin} solid ${vars.color.separator}`,
+  borderInlineEnd: `${vars.border.thin} solid ${structure.rule}`,
   flexShrink: 0,
   selectors: {
     '&[data-side="right"]': {
       borderInlineEnd: 0,
-      borderInlineStart: `${vars.border.thin} solid ${vars.color.separator}`,
+      borderInlineStart: `${vars.border.thin} solid ${structure.rule}`,
     },
   },
 });

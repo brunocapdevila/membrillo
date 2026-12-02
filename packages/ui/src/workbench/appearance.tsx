@@ -4,6 +4,8 @@ import {
   densities,
   densityTitles,
   modeTitles,
+  structures,
+  structureTitles,
   themeTitle,
 } from "membrillo-design/appearance";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
@@ -17,7 +19,7 @@ export function useAppearance(store: AppearanceStore) {
 }
 
 /**
- * View › Theme, Mode and Density, for a menu bar: one command each, as
+ * View › Theme, Mode, Density and Structure, for a menu bar: one command each, as
  * `AppearanceCommands` registers them.
  */
 export function appearanceMenus(store: AppearanceStore): MenuEntry[] {
@@ -25,12 +27,13 @@ export function appearanceMenus(store: AppearanceStore): MenuEntry[] {
     { label: "Theme", items: store.themes.map((id) => ({ command: `view.theme.${id}` })) },
     { label: "Mode", items: colorModes.map((id) => ({ command: `view.mode.${id}` })) },
     { label: "Density", items: densities.map((id) => ({ command: `view.density.${id}` })) },
+    { label: "Structure", items: structures.map((id) => ({ command: `view.structure.${id}` })) },
   ];
 }
 
 /**
  * Shows `store` on its root while mounted, and registers a command for each
- * theme, mode and density: a ✓ on the one chosen, previewed while the
+ * theme, mode, density and structure: a ✓ on the one chosen, previewed while the
  * palette rests on it (`appearanceMenus` lists them for a menu bar).
  */
 export function AppearanceCommands({ store }: { store: AppearanceStore }) {
@@ -59,6 +62,13 @@ export function AppearanceCommands({ store }: { store: AppearanceStore }) {
         category: "Density",
         run: () => store.set({ density }),
         preview: () => store.preview({ density }),
+      })),
+      ...structures.map((structure) => ({
+        id: `view.structure.${structure}`,
+        title: tick(chosen.structure === structure, structureTitles[structure]),
+        category: "Structure",
+        run: () => store.set({ structure }),
+        preview: () => store.preview({ structure }),
       })),
     ];
   }, [store, chosen]);
