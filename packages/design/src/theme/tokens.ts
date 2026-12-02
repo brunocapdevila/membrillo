@@ -206,6 +206,11 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
         md: sizeOf(26, scale),
         lg: sizeOf(32, scale),
       },
+      /**
+       * A row of a list or tree, a panel's header, the menu bar: follows density, never under
+       * 24 pixels, the target size (WCAG 2.5.8) a row is clicked on.
+       */
+      row: `max(24px, ${sizeOf(28, scale)})`,
       icon: { sm: "12px", md: "16px", lg: "20px" },
     },
     radius: { none: "0px", sm: "2px", md: "4px", lg: "8px", xl: "12px", full: "9999px" },
@@ -222,8 +227,8 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
         mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
       },
       size: {
-        /** Text in controls: follows density at half the rate, never under 11px. */
-        control: `max(11px, calc(0.8125rem * (0.5 + 0.5 * ${scale})))`,
+        /** Text in controls: follows density at half the rate, never under 12px. */
+        control: `max(12px, calc(0.8125rem * (0.5 + 0.5 * ${scale})))`,
         xs: "0.6875rem",
         sm: "0.75rem",
         md: "0.8125rem",

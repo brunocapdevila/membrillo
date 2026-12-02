@@ -17,7 +17,7 @@ export const treeItem = style([
     display: "flex",
     alignItems: "center",
     gap: vars.space["1"],
-    minHeight: vars.size.control.sm,
+    minHeight: vars.size.row,
     paddingInlineStart: `calc(${vars.space["1"]} + (var(--tree-item-level, 1) - 1) * ${vars.space["4"]})`,
     paddingInlineEnd: vars.space["2"],
     borderRadius: vars.radius.sm,

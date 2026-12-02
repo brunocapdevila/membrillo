@@ -50,8 +50,9 @@ describe("a design system", () => {
     expect(tokens.shadow.medium).toMatch(/^inset 0 1px 0 0 var\(--edge\)/);
     expect(tokens.space["2"]).toBe("calc(8px * var(--density))");
     expect(tokens.size.control.md).toBe("calc(26px * var(--density))");
+    expect(tokens.size.row).toBe("max(24px, calc(28px * var(--density)))");
     expect(tokens.font.size.control).toBe(
-      "max(11px, calc(0.8125rem * (0.5 + 0.5 * var(--density))))",
+      "max(12px, calc(0.8125rem * (0.5 + 0.5 * var(--density))))",
     );
   });
 
