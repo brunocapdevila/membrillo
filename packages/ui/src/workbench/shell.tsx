@@ -55,7 +55,13 @@ export function ActivityBar({
     >
       {activities.map((activity) => (
         <TooltipTrigger key={activity.id} delay={500}>
-          <Toggle id={activity.id} size="lg" iconOnly aria-label={activity.label}>
+          <Toggle
+            id={activity.id}
+            size="lg"
+            iconOnly
+            aria-label={activity.label}
+            className={css.activity}
+          >
             {activity.icon}
           </Toggle>
           <Tooltip placement="right">{activity.label}</Tooltip>

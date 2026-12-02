@@ -1,7 +1,16 @@
 import { globalStyle, createVar, style } from "@vanilla-extract/css";
 import { focusRing, focusRingReach, forcedFocus } from "membrillo-design/styles/focus";
 import { menuItem } from "membrillo-design/styles/menu";
-import { nestedRadius, structureVars as structure, vars } from "membrillo-design/theme";
+import { forcedSelected } from "membrillo-design/styles/states";
+import {
+  nestedRadius,
+  structure as structures,
+  structureVars as structure,
+  vars,
+} from "membrillo-design/theme";
+
+/** Where the appearance's structure is tiles: the selector a rule for tiles alone starts from. */
+const tiles = structures.tiles;
 
 // The shell: fixed regions around the dock, a CSS grid sized by variables. The appearance's
 // structure says how the dock's groups meet: edge to edge with lines between, or as tiles apart on
@@ -95,6 +104,25 @@ export const activityBar = style({
   borderRight: `${vars.border.thin} solid ${structure.edge}`,
 });
 
+/** An activity's button: its icon at the icon size, the one shown a plain filled tile. */
+export const activity = style([
+  forcedSelected("&[data-selected]"),
+  {
+    fontSize: vars.size.icon.md,
+    selectors: {
+      // Square between lines, as the panels are; a tile's rounding in tiles. Within the bar, so it
+      // outranks the button's own corners and its accent selection.
+      [`${activityBar} &`]: { borderRadius: structure.radius },
+      [`${tiles} ${activityBar} &`]: { borderRadius: vars.radius.md },
+      [`${activityBar} &[data-selected]`]: {
+        color: vars.color.fg,
+        background: vars.color.surface["3"],
+      },
+      [`${activityBar} &[data-selected][data-hovered]`]: { background: vars.color.surface["4"] },
+    },
+  },
+]);
+
 export const main = style({ gridArea: "main", position: "relative", minWidth: 0, minHeight: 0 });
 
 export const statusBar = style({
@@ -105,8 +133,8 @@ export const statusBar = style({
   minHeight: statusHeight,
   paddingInline: vars.space["2"],
   fontSize: vars.font.size.xs,
-  color: vars.color.intent.accent.onSolid,
-  background: vars.color.intent.accent.solid,
+  color: structure.statusText,
+  background: structure.status,
 });
 
 export const statusSpacer = style({ flex: "1 1 auto" });
@@ -197,8 +225,8 @@ export const dock = style({
   inset: 0,
   display: "flex",
   minHeight: 0,
-  // Tiles stand apart from the shell's edges as from each other; the bar above is canvas already.
-  padding: `0 ${structure.inset} ${structure.inset}`,
+  // Tiles stand apart from the shell's edges, the bars' included, as from each other.
+  padding: structure.inset,
   selectors: { [`${window} &`]: { padding: 0 } },
 });
 
@@ -246,9 +274,23 @@ export const group = style({
   minWidth: 0,
   minHeight: 0,
   background: vars.color.surface["1"],
-  // A tile's corners; what it holds kept inside them.
+  // A tile's corners; what it holds kept inside them. A squircle where the browser draws one.
   borderRadius: structure.radius,
   overflow: "hidden",
+  // Under forced colours no surface tells one group from the next: each draws its edge.
+  "@media": {
+    "(forced-colors: active)": {
+      outline: `${vars.border.thin} solid CanvasText`,
+      outlineOffset: `calc(-1 * ${vars.border.thin})`,
+    },
+  },
+  "@supports": {
+    "(corner-shape: squircle)": {
+      borderRadius: structure.squircleRadius,
+      // Not yet in csstype's properties.
+      ...({ cornerShape: "squircle" } as object),
+    },
+  },
   // In a window, the window's glass shows through.
   selectors: { [`${window} &`]: { background: "transparent", borderRadius: 0 } },
 });
@@ -258,10 +300,18 @@ export const groupHeader = style({
   display: "flex",
   alignItems: "stretch",
   minHeight: vars.size.control.md,
-  background: vars.color.surface["2"],
+  background: structure.header,
   borderBottom: `${vars.border.thin} solid ${structure.rule}`,
-  // In a window: a wash over the glass, the selected tab clear of it.
-  selectors: { [`${window} &`]: { background: windowWash } },
+  selectors: {
+    // In a window: a wash over the glass, the selected tab clear of it.
+    [`${window} &`]: { background: windowWash },
+    // A tile's header is a row of it: its tabs pills inside, from its edge by one step.
+    [`${tiles} &`]: {
+      alignItems: "center",
+      minHeight: vars.size.control.lg,
+      paddingInline: vars.space["1"],
+    },
+  },
 });
 
 export const tabStrip = style({
@@ -272,6 +322,7 @@ export const tabStrip = style({
   overflowX: "auto",
   overflowY: "hidden",
   scrollbarWidth: "none",
+  selectors: { [`${tiles} &`]: { alignItems: "center", gap: vars.space["0.5"] } },
 });
 
 /** A sidebar's group: its rail lists the panels, so the strip does not; an empty header takes no row. */
@@ -325,32 +376,51 @@ export const area = style({
   minHeight: 0,
 });
 
-export const dockTab = style({
-  display: "flex",
-  alignItems: "center",
-  gap: vars.space["1"],
-  paddingInlineStart: vars.space["3"],
-  paddingInlineEnd: vars.space["1"],
-  color: vars.color.fgMuted,
-  whiteSpace: "nowrap",
-  borderInlineEnd: `${vars.border.thin} solid ${vars.color.separator}`,
-  outline: "none",
-  cursor: "default",
-  userSelect: "none",
-  selectors: {
-    // Without a close button after its label, the label's own room on its end too.
-    "&:not([data-closable])": { paddingInlineEnd: vars.space["3"] },
-    "&[data-hovered]": { color: vars.color.fg, background: vars.color.surface["3"] },
-    "&[data-selected]": { color: vars.color.fg, background: vars.color.surface["1"] },
-    [`${window} &[data-selected]`]: { background: "transparent" },
-    // The focused group's tab: a bar along its top, drawn inside it. A transparent top border
-    // instead would cut the corner of the end border it meets, where borders are thick.
-    [`${group}[data-focus-within] &[data-selected]`]: {
-      boxShadow: `inset 0 ${vars.border.thick} 0 0 ${vars.color.intent.accent.solid}`,
+export const dockTab = style([
+  // A selection drawn as a background, kept under forced colours.
+  forcedSelected("&[data-selected]"),
+  {
+    display: "flex",
+    alignItems: "center",
+    gap: vars.space["1"],
+    paddingInlineStart: vars.space["3"],
+    paddingInlineEnd: vars.space["1"],
+    color: vars.color.fgMuted,
+    whiteSpace: "nowrap",
+    borderInlineEnd: `${vars.border.thin} solid ${structure.rule}`,
+    outline: "none",
+    cursor: "default",
+    userSelect: "none",
+    selectors: {
+      // Without a close button after its label, the label's own room on its end too.
+      "&:not([data-closable])": { paddingInlineEnd: vars.space["3"] },
+      "&[data-hovered]": { color: vars.color.fg, background: vars.color.surface["3"] },
+      "&[data-selected]": { color: vars.color.fg, background: vars.color.surface["1"] },
+      [`${window} &[data-selected]`]: { background: "transparent" },
+      // The focused group's tab: a bar along its top, drawn inside it. A transparent top border
+      // instead would cut the corner of the end border it meets, where borders are thick.
+      [`${group}[data-focus-within] &[data-selected]`]: {
+        boxShadow: `inset 0 ${vars.border.thick} 0 0 ${vars.color.intent.accent.solid}`,
+      },
+      "&[data-focus-visible]": { ...focusRing, outlineOffset: "-2px" },
+      // Tiles: a tab is a pill, no line after it; the selected one filled, a step brighter in the
+      // group that has focus (no bar along its top).
+      [`${tiles} &`]: {
+        // At least a 24px target: the pill a control's height.
+        minHeight: vars.size.control.md,
+        paddingInlineStart: vars.space["2"],
+        borderInlineEnd: 0,
+        borderRadius: vars.radius.md,
+      },
+      [`${tiles} &:not([data-closable])`]: { paddingInlineEnd: vars.space["2"] },
+      [`${tiles} &[data-selected]`]: { background: vars.color.surface["2"] },
+      [`${tiles} ${group}[data-focus-within] &[data-selected]`]: {
+        background: vars.color.surface["3"],
+        boxShadow: "none",
+      },
     },
-    "&[data-focus-visible]": { ...focusRing, outlineOffset: "-2px" },
   },
-});
+]);
 
 /** The tab's label: what a drag starts from. */
 export const dockTabLabel = style({ paddingBlock: vars.space["1"], touchAction: "none" });
@@ -365,6 +435,10 @@ export const tabClose = style({
   visibility: "hidden",
   selectors: {
     [`${dockTab}:hover &, ${dockTab}[data-selected] &`]: { visibility: "visible" },
+    // Tiles: shown only under the pointer or with the keyboard on its tab, never standing.
+    [`${tiles} ${dockTab}[data-selected]:not(:hover, [data-focus-visible]) &`]: {
+      visibility: "hidden",
+    },
     "&:hover": { background: vars.color.surface["4"], color: vars.color.fg },
   },
 });

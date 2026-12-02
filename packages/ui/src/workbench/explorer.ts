@@ -200,7 +200,7 @@ export const entriesAt = <R extends Resource>(
     list
       .filter((resource) => found(resource, wanted))
       .map((resource) => ({ kind: "resource", resource }));
-  if (wanted && everywhere) return shown([...resources].sort(byName));
+  if (wanted && everywhere) return shown(resources.toSorted(byName));
   if (place.kind === "favorites") return shown(byKeys(resources, shelf.favorites));
   if (place.kind === "recent") return shown(byKeys(resources, shelf.recent));
   const { location } = place;
