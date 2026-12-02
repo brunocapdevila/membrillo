@@ -122,3 +122,19 @@ globalStyle(`${knobRow} > * span`, {
   overflow: "hidden",
   textOverflow: "ellipsis",
 });
+
+/** What moves it besides the hand (an LFO, an envelope): the span it reaches, inside its arc, in amber. */
+export const knobModulation = style({
+  fill: "none",
+  stroke: vars.color.intent.warning.solid,
+  strokeWidth: 5,
+  strokeLinecap: "round",
+  opacity: 0.85,
+});
+
+/** Where it is now with what moves it: a dot riding the arc. */
+export const knobLive = style({
+  fill: vars.color.intent.warning.solid,
+  stroke: vars.color.surface["1"],
+  strokeWidth: 2,
+});

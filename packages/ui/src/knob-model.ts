@@ -74,3 +74,29 @@ export function arc(from: number, to: number, radius: number): string {
   const f = (n: number) => Number(n.toFixed(3));
   return `M ${f(start.x)} ${f(start.y)} A ${radius} ${radius} 0 ${large} 1 ${f(end.x)} ${f(end.y)}`;
 }
+
+/** One thing moving a knob besides the hand, as a fraction of its travel: how far, and whether around its value or one way. */
+export interface KnobModulation {
+  /** -1 to 1: the share of its travel it moves at full swing (negative: the other way). */
+  amount: number;
+  /** `bipolar` swings around the value (an LFO), `unipolar` pushes one way from it (an envelope). */
+  polarity: "bipolar" | "unipolar";
+}
+
+/** The least and the most a knob at `at` (0 to 1 of its travel) reaches with `modulations` added up, held inside 0 to 1. */
+export function reach(at: number, modulations: readonly KnobModulation[]): [number, number] {
+  let low = at;
+  let high = at;
+  for (const { amount, polarity } of modulations) {
+    if (polarity === "bipolar") {
+      low -= Math.abs(amount);
+      high += Math.abs(amount);
+    } else if (amount < 0) low += amount;
+    else high += amount;
+  }
+  return [Math.max(0, low), Math.min(1, high)];
+}
+
+/** A drag of a modulation's amount: up more, down less, its travel in `pixelsForRange` (fine: ten times that), held to ±1. */
+export const draggedAmount = (start: number, deltaY: number, fine = false): number =>
+  Math.max(-1, Math.min(1, start - deltaY / pixelsForRange / (fine ? 10 : 1)));

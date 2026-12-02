@@ -74,6 +74,7 @@ export {
   type ToastMessage,
 } from "./overlays.tsx";
 export { Knob, type KnobProps } from "./knob.tsx";
+export type { KnobModulation } from "./knob-model.ts";
 export { Slider, type SliderProps } from "./slider.tsx";
 export { Fader, type FaderProps } from "./fader.tsx";
 export { LevelMeter, type LevelMeterProps } from "./level-meter.tsx";

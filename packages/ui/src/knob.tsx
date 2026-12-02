@@ -5,6 +5,8 @@ import {
   knobDial,
   knobFill,
   knobLabel,
+  knobLive,
+  knobModulation,
   knobPointer,
   knobSizes,
   knobTrack,
@@ -22,9 +24,13 @@ import {
   angleOf,
   arc,
   dragged,
+  draggedAmount,
+  fraction,
   keyed,
+  type KnobModulation,
   type KnobRange,
   pointAt,
+  reach,
   snap,
   sweep,
 } from "./knob-model.ts";
@@ -55,6 +61,19 @@ export interface KnobProps {
   layout?: "stack" | "compact";
   isDisabled?: boolean;
   className?: string;
+  /**
+   * What moves it besides the hand (an LFO, an envelope wired to it), each
+   * as a share of its travel: drawn as a ring inside its arc, the span it
+   * reaches from its value.
+   */
+  modulations?: readonly KnobModulation[];
+  /** Where it is now with what moves it, in its own units: a dot riding its arc. */
+  live?: number;
+  /**
+   * The first modulation's amount set by a drag with Alt held (up more,
+   * down less, shift fine). None: the ring is shown, not dragged.
+   */
+  onModulation?: (amount: number) => void;
 }
 
 /** Keys that only change another's meaning (or a drag's). */
@@ -98,7 +117,10 @@ export function Knob(props: KnobProps) {
   const { value, onChange, minValue, maxValue, step, defaultValue, isDisabled } = knobProps;
   const range = { min: minValue, max: maxValue, step };
   const labelId = useId();
-  const gestures = useKnobGestures(value, range, onChange, defaultValue);
+  const gestures = useKnobGestures(value, range, onChange, defaultValue, {
+    amount: props.modulations?.[0]?.amount,
+    onModulation: props.onModulation,
+  });
   const classes = [
     knob,
     knobSizes[knobProps.size],
@@ -114,7 +136,15 @@ export function Knob(props: KnobProps) {
         {...dialAttributes(knobProps, labelId)}
         {...(isDisabled ? {} : gestures)}
       >
-        <KnobFace angle={angleOf(value, range)} bipolar={knobProps.bipolar} />
+        <KnobFace angle={angleOf(value, range)} bipolar={knobProps.bipolar}>
+          {props.modulations?.length || props.live !== undefined ? (
+            <KnobRing
+              at={fraction(value, range)}
+              modulations={props.modulations ?? []}
+              live={props.live === undefined ? undefined : fraction(props.live, range)}
+            />
+          ) : null}
+        </KnobFace>
       </div>
       <span className={knobValue}>{knobProps.format(value)}</span>
       <span id={labelId} className={knobLabel}>
@@ -130,8 +160,15 @@ function useKnobGestures(
   range: KnobRange,
   onChange: (value: number) => void,
   defaultValue: number | undefined,
+  modulation: { amount: number | undefined; onModulation: ((amount: number) => void) | undefined },
 ) {
-  const drag = useRef<{ y: number; value: number; before: Element | null } | null>(null);
+  const drag = useRef<{
+    y: number;
+    value: number;
+    before: Element | null;
+    /** Alt held as it was pressed, over a modulation: the drag sets its amount, from this one. */
+    amount?: number;
+  } | null>(null);
   const set = (next: number) => next !== value && onChange(next);
   // A turn by the pointer done: focus goes back where it was, so keys pressed after (arrows, Home)
   // reach what had them, never this knob turned again unseen. The keyboard's own focus stays.
@@ -153,7 +190,13 @@ function useKnobGestures(
       const before = document.activeElement;
       event.currentTarget.dataset.pointer = "";
       event.currentTarget.focus();
-      drag.current = { y: event.clientY, value, before };
+      const { amount, onModulation } = modulation;
+      drag.current = {
+        y: event.clientY,
+        value,
+        before,
+        ...(event.altKey && onModulation && amount !== undefined && { amount }),
+      };
       event.preventDefault();
     },
     onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -161,7 +204,10 @@ function useKnobGestures(
       if (!from) return;
       // No button held: its release went elsewhere (another window, the capture lost). The drag is over.
       if (event.buttons === 0) return end(event);
-      set(dragged(from.value, event.clientY - from.y, range, event.shiftKey));
+      const dy = event.clientY - from.y;
+      if (from.amount !== undefined)
+        return modulation.onModulation?.(draggedAmount(from.amount, dy, event.shiftKey));
+      set(dragged(from.value, dy, range, event.shiftKey));
     },
     onPointerUp: end,
     onPointerCancel: end,
@@ -184,7 +230,16 @@ function useKnobGestures(
 }
 
 /** The dial drawn: its arc, filled from its min (or middle) to `angle`, and its cap's pointer. */
-function KnobFace({ angle, bipolar }: { angle: number; bipolar: boolean }) {
+function KnobFace({
+  angle,
+  bipolar,
+  children,
+}: {
+  angle: number;
+  bipolar: boolean;
+  /** Drawn over it: what moves it (`KnobRing`). */
+  children?: ReactNode;
+}) {
   const origin = bipolar ? (sweep.from + sweep.to) / 2 : sweep.from;
   const [from, to] = angle < origin ? [angle, origin] : [origin, angle];
   const tip = pointAt(angle, 30);
@@ -200,6 +255,33 @@ function KnobFace({ angle, bipolar }: { angle: number; bipolar: boolean }) {
         x2={tip.x}
         y2={tip.y}
       />
+      {children}
     </svg>
+  );
+}
+
+/** The span what moves it reaches, inside the arc, and where it is now: a dot on the arc. */
+function KnobRing({
+  at,
+  modulations,
+  live,
+}: {
+  at: number;
+  modulations: readonly KnobModulation[];
+  live: number | undefined;
+}) {
+  const [low, high] = reach(at, modulations);
+  const span = sweep.to - sweep.from;
+  const dot = live === undefined ? undefined : pointAt(sweep.from + live * span, 40);
+  return (
+    <g data-knob-ring>
+      {high - low > 0.002 && (
+        <path
+          className={knobModulation}
+          d={arc(sweep.from + low * span, sweep.from + high * span, 33)}
+        />
+      )}
+      {dot && <circle className={knobLive} cx={dot.x} cy={dot.y} r={5} />}
+    </g>
   );
 }
