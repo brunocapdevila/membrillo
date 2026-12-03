@@ -19,6 +19,9 @@ const ghost = `calc(${disc} * 2 / 3)`;
 /** What a hollow disc is filled with, so it cuts its line: its row's background. */
 export const treeGround = createVar();
 
+/** Every other row's ground, as Blender's outliner: halfway from the tree's surface to the next. */
+const stripe = `color-mix(in oklab, ${vars.color.surface["1"]}, ${vars.color.surface["2"]})`;
+
 /**
  * How many guide lines a row draws, one per level above it, each under that level's marks:
  * threaded, its own level's too (its mark sits on the line its siblings share).
@@ -75,6 +78,10 @@ export const treeItem = style([
       },
       // Hover: the lines only while the pointer is over the tree.
       [`${under("guide", "hover")}:not(:hover) &::before`]: { content: "none" },
+      // Every other row shown a shade apart, so a row is followed across to its value; below
+      // the band roots', the hover's and the selection's.
+      [`${tree}[data-layout] &:nth-child(even):not([data-hovered], [data-selected], [data-current])`]:
+        { vars: { [treeGround]: stripe }, background: stripe },
       // Roots headed by a band: a top-level node's row a step up the ramp.
       [`${tree}:is([data-roots="band"], [data-roots="box"]) &[data-level="1"][data-has-child-items]:not([data-hovered], [data-selected])`]:
         {
