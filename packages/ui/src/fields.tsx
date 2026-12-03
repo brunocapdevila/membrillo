@@ -20,6 +20,7 @@ import {
   type FieldVariants,
 } from "membrillo-design/styles/field";
 import { menu, menuCheck, menuItem, menuLabel } from "membrillo-design/styles/menu";
+import { ChevronIcon } from "./navigation.tsx";
 import { type ContextType, useContext, useRef, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import {
@@ -290,7 +291,7 @@ export function Select<T extends object>({
       <AriaButton className={selectTrigger}>
         <SelectValue className={selectValue} />
         <span className={chevron} aria-hidden>
-          ▾
+          <ChevronIcon />
         </span>
       </AriaButton>
       <Help description={description} errorMessage={errorMessage} />
@@ -331,7 +332,11 @@ export function ComboBox<T extends object>({
       {label && <Label className={labelStyle}>{label}</Label>}
       <Group className={inputGroup}>
         <Input className={groupedInput} placeholder={placeholder} />
-        <AriaButton className={groupButton}>▾</AriaButton>
+        <AriaButton className={groupButton}>
+          <span className={chevron} aria-hidden>
+            <ChevronIcon />
+          </span>
+        </AriaButton>
       </Group>
       <Help description={description} errorMessage={errorMessage} />
       <Popover placement="bottom start" style={{ minWidth: "var(--trigger-width)" }}>

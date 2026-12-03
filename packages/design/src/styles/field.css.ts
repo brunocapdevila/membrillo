@@ -159,7 +159,17 @@ export const selectValue = style({
   selectors: { "&[data-placeholder]": { color: vars.color.fgSubtle } },
 });
 
-export const chevron = style({ color: vars.color.fgMuted, fontSize: vars.font.size.xs });
+/**
+ * What opens a list or a calendar: membrillo-ui's ChevronIcon (a fold's), turned to point down. In
+ * a button of its own it takes the button's colour, brighter on hover; in a select's box, muted.
+ */
+export const chevron = style({
+  display: "inline-grid",
+  placeItems: "center",
+  color: "inherit",
+  transform: "rotate(90deg)",
+  selectors: { [`${selectTrigger} &`]: { color: vars.color.fgMuted } },
+});
 
 /** A multi-line text box: the input's look, with room to grow and resize. */
 export const textArea = style([

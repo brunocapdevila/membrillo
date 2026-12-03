@@ -51,6 +51,7 @@ import {
 } from "react-aria-components";
 import { withClass } from "./class-names.ts";
 import { Help, type FieldParts } from "./fields.tsx";
+import { ChevronIcon } from "./navigation.tsx";
 import { Popover } from "./popover.tsx";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
@@ -158,7 +159,7 @@ const opener = (
     <span className={dateSpacer} />
     <AriaButton className={groupButton} aria-label="Open calendar">
       <span className={chevron} aria-hidden>
-        ▾
+        <ChevronIcon />
       </span>
     </AriaButton>
   </>
