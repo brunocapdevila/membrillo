@@ -433,11 +433,11 @@ export const tabClose = style({
   },
 });
 
-// A dock of panels inside a group (an asset's own panels, in its tab; not `sections`), between tiles: its tiles in a well
-// one step under the group's surface, apart by the gap and in from its edges, their corners
-// rounded a step smaller; the well's tone, not the canvas, between them.
+// A dock of panels inside a group (an asset's own panels, in its tab; not `sections`), between tiles: its tiles
+// edge to edge with the group's, apart by the gap, their corners rounded a step smaller; a well one
+// step under the group's surface, not the canvas, between them.
 const nestedRoot = `${tiles} ${group} ${dockRoot}:not([data-sections])`;
-globalStyle(nestedRoot, { padding: structure.gap, background: vars.color.surface["0"] });
+globalStyle(nestedRoot, { background: vars.color.surface["0"] });
 globalStyle(`${nestedRoot} ${gutter}:not(:hover, :active, [data-active], :focus-visible)`, {
   background: "transparent",
 });
