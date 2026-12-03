@@ -17,6 +17,7 @@ import {
 import {
   sidebarGroup,
   sidebarPanelIsOpen,
+  sidebarPanels,
   showSidebarPanel,
   toggleSidebarPanel,
   type DockSidebar,
@@ -56,6 +57,24 @@ describe("declared dock sidebars", () => {
     expect(toggleSidebarPanel(layout, sidebar, "song")).toBe(layout);
     expect(sidebarPanelIsOpen(layout, sidebar, "song")).toBe(false);
     expect(sidebar.panels).toEqual(["library", "profile"]);
+  });
+
+  it("puts a panel dropped into its group on the rail, after the declared ones, while it stays", () => {
+    let dock: Layout = {
+      root: split("root", "row", [sidebarGroup(sidebar), tabs("editor", ["song", "mixer"])]),
+      floating: [],
+    };
+    dock = movePanel(dock, "mixer", "side", "center");
+    expect(sidebarPanels(dock, sidebar)).toEqual(["library", "profile", "mixer"]);
+    expect(sidebarPanelIsOpen(dock, sidebar, "mixer")).toBe(true);
+    dock = toggleSidebarPanel(dock, sidebar, "mixer");
+    expect(home(dock).collapsed).toBe(true);
+    dock = toggleSidebarPanel(dock, sidebar, "mixer");
+    expect(home(dock)).toMatchObject({ active: "mixer" });
+    expect(home(dock).collapsed).toBeUndefined();
+    dock = movePanel(dock, "mixer", "editor", "center");
+    expect(sidebarPanels(dock, sidebar)).toEqual(["library", "profile"]);
+    expect(toggleSidebarPanel(dock, sidebar, "mixer")).toBe(dock);
   });
 
   it("returns a moved or floated panel to its declared home without collapsing the editor", () => {

@@ -51,7 +51,12 @@ import {
   type Zone,
 } from "./dock.ts";
 import { createDockHeaderChannel, DockHeaderHost, DockHeaderScope } from "./dock-header.tsx";
-import { sidebarPanelIsOpen, toggleSidebarPanel, type DockSidebar } from "./dock-sidebar.ts";
+import {
+  sidebarPanelIsOpen,
+  sidebarPanels,
+  toggleSidebarPanel,
+  type DockSidebar,
+} from "./dock-sidebar.ts";
 import { createStore, useStore, type Store } from "./store.ts";
 import { MaximizeIcon, RestoreIcon } from "./icons.tsx";
 import { Window } from "./window.tsx";
@@ -443,6 +448,7 @@ function sectionFold(group: TabGroup, context: Context, foldable: boolean) {
  */
 function headerRow(group: TabGroup, context: Context, foldable: boolean, filled: boolean) {
   const maximized = context.layout().maximized === group.id;
+  // A panel dropped there is on the rail too, but keeps its tab: the way to drag it out.
   const inRail = context.sidebars.some(
     (sidebar) =>
       sidebar.id === group.id && group.panels.every((panel) => sidebar.panels.includes(panel)),
@@ -832,7 +838,13 @@ function SidebarRail({
   layout: Layout;
   context: Context;
 }) {
-  const panels = sidebar.panels.filter((id) => context.panels[id]);
+  // A panel another sidebar declares keeps its entry there alone, wherever it is dropped.
+  const elsewhere = (id: string) =>
+    !sidebar.panels.includes(id) &&
+    context.sidebars.some((other) => other !== sidebar && other.panels.includes(id));
+  const panels = sidebarPanels(layout, sidebar).filter(
+    (id) => context.panels[id] && !elsewhere(id),
+  );
   if (!panels.length) return null;
   return (
     <nav

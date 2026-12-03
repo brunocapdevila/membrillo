@@ -141,7 +141,12 @@ close documents or make a persistent main editor removable.
 its tab-group `id`, its `panels` in rail order, an optional `side` (`left` or
 `right`, default `left`), its initial `width` (default 260px), and an optional
 accessible `label`. Membership comes from this declaration, never from panel
-width or position. Panel titles and contents still come from `panels`.
+width or position: a declared panel keeps its rail entry wherever it is docked.
+A panel dropped into the sidebar's group joins the rail after them (its `icon`
+a tile, or its title) while it stays there (`sidebarPanels`), and keeps its
+tab, the way to drag it out; a panel another sidebar declares stays on that
+sidebar's rail alone. Panel titles and
+contents still come from `panels`.
 
 ```tsx
 import { DockView, sidebarGroup, split, tabs, type DockSidebar } from "membrillo-workbench";

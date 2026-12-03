@@ -52,7 +52,7 @@ it("leaves a sidebar's panels to its rail: its group's header says railed, bare 
   expect(header("centre").dataset.railed).toBeUndefined();
 });
 
-it("keeps the header's row for the active panel's actions, and the strip for a panel that is not the sidebar's", async () => {
+it("keeps the header's row for the active panel's actions; a panel dropped into the sidebar is on its rail and keeps the strip, to leave by", async () => {
   const withActions: Layout = {
     root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
     floating: [],
@@ -74,7 +74,43 @@ it("keeps the header's row for the active panel's actions, and the strip for a p
     floating: [],
   };
   await render(dock(foreign, { ...panels, other: panel("Other") }));
+  // The dropped panel is the rail's third entry; the strip stays, its tab the way out.
+  const rail = [...container.querySelectorAll("nav button")].map((b) =>
+    b.getAttribute("aria-label"),
+  );
+  expect(rail).toEqual(["Collapse Library", "Show Profile", "Show Editor"]);
   expect(header("left").dataset.railed).toBeUndefined();
+});
+
+it("leaves a panel another sidebar declares on that sidebar's rail only", async () => {
+  const right: DockSidebar = { id: "right", panels: ["outline"], side: "right" };
+  const layout: Layout = {
+    root: split("s", "row", [
+      { ...sidebarGroup(left), panels: ["profile"], active: "profile" },
+      tabs("centre", ["editor"]),
+      { ...sidebarGroup(right), panels: ["outline", "library"] },
+    ]),
+    floating: [],
+  };
+  await render(
+    h(DockView, {
+      layout,
+      onLayoutChange: () => {},
+      panels: {
+        library: panel("Library"),
+        profile: panel("Profile"),
+        editor: panel("Editor"),
+        outline: panel("Outline"),
+      },
+      sidebars: [left, right],
+    }),
+  );
+  const rail = (id: string) =>
+    [...container.querySelectorAll(`nav[data-sidebar="${id}"] button`)].map((b) =>
+      b.getAttribute("aria-label"),
+    );
+  expect(rail("left")).toEqual(["Show Library", "Collapse Profile"]);
+  expect(rail("right")).toEqual(["Collapse Outline"]);
 });
 
 it("gives a maximised sidebar group its strip back (the rails are hidden then)", async () => {

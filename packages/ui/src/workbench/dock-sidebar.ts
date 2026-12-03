@@ -15,8 +15,9 @@ import {
 } from "./dock.ts";
 
 /**
- * An explicit home for a set of panels. Membership and rail order belong to
- * this declaration, independently of the panels' current dock positions.
+ * An explicit home for a set of panels. Its declared panels keep their rail
+ * entries, in order, wherever they are docked; a panel dropped into its group
+ * joins the rail after them while it stays there.
  * `id` is the sidebar's tab-group id and must be unique in the layout.
  */
 export interface DockSidebar {
@@ -41,6 +42,20 @@ export function sidebarGroup(sidebar: DockSidebar): TabGroup {
 const groupInMain = (layout: Layout, sidebar: DockSidebar) =>
   groupsOf({ root: layout.root, floating: [] }).find((group) => group.id === sidebar.id);
 
+/**
+ * The rail's entries: the declared panels, then any other panel docked in the
+ * sidebar's group (dropped there), in its tab order.
+ */
+export function sidebarPanels(layout: Layout, sidebar: DockSidebar): string[] {
+  const guests = (groupInMain(layout, sidebar)?.panels ?? []).filter(
+    (panel) => !sidebar.panels.includes(panel),
+  );
+  return [...sidebar.panels, ...guests];
+}
+
+const belongs = (layout: Layout, sidebar: DockSidebar, panel: string) =>
+  sidebarPanels(layout, sidebar).includes(panel);
+
 /** Update only this explicitly named region, without changing its sizing. */
 function foldSidebar(layout: Layout, sidebar: DockSidebar): Layout {
   const fold = (node: DockNode): DockNode => {
@@ -52,7 +67,7 @@ function foldSidebar(layout: Layout, sidebar: DockSidebar): Layout {
 
 /** Whether the panel is visible in its declared sidebar, rather than elsewhere. */
 export function sidebarPanelIsOpen(layout: Layout, sidebar: DockSidebar, panel: string): boolean {
-  if (!sidebar.panels.includes(panel)) return false;
+  if (!belongs(layout, sidebar, panel)) return false;
   if (layout.maximized && layout.maximized !== sidebar.id) return false;
   const visible = (node: DockNode): boolean =>
     !node.collapsed &&
@@ -68,7 +83,7 @@ export function sidebarPanelIsOpen(layout: Layout, sidebar: DockSidebar, panel: 
  * Other groups, widths and floating windows are left to the ordinary dock.
  */
 export function showSidebarPanel(layout: Layout, sidebar: DockSidebar, panel: string): Layout {
-  if (!sidebar.panels.includes(panel)) return layout;
+  if (!belongs(layout, sidebar, panel)) return layout;
   const group = groupInMain(layout, sidebar);
   const source = groupOf(layout, panel);
   if (group) {
@@ -96,7 +111,7 @@ export function showSidebarPanel(layout: Layout, sidebar: DockSidebar, panel: st
 
 /** Active entry folds its own region; every other entry opens its panel there. */
 export function toggleSidebarPanel(layout: Layout, sidebar: DockSidebar, panel: string): Layout {
-  if (!sidebar.panels.includes(panel)) return layout;
+  if (!belongs(layout, sidebar, panel)) return layout;
   return sidebarPanelIsOpen(layout, sidebar, panel)
     ? foldSidebar(layout, sidebar)
     : showSidebarPanel(layout, sidebar, panel);

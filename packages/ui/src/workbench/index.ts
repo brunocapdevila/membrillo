@@ -39,6 +39,7 @@ export {
 export {
   sidebarGroup,
   sidebarPanelIsOpen,
+  sidebarPanels,
   showSidebarPanel,
   toggleSidebarPanel,
   type DockSidebar,
