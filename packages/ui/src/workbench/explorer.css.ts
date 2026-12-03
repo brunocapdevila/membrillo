@@ -95,8 +95,12 @@ export const top = style({
   },
 });
 
+/**
+ * The path takes the bar's first line with the arrows before it, in a narrow panel: what is
+ * left (the filter, the views, the actions) shares the next line, not a line each.
+ */
 export const crumbs = style({
-  flex: "1 1 8rem",
+  flex: "1 1 60%",
   minWidth: 0,
   display: "flex",
   alignItems: "center",
@@ -153,7 +157,8 @@ export const keyboardDrag = style({
     },
   },
 });
-export const filter = style({ width: "12rem" });
+/** The filter grows into what its line leaves, from a few letters' width to a full field's. */
+export const filter = style({ flex: "1 1 4rem", minWidth: "4rem", maxWidth: "16rem" });
 
 export const side = style({
   gridArea: "side",

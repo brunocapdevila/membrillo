@@ -1095,8 +1095,8 @@ function DefaultResourceExplorer<R extends Resource>({
           <Explorer.Toolbar>
             <Explorer.Navigation />
             <Explorer.Breadcrumbs />
-            <Explorer.ViewPicker />
             <Explorer.Search />
+            <Explorer.ViewPicker />
             {props.actionsOf && <Explorer.Actions />}
           </Explorer.Toolbar>
           <Explorer.Places />
