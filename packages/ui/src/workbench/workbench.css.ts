@@ -433,6 +433,16 @@ export const tabClose = style({
   },
 });
 
+// A dock of panels inside a group (an asset's own panels, in its tab; not `sections`), between tiles: its tiles in a well
+// one step under the group's surface, apart by the gap and in from its edges, their corners
+// rounded a step smaller; the well's tone, not the canvas, between them.
+const nestedRoot = `${tiles} ${group} ${dockRoot}:not([data-sections])`;
+globalStyle(nestedRoot, { padding: structure.gap, background: vars.color.surface["0"] });
+globalStyle(`${nestedRoot} ${gutter}:not(:hover, :active, [data-active], :focus-visible)`, {
+  background: "transparent",
+});
+globalStyle(`${nestedRoot} ${group}`, { borderRadius: vars.radius.md });
+
 // A `sections` dock: the parts of one editor. A header is a quiet heading over its part, on
 // the part's own surface; a lone part with nothing in its header has none.
 const section = `${group}[data-sections] > ${groupHeader}`;

@@ -969,6 +969,7 @@ export function DockView({
         layout.root && (
           <div
             className={css.dockRoot}
+            data-sections={flag(context.sections)}
             data-collapsed={layout.root.collapsed || undefined}
             inert={layout.root.collapsed || undefined}
           >
