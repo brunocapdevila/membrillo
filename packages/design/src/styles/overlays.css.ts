@@ -7,8 +7,12 @@ const rise = keyframes({
   to: { opacity: 1, transform: "none" },
 });
 
+// A floating surface is portalled to the page's body, out of the app's root: it names its own
+// font, or a page without membrillo's base styles draws it in the browser's serif.
+
 export const tooltip = style({
   maxWidth: "20rem",
+  fontFamily: vars.font.family.ui,
   paddingBlock: vars.space["1"],
   paddingInline: vars.space["2"],
   color: vars.color.fg,
@@ -45,6 +49,7 @@ export const modal = style({
   overflow: "auto",
   // Scrolled to its end, the page under it does not take over the scroll.
   overscrollBehavior: "contain",
+  fontFamily: vars.font.family.ui,
   color: vars.color.fg,
   background: vars.color.glass,
   backdropFilter: vars.backdrop.glass,
@@ -93,6 +98,7 @@ export const toastRegion = style({
 
 export const toast = style({
   display: "flex",
+  fontFamily: vars.font.family.ui,
   alignItems: "center",
   gap: vars.space["3"],
   minWidth: "16rem",

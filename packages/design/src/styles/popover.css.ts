@@ -9,9 +9,13 @@ const enter = keyframes({
 /** Inside padding of a popover: the menu items' radius is built on it. */
 export const popoverPadding = vars.space["1"];
 
-/** A floating surface: menus, selects, pickers and plain popovers. */
+/**
+ * A floating surface: menus, selects, pickers and plain popovers. Portalled to the page's body,
+ * it names its own font (overlays.css.ts).
+ */
 export const popover = style({
   boxSizing: "border-box",
+  fontFamily: vars.font.family.ui,
   padding: popoverPadding,
   background: vars.color.glass,
   backdropFilter: vars.backdrop.glass,
