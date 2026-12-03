@@ -273,29 +273,66 @@ export function Option({
 }
 
 export type SelectProps<T extends object> = Omit<AriaSelectProps<T>, "children"> &
-  FieldParts & { children: ReactNode; placeholder?: string; searchable?: boolean };
+  FieldParts & {
+    children: ReactNode;
+    placeholder?: string;
+    searchable?: boolean;
+    /**
+     * Chosen from with the pointer, focus goes back to the page, so the next key is the app's
+     * (melidrome: a note, not the select's type-to-find). Chosen from the keyboard, it stays.
+     * Off by default: in a form, Tab goes on from the select.
+     */
+    releasesFocus?: boolean;
+  };
 
 export function Select<T extends object>({
   searchable = false,
+  releasesFocus = false,
   label,
   description,
   errorMessage,
   layout,
   children,
   className,
+  onOpenChange,
   ...props
 }: SelectProps<T>) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  // Chosen with the pointer (`releasesFocus`): focus the popover gives back goes on to the page.
+  const byPointer = useRef(false);
+  /** Until when focus given back to the trigger, the popover closed, goes on to the page. */
+  const letGoUntil = useRef(0);
+  const openChanged = (open: boolean) => {
+    onOpenChange?.(open);
+    const picked = byPointer.current;
+    byPointer.current = false;
+    // The popover gives focus back once it has closed (its exit animation): let that go then.
+    letGoUntil.current = releasesFocus && !open && picked ? performance.now() + 1000 : 0;
+  };
+  const focused = () => {
+    if (performance.now() > letGoUntil.current) return;
+    letGoUntil.current = 0;
+    trigger.current?.blur();
+  };
   return (
-    <AriaSelect {...props} className={withClass(field({ layout }), className)}>
+    <AriaSelect
+      {...props}
+      onOpenChange={openChanged}
+      className={withClass(field({ layout }), className)}
+    >
       {label && <Label className={labelStyle}>{label}</Label>}
-      <AriaButton className={selectTrigger}>
+      <AriaButton ref={trigger} className={selectTrigger} onFocus={focused}>
         <SelectValue className={selectValue} />
         <span className={chevron} aria-hidden>
           <ChevronIcon />
         </span>
       </AriaButton>
       <Help description={description} errorMessage={errorMessage} />
-      <Popover placement="bottom start" style={{ minWidth: "var(--trigger-width)" }}>
+      <Popover
+        placement="bottom start"
+        style={{ minWidth: "var(--trigger-width)" }}
+        onPointerUp={() => (byPointer.current = true)}
+      >
         {searchable ? (
           <ChoiceFilter>
             <ListBox
