@@ -13,6 +13,36 @@ import {
 } from "./keyboard.tsx";
 import * as css from "./workbench.css.ts";
 
+/** The most frames the palette waits for a departing popover to hand focus back. */
+const settleFrames = 12;
+
+/** The popover focus is in, if any (React Aria marks every popover with its placement). */
+const focusedPopover = () =>
+  typeof document === "undefined"
+    ? null
+    : (document.activeElement?.closest("[data-placement]") ?? null);
+
+/** Frames a popover takes to give focus back once it is gone (`restorePopoverFocus`: two). */
+const restoreFrames = 3;
+/**
+ * Frames after which a popover still on the page is not departing (one its host keeps open);
+ * a context menu takes up to four to go.
+ */
+const stayingFrames = 8;
+
+/**
+ * Whether the palette may take focus `frames` after a dismissal, `goneAt` the frame the
+ * departing popover was first seen gone: focus has left it for somewhere on the page, or it
+ * went and had its frames to give focus back, or it stays.
+ */
+const settled = (popover: Element | null, frames: number, goneAt: number | undefined) => {
+  if (!popover) return true;
+  const active = document.activeElement;
+  if (active && active !== document.body && !popover.contains(active)) return true;
+  if (goneAt !== undefined) return frames - goneAt >= restoreFrames;
+  return frames >= stayingFrames;
+};
+
 /**
  * The command palette: every command, searchable, with its shortcut and
  * its description. Opens
@@ -24,15 +54,25 @@ export function CommandPalette({ keybinding = "Mod+Shift+P" }: { keybinding?: st
   const [isOpen, setOpen] = useState(false);
   const opening = useRef<number | undefined>(undefined);
   const open = useCallback(() => {
+    const departing = focusedPopover();
     dismissPopovers();
     if (opening.current !== undefined) cancelAnimationFrame(opening.current);
-    // Unmount the departing focus scopes, then let them restore focus before taking it.
-    opening.current = requestAnimationFrame(() => {
-      opening.current = requestAnimationFrame(() => {
-        opening.current = undefined;
-        setOpen(true);
-      });
-    });
+    // Unmount the departing focus scopes, then let them restore focus before taking it:
+    // the palette gives focus back on closing to where it found it, so not to a menu's item
+    // gone with its menu (focus would fall to the page).
+    let frames = 0;
+    let goneAt: number | undefined;
+    const settle = () => {
+      frames += 1;
+      if (departing && goneAt === undefined && !departing.isConnected) goneAt = frames;
+      if (frames < 2 || (frames < settleFrames && !settled(departing, frames, goneAt))) {
+        opening.current = requestAnimationFrame(settle);
+        return;
+      }
+      opening.current = undefined;
+      setOpen(true);
+    };
+    opening.current = requestAnimationFrame(settle);
   }, []);
   useEffect(
     () => () => {
