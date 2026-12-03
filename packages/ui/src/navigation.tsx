@@ -12,6 +12,7 @@ import {
   toggleGroup,
   toolbar,
 } from "membrillo-design/styles/toolbar";
+import { useInspectorLook } from "./look.ts";
 import { tree, treeChevron, treeItem, treeTrailing } from "membrillo-design/styles/tree";
 import {
   createContext,
@@ -175,9 +176,22 @@ export function FoldoutGroup({ className, ...props }: DisclosureGroupProps) {
   return <AriaDisclosureGroup {...props} className={withClass(disclosureGroup, className)} />;
 }
 
+/** A tree, its nesting drawn in the app's look (`InspectorLookContext`), as its inspectors draw theirs. */
 export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
+  const look = useInspectorLook();
   // As on a desktop: a click selects that row alone, ⌘ or Shift adds to the selection.
-  return <AriaTree selectionBehavior="replace" {...props} className={withClass(tree, className)} />;
+  return (
+    <AriaTree
+      selectionBehavior="replace"
+      {...props}
+      className={withClass(tree, className)}
+      data-layout={look.layout}
+      data-node={look.node}
+      data-leaf={look.leaf}
+      data-guide={look.guide}
+      data-roots={look.roots}
+    />
+  );
 }
 
 /**
@@ -221,6 +235,7 @@ export function TreeItem({
   trailing?: ReactNode;
   children?: ReactNode;
 }) {
+  const chevron = useInspectorLook().node === "chevron";
   return (
     <AriaTreeItem {...props} textValue={title} className={withClass(treeItem, className)}>
       <TreeItemContent>
@@ -228,7 +243,7 @@ export function TreeItem({
           <>
             {hasChildItems ? (
               <AriaButton slot="chevron" className={treeChevron}>
-                <ChevronIcon />
+                {chevron && <ChevronIcon />}
               </AriaButton>
             ) : (
               <span className={treeChevron} aria-hidden />

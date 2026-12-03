@@ -63,6 +63,7 @@ export {
   TreeItem,
   ChevronIcon,
 } from "./navigation.tsx";
+export { InspectorLookContext, useInspectorLook } from "./look.ts";
 export {
   Dialog as DialogBody,
   Modal,

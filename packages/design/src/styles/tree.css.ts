@@ -1,6 +1,29 @@
-import { style } from "@vanilla-extract/css";
+import { createVar, fallbackVar, style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { disabled, focusVisible, forcedSelected, hovered, selected } from "./states.ts";
+
+/**
+ * A tree's look, as an object inspector's (membrillo-inspector-object's `InspectorLook`): `Tree`
+ * always says it in data attributes on its root (the defaults outside an app's choices, as an
+ * inspector), each rule below keyed on one. `NavigationTree` has none: a plain chevron and indent.
+ */
+/** The room a mark takes, its gap after it, and what a level indents by: a level's labels line up. */
+const markWidth = "1rem";
+const step = `calc(${markWidth} + ${vars.space["1"]})`;
+const start = vars.space["1"];
+
+/** A disc's size, a node's mark; a leaf's ghost dot is two thirds of it. */
+const disc = "0.5625rem";
+const ghost = `calc(${disc} * 2 / 3)`;
+
+/** What a hollow disc is filled with, so it cuts its line: its row's background. */
+export const treeGround = createVar();
+
+/**
+ * How many guide lines a row draws, one per level above it, each under that level's marks:
+ * threaded, its own level's too (its mark sits on the line its siblings share).
+ */
+const lines = createVar();
 
 export const tree = style({
   display: "grid",
@@ -9,6 +32,13 @@ export const tree = style({
   fontSize: vars.font.size.control,
   overflow: "auto",
 });
+
+/** Selectors under a tree's look: `${under("layout", "flat")} &`. */
+const under = (setting: string, value: string) => `${tree}[data-${setting}="${value}"]`;
+const marked = `:is(${under("layout", "threaded")}, ${under("layout", "markers")})`;
+/** A layout that draws guide lines: every one but flat. */
+const lined = `[data-layout]:not([data-layout="flat"])`;
+const guided = `${tree}${lined}`;
 
 /** One row; React Aria sets `--tree-item-level`, so rows indent by depth. */
 export const treeItem = style([
@@ -25,8 +55,38 @@ export const treeItem = style([
     cursor: "default",
     userSelect: "none",
     selectors: {
-      [hovered]: { background: vars.color.surface["3"] },
+      // With a look, every row has its mark's room, so a level's labels line up.
+      [`${tree}[data-layout] &`]: {
+        position: "relative",
+        vars: { [lines]: "calc(var(--tree-item-level, 1) - 1)" },
+        paddingInlineStart: `calc(${start} + (var(--tree-item-level, 1) - 1) * ${step})`,
+      },
+      [`${under("layout", "threaded")} &`]: { vars: { [lines]: "var(--tree-item-level, 1)" } },
+      // A node's guide line runs down its children's rows under its mark, and threaded, its
+      // siblings' marks sit on theirs: each row draws the lines it is under.
+      [`${guided} &::before`]: {
+        content: '""',
+        position: "absolute",
+        insetBlock: 0,
+        insetInlineStart: `calc(${start} + ${markWidth} / 2 - ${vars.border.thin} / 2)`,
+        width: `calc(${lines} * ${step})`,
+        backgroundImage: `repeating-linear-gradient(to right, ${vars.color.border} 0 ${vars.border.thin}, transparent ${vars.border.thin} ${step})`,
+        pointerEvents: "none",
+      },
+      // Hover: the lines only while the pointer is over the tree.
+      [`${under("guide", "hover")}:not(:hover) &::before`]: { content: "none" },
+      // Roots headed by a band: a top-level node's row a step up the ramp.
+      [`${tree}:is([data-roots="band"], [data-roots="box"]) &[data-level="1"][data-has-child-items]:not([data-hovered], [data-selected])`]:
+        {
+          vars: { [treeGround]: vars.color.surface["2"] },
+          background: vars.color.surface["2"],
+        },
+      [hovered]: {
+        vars: { [treeGround]: vars.color.surface["3"] },
+        background: vars.color.surface["3"],
+      },
       [selected]: {
+        vars: { [treeGround]: vars.color.intent.accent.surface },
         background: vars.color.intent.accent.surface,
         color: vars.color.intent.accent.text,
       },
@@ -38,6 +98,7 @@ export const treeItem = style([
       },
       "&[data-current-ancestor]": { fontWeight: vars.font.weight.semibold },
       "&[data-selected][data-focused]": {
+        vars: { [treeGround]: vars.color.intent.accent.solid },
         background: vars.color.intent.accent.solid,
         color: vars.color.intent.accent.onSolid,
       },
@@ -63,7 +124,56 @@ export const treeChevron = style({
   border: "none",
   opacity: vars.opacity.muted,
   transition: `transform ${vars.motion.duration.fast} ${vars.motion.easing.standard}`,
-  selectors: { [`${treeItem}[data-expanded] &`]: { transform: "rotate(90deg)" } },
+  selectors: {
+    [`${treeItem}[data-expanded] &`]: { transform: "rotate(90deg)" },
+    // Over the guide line its row draws, a disc cutting it.
+    [`${tree}[data-layout] &`]: { position: "relative", width: markWidth, height: markWidth },
+    // A chevron cuts the line it sits on, as a disc does.
+    [`${under("node", "chevron")}${lined} ${treeItem}[data-has-child-items] &`]: {
+      background: fallbackVar(treeGround, vars.color.surface["1"]),
+    },
+    // A disc: hollow folded, filled open.
+    [`${under("node", "disc")} ${treeItem}[data-has-child-items] &::before`]: {
+      content: '""',
+      boxSizing: "border-box",
+      width: disc,
+      height: disc,
+      borderRadius: vars.radius.full,
+      border: `${vars.border.thin} solid currentColor`,
+      background: fallbackVar(treeGround, vars.color.surface["1"]),
+    },
+    [`${under("node", "disc")} ${treeItem}[data-expanded] &::before`]: {
+      background: "currentColor",
+    },
+    // A leaf's mark where marks line up (threaded, markers): a ghost dot in the line's colour, a dash.
+    [`${marked}[data-leaf="ghost"] ${treeItem}:not([data-has-child-items]) &::before`]: {
+      content: '""',
+      width: ghost,
+      height: ghost,
+      borderRadius: vars.radius.full,
+      background: vars.color.border,
+    },
+    [`${marked}[data-leaf="dash"] ${treeItem}:not([data-has-child-items]) &::before`]: {
+      content: '""',
+      width: disc,
+      height: vars.border.thin,
+      background: "currentColor",
+    },
+    // Elbows: a tick to each leaf from the line it is under (threaded, the one through its mark).
+    [`${guided}[data-guide="elbow"] ${treeItem}:not([data-has-child-items]) &::before`]: {
+      content: '""',
+      position: "absolute",
+      insetBlockStart: "50%",
+      insetInlineStart: `calc(${markWidth} / 2 - ${step})`,
+      insetInlineEnd: 0,
+      width: "auto",
+      height: vars.border.thin,
+      borderRadius: 0,
+      background: vars.color.border,
+    },
+    [`${guided}[data-layout="threaded"][data-guide="elbow"] ${treeItem}:not([data-has-child-items]) &::before`]:
+      { insetInlineStart: "50%" },
+  },
 });
 
 /** What a row says at its end (a count, a time): pushed right, muted, its digits aligned. */
