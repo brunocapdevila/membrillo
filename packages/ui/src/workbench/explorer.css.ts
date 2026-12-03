@@ -1,6 +1,7 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 import { focusRing } from "membrillo-design/styles/focus";
-import { vars } from "membrillo-design/theme";
+import { structure as structures, structureVars as structure, vars } from "membrillo-design/theme";
+import { group } from "./workbench.css.ts";
 
 // The resource explorer: a top bar, a sidebar of places, the place's entries, a foot.
 export const browserColumns = style({ display: "flex", height: "100%", overflowX: "auto" });
@@ -582,3 +583,54 @@ globalStyle(`${body} > ${main}`, { "@media": { "(max-width: 40rem)": { minHeight
 globalStyle(`${body}[data-view="columns"] > ${main}`, {
   "@media": { "(max-width: 40rem)": { width: "100%", maxWidth: "100%", flex: "1 1 55%" } },
 });
+
+// Tiles (the appearance's structure): filling a page as its whole shell (the playground's), the
+// explorer is the studios' shell in small: its places, entries and preview are tiles apart on the
+// canvas, its bars on the canvas with no line under or over them. Inside a dock's group (a studio's
+// Library) the group is already the tile, and a dialog's explorer stays as it is.
+const tiles = `${structures.tiles} ${explorerFill}:not(${group} ${explorerFill})`;
+const panel = {
+  background: vars.color.surface["1"],
+  borderRadius: structure.radius,
+  border: 0,
+  "@media": {
+    // Under forced colours no surface tells one tile from the next: each draws its edge.
+    "(forced-colors: active)": {
+      outline: `${vars.border.thin} solid CanvasText`,
+      outlineOffset: `calc(-1 * ${vars.border.thin})`,
+    },
+  },
+  "@supports": {
+    "(corner-shape: squircle)": {
+      borderRadius: structure.squircleRadius,
+      ...({ cornerShape: "squircle" } as object),
+    },
+  },
+} as const;
+globalStyle(tiles, {
+  background: structure.ground,
+  padding: `0 ${structure.inset} ${structure.inset}`,
+  columnGap: structure.gap,
+});
+globalStyle(`${tiles} ${top}`, { borderBottom: 0, background: "none" });
+globalStyle(`${tiles} ${foot}`, {
+  borderTop: 0,
+  padding: `${vars.space["2"]} ${vars.space["1"]} 0`,
+});
+globalStyle(`${tiles} ${side}`, panel);
+globalStyle(`${tiles} ${main}`, panel);
+globalStyle(`${tiles} ${preview}`, panel);
+// Stacked in a narrow page, the entries and the preview stand a gap apart too.
+globalStyle(`${tiles} ${body}`, { "@media": { "(max-width: 40rem)": { rowGap: structure.gap } } });
+// The edges between tiles are the gap itself, lit only when reached for; the places' edge reaches
+// out of its cell over the gap, as the preview's fills it.
+globalStyle(`${tiles} ${sideEdge}, ${tiles} ${previewEdge}`, { background: "transparent" });
+globalStyle(`${tiles} ${previewEdge}[aria-orientation]`, { width: structure.gap });
+globalStyle(`${tiles} ${sideEdge}[aria-orientation]`, {
+  width: structure.gap,
+  marginRight: `calc(-1 * ${structure.gap})`,
+});
+globalStyle(
+  `${tiles} ${sideEdge}:is(:hover, [data-dragging], :focus-visible), ${tiles} ${previewEdge}:is(:hover, [data-dragging], :focus-visible)`,
+  { background: vars.color.focusRing },
+);
