@@ -340,6 +340,38 @@ export const listHead = style({
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
 });
 export const listRow = style({ userSelect: "none", ...selectable });
+/** A kind's heading in a grouped list: a quiet label that folds its rows. */
+export const groupRow = style({
+  userSelect: "none",
+  cursor: "default",
+  outline: "none",
+  selectors: {
+    "&[data-focus-visible]": {
+      outline: `${vars.border.thin} solid ${vars.color.focusRing}`,
+      outlineOffset: `calc(-1 * ${vars.border.thin})`,
+    },
+  },
+});
+export const groupCell = style({
+  paddingInline: vars.space["2"],
+  paddingBlockStart: vars.space["2"],
+  paddingBlockEnd: vars.space["1"],
+});
+export const groupHeading = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space["1"],
+  color: vars.color.fgSubtle,
+  fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.semibold,
+  letterSpacing: vars.font.letterSpacing.wide,
+  textTransform: "uppercase",
+  selectors: { [`${groupRow}[data-hovered] &`]: { color: vars.color.fgMuted } },
+});
+export const groupCount = style({
+  fontWeight: vars.font.weight.regular,
+  fontVariantNumeric: "tabular-nums",
+});
 export const cell = style({
   position: "relative",
   paddingInline: vars.space["2"],

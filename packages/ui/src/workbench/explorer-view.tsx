@@ -108,6 +108,11 @@ export interface ResourceExplorerProps<R extends Resource> {
   canDelete?: (resource: R) => boolean;
   /** What an empty place says, when the app has better words than the explorer's. */
   emptyMessage?: (place: Place) => string | undefined;
+  /**
+   * A list's resources under a heading per kind (`resource.kind`), each folding; folders first,
+   * under none. Grids and trees keep their own order.
+   */
+  grouped?: boolean;
   /** A resource's picture (a URL), asked as it is shown; none while it is drawn. */
   pictureOf?: (resource: R) => string | undefined;
   /** Type icon used when no picture or interactive preview is available. */
@@ -257,6 +262,7 @@ function ResourceExplorer<R extends Resource>({
   canMove = () => true,
   canDelete = () => true,
   emptyMessage = () => undefined,
+  grouped = false,
   pictureOf,
   selectionPreviewOf,
   iconOf,
@@ -384,6 +390,14 @@ function ResourceExplorer<R extends Resource>({
   /** The tree's unfolded folders, by their entries' keys. */
   const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
   const setOpen = (keys: ReadonlySet<Key>) => model.update({ expanded: [...keys].map(String) });
+  /** The list's folded kinds, while the explorer is shown. */
+  const [foldedGroups, setFoldedGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleGroup = (kind: string) =>
+    setFoldedGroups((folded) => {
+      const next = new Set(folded);
+      if (!next.delete(kind)) next.add(kind);
+      return next;
+    });
   const searchCollapsed = useMemo(
     () => new Set<Key>(state.searchCollapsed),
     [state.searchCollapsed],
@@ -831,6 +845,9 @@ function ResourceExplorer<R extends Resource>({
     searchCollapsed,
     setSearchCollapsed,
     setOpen,
+    grouped,
+    foldedGroups,
+    toggleGroup,
   });
 
   const chrome = renderExplorerChrome({

@@ -307,3 +307,38 @@ export const foldersTo = (within: string, folder: string): string[] | undefined 
 /** What a place is drawn as: folders keep their tree presentation while filtering. */
 export const layoutOf = (view: ExplorerView, place: Place): ExplorerView =>
   view === "tree" ? (place.kind === "folder" ? "tree" : "grid") : view;
+
+/** A kind's heading in a grouped list: its name, how many it holds, whether it is folded. */
+export interface GroupHeading {
+  kind: "group";
+  name: string;
+  count: number;
+  folded: boolean;
+}
+
+/**
+ * A list's rows grouped by kind: folders first, under no heading, then each kind's heading in
+ * the order its first resource comes, its resources after it unless it is folded.
+ */
+export function groupRows<R extends Resource>(
+  entries: readonly Entry<R>[],
+  folded: ReadonlySet<string>,
+): (Entry<R> | GroupHeading)[] {
+  const kinds = new Map<string, Entry<R>[]>();
+  const folders: Entry<R>[] = [];
+  for (const entry of entries) {
+    if (entry.kind === "folder") {
+      folders.push(entry);
+      continue;
+    }
+    const name = entry.resource.kind ?? "Other";
+    kinds.set(name, [...(kinds.get(name) ?? []), entry]);
+  }
+  return [
+    ...folders,
+    ...[...kinds].flatMap(([name, rows]) => [
+      { kind: "group" as const, name, count: rows.length, folded: folded.has(name) },
+      ...(folded.has(name) ? [] : rows),
+    ]),
+  ];
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   foldersTo,
+  groupRows,
   back,
   canGoBack,
   canGoForward,
@@ -218,5 +219,39 @@ describe("how a place is drawn", () => {
     expect(layoutOf("tree", { kind: "favorites" })).toBe("grid");
     expect(layoutOf("list", { kind: "recent" })).toBe("list");
     expect(layoutOf("grid", top)).toBe("grid");
+  });
+});
+
+describe("groupRows", () => {
+  const of = (key: string, kind?: string) =>
+    ({ kind: "resource", resource: { ...resource(key), kind } }) as const;
+  const folder = { kind: "folder", location: "library", folder: "a", name: "a" } as const;
+  const entries = [
+    of("fire", "Effect"),
+    folder,
+    of("dot", "Texture"),
+    of("snow", "Effect"),
+    of("x"),
+  ];
+
+  it("puts folders first, then each kind under its heading, in the order its first one comes", () => {
+    expect(groupRows(entries, new Set())).toEqual([
+      folder,
+      { kind: "group", name: "Effect", count: 2, folded: false },
+      of("fire", "Effect"),
+      of("snow", "Effect"),
+      { kind: "group", name: "Texture", count: 1, folded: false },
+      of("dot", "Texture"),
+      { kind: "group", name: "Other", count: 1, folded: false },
+      of("x"),
+    ]);
+  });
+
+  it("keeps a folded kind's heading, its count, and none of its rows", () => {
+    expect(groupRows(entries, new Set(["Effect"])).slice(0, 3)).toEqual([
+      folder,
+      { kind: "group", name: "Effect", count: 2, folded: true },
+      { kind: "group", name: "Texture", count: 1, folded: false },
+    ]);
   });
 });

@@ -215,7 +215,8 @@ Enter/Space on its tab.
 - **`Inspector`**: `schema` (`Property`s) over the selected `objects`, mixed values shown as such, `onChange(key,
 update)` applied to each.
 - **`ResourceExplorer`**: a simplified Finder over an app's `Resource`s in `locations` and folders: grid, list or
-  tree, a filter, back and forward, favorites and recent from the app's `shelf`. `ResourceExplorerDialog` is the
+  tree, a filter, back and forward, favorites and recent from the app's `shelf`; `grouped`, a list's resources under a
+  folding heading per kind (folders first, no Kind column). `ResourceExplorerDialog` is the
   same in a modal (an app's Open…). The tree's rows touch, a hairline down each level; a type's
   icon (`iconOf`) sits bare, a picture keeps its box; a row's actions and its empty star show
   when the row is pointed at, chosen or focused (always on a touch screen), a star that is on

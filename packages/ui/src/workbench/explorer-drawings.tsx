@@ -19,6 +19,8 @@ import {
 import { FoldChevron } from "./icons.tsx";
 import {
   crumbsOf,
+  groupRows,
+  type GroupHeading,
   type Entry,
   type Resource,
   type Place,
@@ -65,6 +67,9 @@ interface ExplorerDrawing<R extends Resource> {
   searchCollapsed: ReadonlySet<Key>;
   setSearchCollapsed: (keys: ReadonlySet<Key>) => void;
   setOpen: (keys: ReadonlySet<Key>) => void;
+  grouped: boolean;
+  foldedGroups: ReadonlySet<string>;
+  toggleGroup: (kind: string) => void;
 }
 export const entryKey = (entry: Entry) =>
   entry.kind === "folder" ? `folder:${entry.location}/${entry.folder}` : entry.resource.key;
@@ -100,6 +105,10 @@ export function rowsOf<R extends Resource>(
     ...tree.resources.map((resource) => ({ kind: "resource" as const, resource })),
   ];
 }
+
+const groupPrefix = "group:";
+const groupKey = (name: string) => `${groupPrefix}${name}`;
+const isGroupKey = (key: Key) => String(key).startsWith(groupPrefix);
 
 function renderEmpty<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const { place, filter, emptyMessage } = drawing;
@@ -233,6 +242,26 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     </Tree>
   );
 }
+/** A kind's heading row in a grouped list: across every column, its chevron, name and count. */
+function groupHeadingRow(entry: GroupHeading, columns: number) {
+  return (
+    <Row
+      key={groupKey(entry.name)}
+      id={groupKey(entry.name)}
+      textValue={entry.name}
+      className={css.groupRow}
+    >
+      <Cell className={css.groupCell} colSpan={columns}>
+        <span className={css.groupHeading}>
+          <FoldChevron open={!entry.folded} />
+          {entry.name}
+          <span className={css.groupCount}>{entry.count}</span>
+        </span>
+      </Cell>
+    </Row>
+  );
+}
+
 function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const {
     entries,
@@ -251,74 +280,94 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
     pictured,
     filtered,
     locations,
+    grouped,
+    foldedGroups,
+    toggleGroup,
   } = drawing;
+  const rows = grouped ? groupRows(entries, foldedGroups) : entries;
+  const headings = rows.flatMap((row) => (row.kind === "group" ? [groupKey(row.name)] : []));
+  // Grouped, the headings say each row's kind: no column for it.
+  const kinded = !grouped;
+  const columns = (pictured ? 1 : 0) + (kinded ? 1 : 0) + (filtered ? 1 : 0) + 3;
+  const kindCell = (entry: Entry<R>) =>
+    kinded ? (
+      <Cell className={`${css.cell} ${css.muted}`}>
+        {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
+      </Cell>
+    ) : null;
+  const whereCell = (entry: Entry<R>) =>
+    filtered ? (
+      <Cell className={`${css.cell} ${css.muted}`}>
+        {entry.kind === "resource" ? whereOf(entry.resource, locations) : ""}
+      </Cell>
+    ) : null;
+  const entryRow = (entry: Entry<R>) => (
+    <Row
+      key={entryKey(entry)}
+      id={entryKey(entry)}
+      textValue={nameOf(entry)}
+      className={css.listRow}
+      onContextMenu={
+        entry.kind === "resource" ? (event) => contextMenu(entry.resource, event) : undefined
+      }
+    >
+      {pictured ? <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell> : null}
+      <Cell className={css.cell}>
+        <div className={css.nameRow}>
+          {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
+          <span className={css.name}>{nameOf(entry)}</span>
+          {entry.kind === "resource" && badges(entry.resource)}
+        </div>
+        {entry.kind === "resource" && entry.resource.description && (
+          <div className={css.description}>{entry.resource.description}</div>
+        )}
+        {entry.kind === "resource" && detailOf?.(entry.resource)}
+      </Cell>
+      {kindCell(entry)}
+      {whereCell(entry)}
+      <Cell className={`${css.cell} ${css.muted}`}>
+        {entry.kind === "resource" && entry.resource.modified !== undefined
+          ? when.format(entry.resource.modified)
+          : ""}
+      </Cell>
+      <Cell className={css.cell}>
+        {entry.kind === "resource" ? (
+          <>
+            {star(entry.resource)}
+            {actionsOf?.(entry.resource, selectionFor(entry.resource))}
+          </>
+        ) : (
+          ""
+        )}
+      </Cell>
+    </Row>
+  );
   return (
     <Table
       {...collection}
+      // A heading folds its kind: it is never selected.
+      disabledKeys={headings}
+      disabledBehavior="selection"
       dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
       className={css.list}
-      onRowAction={act}
+      onRowAction={(key) =>
+        isGroupKey(key) ? toggleGroup(String(key).slice(groupPrefix.length)) : act(key)
+      }
     >
       <TableHeader>
         {pictured ? <Column className={css.listHead} aria-label="Picture" /> : null}
         <Column isRowHeader className={css.listHead}>
           Name
         </Column>
-        <Column className={css.listHead}>Kind</Column>
+        {kinded ? <Column className={css.listHead}>Kind</Column> : null}
         {filtered ? <Column className={css.listHead}>Where</Column> : null}
         <Column className={css.listHead}>Modified</Column>
         <Column className={css.listHead} aria-label="Star" />
       </TableHeader>
       <TableBody>
-        {entries.map((entry) => (
-          <Row
-            key={entryKey(entry)}
-            id={entryKey(entry)}
-            textValue={nameOf(entry)}
-            className={css.listRow}
-            onContextMenu={
-              entry.kind === "resource" ? (event) => contextMenu(entry.resource, event) : undefined
-            }
-          >
-            {pictured ? (
-              <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell>
-            ) : null}
-            <Cell className={css.cell}>
-              <div className={css.nameRow}>
-                {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
-                <span className={css.name}>{nameOf(entry)}</span>
-                {entry.kind === "resource" && badges(entry.resource)}
-              </div>
-              {entry.kind === "resource" && entry.resource.description && (
-                <div className={css.description}>{entry.resource.description}</div>
-              )}
-              {entry.kind === "resource" && detailOf?.(entry.resource)}
-            </Cell>
-            <Cell className={`${css.cell} ${css.muted}`}>
-              {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
-            </Cell>
-            {filtered ? (
-              <Cell className={`${css.cell} ${css.muted}`}>
-                {entry.kind === "resource" ? whereOf(entry.resource, locations) : ""}
-              </Cell>
-            ) : null}
-            <Cell className={`${css.cell} ${css.muted}`}>
-              {entry.kind === "resource" && entry.resource.modified !== undefined
-                ? when.format(entry.resource.modified)
-                : ""}
-            </Cell>
-            <Cell className={css.cell}>
-              {entry.kind === "resource" ? (
-                <>
-                  {star(entry.resource)}
-                  {actionsOf?.(entry.resource, selectionFor(entry.resource))}
-                </>
-              ) : (
-                ""
-              )}
-            </Cell>
-          </Row>
-        ))}
+        {rows.map((entry) =>
+          entry.kind === "group" ? groupHeadingRow(entry, columns) : entryRow(entry),
+        )}
       </TableBody>
     </Table>
   );
