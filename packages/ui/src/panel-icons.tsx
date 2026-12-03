@@ -49,6 +49,14 @@ export function InspectorIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+/** Properties: names on the left, their values on the right. */
+export function PropertiesIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props} data-icon="properties">
+      <path d="M2.5 4h3M8 4h5.5M2.5 8h3M8 8h5.5M2.5 12h3M8 12h5.5" />
+    </svg>
+  );
+}
 /** A profiler or a measure over time: a line over a baseline. */
 export function ProfilerIcon(props: SVGProps<SVGSVGElement>) {
   return (

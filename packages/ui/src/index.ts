@@ -207,6 +207,7 @@ export {
   InspectorIcon,
   LibraryIcon,
   ProfilerIcon,
+  PropertiesIcon,
   SearchIcon,
 } from "./panel-icons.tsx";
 export {
