@@ -391,11 +391,12 @@ export const dockTab = style([
       [`${tiles} &`]: {
         // At least a 24px target: the pill a control's height.
         minHeight: vars.size.control.md,
-        paddingInlineStart: vars.space["2"],
+        paddingInline: vars.space["2"],
         borderInlineEnd: 0,
         borderRadius: vars.radius.md,
+        // Its close button floats over its end (below), so a pill is as wide as its label.
+        position: "relative",
       },
-      [`${tiles} &:not([data-closable])`]: { paddingInlineEnd: vars.space["2"] },
       [`${tiles} &[data-selected]`]: { background: vars.color.surface["2"] },
       [`${tiles} ${group}[data-focus-within] &[data-selected]`]: {
         background: vars.color.surface["3"],
@@ -418,10 +419,16 @@ export const tabClose = style({
   visibility: "hidden",
   selectors: {
     [`${dockTab}:hover &, ${dockTab}[data-selected] &`]: { visibility: "visible" },
-    // Tiles: shown only under the pointer or with the keyboard on its tab, never standing.
-    [`${tiles} ${dockTab}[data-selected]:not(:hover, [data-focus-visible]) &`]: {
-      visibility: "hidden",
+    // Tiles: over the pill's end, on its own background, shown only under the pointer or with
+    // the keyboard on its tab: it takes no room, so a pill is its label's width.
+    [`${tiles} &`]: {
+      position: "absolute",
+      insetInlineEnd: vars.space["0.5"],
+      insetBlockStart: "50%",
+      transform: "translateY(-50%)",
+      background: "inherit",
     },
+    [`${tiles} ${dockTab}:not(:hover, [data-focus-visible]) &`]: { visibility: "hidden" },
     "&:hover": { background: vars.color.surface["4"], color: vars.color.fg },
   },
 });
