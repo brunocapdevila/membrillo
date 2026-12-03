@@ -65,3 +65,11 @@ export function ConsoleIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+/** A check-up (a doctor's findings): a cross in a circle. */
+export function DoctorIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props} data-icon="doctor">
+      <path d="M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8 5.5v5M5.5 8h5" />
+    </svg>
+  );
+}
