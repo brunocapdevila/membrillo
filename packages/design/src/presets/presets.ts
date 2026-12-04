@@ -152,7 +152,8 @@ export const contrast: DesignSystemInput = {
   },
   border: { thin: "2px", thick: "3px" },
   shadow: { low: "none", medium: "none", high: "none", inset: "none" },
-  font: { weight: { regular: "500", medium: "600" } },
+  // A long list's rows (`extralight`) rise with the rest of the text.
+  font: { weight: { extralight: "300", regular: "500", medium: "600" } },
 };
 
 /**
@@ -168,7 +169,7 @@ export const hardware: DesignSystemInput = {
     surfaceStep: 0.025,
   },
   radius: { sm: "2px", md: "3px", lg: "4px", xl: "6px" },
-  font: { weight: { regular: "500" }, letterSpacing: { wide: "0.06em" } },
+  font: { weight: { extralight: "300", regular: "500" }, letterSpacing: { wide: "0.06em" } },
 };
 
 /**

@@ -51,6 +51,9 @@ export const treeItem = style([
     alignItems: "center",
     gap: vars.space["1"],
     minHeight: vars.size.row,
+    // Light, every row a tree has, folders and leaves: a long list tires the eye less; the
+    // current one and the sections above it stand out heavier.
+    fontWeight: vars.font.weight.extralight,
     paddingInlineStart: `calc(${vars.space["1"]} + (var(--tree-item-level, 1) - 1) * ${vars.space["4"]})`,
     paddingInlineEnd: vars.space["2"],
     borderRadius: vars.radius.sm,

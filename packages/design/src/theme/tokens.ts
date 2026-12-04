@@ -238,7 +238,8 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
         "3xl": "1.75rem",
         "4xl": "2.25rem",
       },
-      weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
+      /** `extralight`: a long list's rows (a library, a tree), read at a glance, never shouting. */
+      weight: { extralight: "200", regular: "400", medium: "500", semibold: "600", bold: "700" },
       lineHeight: { tight: "1.2", normal: "1.45", relaxed: "1.65" },
       letterSpacing: { tight: "-0.01em", normal: "0em", wide: "0.04em" },
     },
