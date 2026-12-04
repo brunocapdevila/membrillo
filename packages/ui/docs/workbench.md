@@ -22,7 +22,7 @@ App models live in the app or its `milundo-*` packages, never here.
 - **Commands.** The app's commands are a `milundo-commands` registry, `createCommands({ platform: detectPlatform() })`:
   a `Command` is `id`, `title`, `run`, and optionally `category` (the palette's group), `keybinding` (`"Mod+S"`, a
   chord `"Mod+K Mod+S"`, or several; menus show the first), `when` over its context keys, `enabled()` and
-  `description`: a line on what it does, shown under its title in the menu bar and the palette, and searched by the
+  `description`: a line on what it does, shown under its title in the palette (a menu bar shows the title alone), and searched by the
   palette. The grammar, chords and labels are that package's; the workbench keeps no command model of its own.
   `CommandsProvider` hands the registry down, feeds it the window's keys (the event as it is) and keeps its `typing`
   context key from focus, read again from the focused element before each press (`isTextField`: a text input, a

@@ -52,19 +52,18 @@ function CommandItems({ prefix }: { prefix: string }) {
     .map((command) => <CommandItem key={command.id} id={command.id} />);
 }
 
-/** A command as a menu item: its title and description, its shortcut, disabled while it cannot run. */
+/**
+ * A command as a menu item: its title alone, its shortcut, disabled while it cannot run. Its
+ * description is the command palette's: under every item of a menu it made the rows two lines
+ * tall and the menu wide, easy to leave or to slip a row in.
+ */
 function CommandItem({ id }: { id: string }) {
   const registry = useCommandRegistry();
   const command = useCommandById(id);
   const available = useAvailable(id);
   if (!command) return null;
   return (
-    <MenuItem
-      id={id}
-      shortcut={shortcutOf(registry, command)}
-      description={command.description}
-      isDisabled={!available}
-    >
+    <MenuItem id={id} shortcut={shortcutOf(registry, command)} isDisabled={!available}>
       {command.title}
     </MenuItem>
   );
