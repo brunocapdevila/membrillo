@@ -14,6 +14,8 @@ export const browserColumn = style({
   padding: vars.space["1"],
 });
 export const browserColumnRow = style({
+  // Light, an item as every view of the explorer lists it (a long list tires the eye less).
+  fontWeight: vars.font.weight.extralight,
   display: "flex",
   position: "relative",
   alignItems: "center",
@@ -217,6 +219,8 @@ const focused = { "&:focus-visible": { ...focusRing, outlineOffset: "-2px" } } a
 
 export const place = style({
   ...row,
+  // Light, as the rows of the view beside it (after `font: inherit`, which would reset it).
+  fontWeight: vars.font.weight.extralight,
   selectors: {
     ...focused,
     "&:hover": { background: vars.color.surface["2"] },
@@ -266,6 +270,8 @@ export const grid = style({
   gap: vars.space["2"],
 });
 export const tile = style({
+  // Light, an item as every view of the explorer lists it (a long list tires the eye less).
+  fontWeight: vars.font.weight.extralight,
   position: "relative",
   display: "flex",
   flexDirection: "column",
@@ -339,7 +345,11 @@ export const listHead = style({
   paddingBlock: vars.space["1"],
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
 });
-export const listRow = style({ userSelect: "none", ...selectable });
+export const listRow = style({
+  userSelect: "none",
+  fontWeight: vars.font.weight.extralight,
+  ...selectable,
+});
 /** A kind's heading in a grouped list: a quiet label that folds its rows. */
 export const groupRow = style({
   userSelect: "none",
@@ -412,6 +422,8 @@ export const treeThumb = style([
 export const tree = style({ display: "flex", flexDirection: "column" });
 /** A tree's row (react-aria's item), and the line inside it, indented by its level. */
 export const treeRow = style({
+  // Light, an item as every view of the explorer lists it (a long list tires the eye less).
+  fontWeight: vars.font.weight.extralight,
   borderRadius: vars.radius.sm,
   userSelect: "none",
   outline: "none",
@@ -437,8 +449,8 @@ export const treeGuide = style({
   backgroundPosition: "center",
   backgroundRepeat: "no-repeat",
 });
-/** A folder's name: a little heavier than what it holds. */
-export const treeFolderName = style({ fontWeight: vars.font.weight.medium });
+/** A folder's name: as light as what it holds (its icon says it is a folder). */
+export const treeFolderName = style({ fontWeight: vars.font.weight.extralight });
 /**
  * A resource's name in a row, and what the app says after it (`detailOf`): the name keeps its
  * whole width and the detail has what is left, cut down to nothing before a letter of the name
