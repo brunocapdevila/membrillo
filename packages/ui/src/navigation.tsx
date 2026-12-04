@@ -220,10 +220,12 @@ export function ChevronIcon({ style }: { style?: CSSProperties }) {
 /**
  * A tree row: chevron when it has children, then its label, then what it
  * says at its end (`trailing`: a count, a time), pushed right; nest
- * TreeItems inside.
+ * TreeItems inside. `label` stands in the title's place (a field renaming
+ * the row), the title still its text for typing ahead and assistive tech.
  */
 export function TreeItem({
   title,
+  label,
   icon,
   trailing,
   children,
@@ -231,6 +233,7 @@ export function TreeItem({
   ...props
 }: Omit<TreeItemProps, "children" | "textValue"> & {
   title: string;
+  label?: ReactNode;
   icon?: ReactNode;
   trailing?: ReactNode;
   children?: ReactNode;
@@ -249,7 +252,7 @@ export function TreeItem({
               <span className={treeChevron} aria-hidden />
             )}
             {icon}
-            <span>{title}</span>
+            {label ?? <span>{title}</span>}
             {trailing !== undefined && <span className={treeTrailing}>{trailing}</span>}
           </>
         )}
