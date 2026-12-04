@@ -155,12 +155,15 @@ export function NumberField({
   const typed = useRef(false);
   const perPixel = scrubStep ?? step ?? 1;
   const decimals = Math.max(0, -Math.floor(Math.log10(perPixel)));
+  /** Scrubbed by the pointer since it went down: the click its release makes is not the label's. */
+  const scrubbed = useRef(false);
   const { moveProps } = useMove({
     onMoveStart() {
       start.current = { value: Number.isNaN(current) ? 0 : current, dragged: 0 };
     },
     onMove({ deltaX, shiftKey, altKey, pointerType }) {
       if (pointerType === "keyboard") return;
+      scrubbed.current = true;
       const rate = shiftKey ? 10 : altKey ? 0.1 : 1;
       start.current.dragged += deltaX * rate;
       const raw = start.current.value + start.current.dragged * perPixel;
@@ -193,7 +196,22 @@ export function NumberField({
     >
       <FieldState into={fieldState} />
       {label && (
-        <Label {...moveProps} className={scrubLabel}>
+        <Label
+          {...moveProps}
+          onPointerDown={(event) => {
+            // A new press: a scrub before it, released off the label (no click), is over.
+            scrubbed.current = false;
+            moveProps.onPointerDown?.(event);
+          }}
+          className={scrubLabel}
+          // A scrub's release clicks the label, which would focus the field (its keys then its
+          // own, not the app's: a note, a tool): a scrub is not a click on its label.
+          onClick={(event) => {
+            if (!scrubbed.current) return;
+            scrubbed.current = false;
+            event.preventDefault();
+          }}
+        >
           {label}
         </Label>
       )}
