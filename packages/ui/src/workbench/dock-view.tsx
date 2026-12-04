@@ -550,6 +550,12 @@ function GroupView({
         onDoubleClick={onHeaderDoubleClick}
       >
         <FoldButton group={group} context={context} shown={foldable} />
+        {/* A railed group lists no tabs: the panel shown is named at its header's start. */}
+        {railed === "" && (
+          <span className={css.railedTitle} data-railed-title>
+            {titleOf(context, group.active)}
+          </span>
+        )}
         <ContextMenu
           menu={(target) => {
             const panel = panelAt(target) ?? group.active;

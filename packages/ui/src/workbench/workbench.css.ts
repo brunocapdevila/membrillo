@@ -296,6 +296,17 @@ export const tabStrip = style({
 /** A sidebar's group: its rail lists the panels, so the strip does not; an empty header takes no row. */
 globalStyle(`${groupHeader}[data-railed] ${tabStrip}`, { display: "none" });
 globalStyle(`${groupHeader}[data-railed]`, { justifyContent: "flex-end" });
+
+/** A railed group's header: the panel shown named at its start, its actions at its end. */
+export const railedTitle = style({
+  marginInlineEnd: "auto",
+  paddingInline: vars.space["2"],
+  paddingBlock: vars.space["1"],
+  fontWeight: vars.font.weight.medium,
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+});
 globalStyle(`${groupHeader}[data-railed="bare"]`, { display: "none" });
 
 /** Composed content shares the row, while the dock tabs keep their own navigation. */

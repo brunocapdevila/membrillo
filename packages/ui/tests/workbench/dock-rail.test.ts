@@ -47,6 +47,7 @@ it("leaves a sidebar's panels to its rail: its group's header says railed, bare 
     }),
   );
   expect(header("left").dataset.railed).toBe("bare");
+  expect(header("left").querySelector("[data-railed-title]")).toBeNull();
   // The rail lists them; the other groups keep their strips.
   expect(container.querySelectorAll("nav button").length).toBe(2);
   expect(header("centre").dataset.railed).toBeUndefined();
@@ -64,6 +65,8 @@ it("keeps the header's row for the active panel's actions; a panel dropped into 
   };
   await render(dock(withActions, panels));
   expect(header("left").dataset.railed).toBe("");
+  // The strip is hidden: the panel shown is named in the row.
+  expect(header("left").querySelector("[data-railed-title]")?.textContent).toBe("Library");
   await act(async () => root.unmount());
   container.remove();
   const foreign: Layout = {
