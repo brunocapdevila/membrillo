@@ -160,6 +160,23 @@ export const keyboardDrag = style({
     },
   },
 });
+/** What follows the pointer while a resource is dragged: its icon and name, a count when several go. */
+export const dragPreview = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: vars.space["2"],
+  paddingInline: vars.space["2"],
+  paddingBlock: vars.space["1"],
+  maxWidth: "16rem",
+  background: vars.color.overlay,
+  color: vars.color.fg,
+  border: `1px solid ${vars.color.border}`,
+  borderRadius: vars.radius.sm,
+  fontSize: vars.font.size.sm,
+  whiteSpace: "nowrap",
+});
+export const dragPreviewName = style({ overflow: "hidden", textOverflow: "ellipsis" });
+export const dragPreviewCount = style({ color: vars.color.fgMuted });
 /** The filter grows into what its line leaves, from a few letters' width to a full field's. */
 export const filter = style({ flex: "1 1 4rem", minWidth: "4rem", maxWidth: "16rem" });
 

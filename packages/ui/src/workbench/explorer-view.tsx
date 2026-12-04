@@ -486,6 +486,18 @@ function ResourceExplorer<R extends Resource>({
               : [];
           })
       : undefined,
+    // The resource's icon and name, not its whole row (a tile, a line of the list).
+    renderDragPreview: (items) => {
+      const first = byKey.get(items[0]?.[dragType] ?? "");
+      if (first?.kind !== "resource") return <span className={css.dragPreview} />;
+      return (
+        <span className={css.dragPreview}>
+          <span aria-hidden>{resourceGlyph(first.resource, iconOf)}</span>
+          <span className={css.dragPreviewName}>{first.resource.name}</span>
+          {items.length > 1 && <span className={css.dragPreviewCount}>+{items.length - 1}</span>}
+        </span>
+      );
+    },
     acceptedDragTypes: [dragType],
     getDropOperation: (target) => {
       if (!onMove) return "cancel";
