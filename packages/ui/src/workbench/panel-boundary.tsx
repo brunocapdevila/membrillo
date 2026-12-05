@@ -25,7 +25,7 @@ interface Props {
  * throwing: a value with no text of its own (no prototype, a `toString` that throws) is named by
  * its kind, or the fallback would throw past the boundary and take the app down after all.
  */
-const said = (error: unknown) => {
+export const said = (error: unknown) => {
   if (error instanceof Error) return error.message || error.name;
   try {
     return String(error);

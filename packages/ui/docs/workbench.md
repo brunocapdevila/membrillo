@@ -63,7 +63,9 @@ between panels dragged with Shift keeps the proportions of the panels nested in 
 steps between groups. A panel that throws while it is drawn stops alone (`PanelBoundary`): in its place
 "<title> stopped working.", what was thrown and a "Try again", the rest of the app going on. It stays stopped until "Try again", whatever the app draws
 around it: an app building its `panels` anew each render would otherwise run a failing panel again each time; `onPanelError` tells
-the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. Its
+the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. What throws past every panel (the shell, a provider) is held by
+**`AppBoundary`** (`membrillo-workbench/app-boundary`), round an app's root inside `StrictMode`: the page says
+"<name> stopped working.", what was thrown and a Reload; every studio and playground has one; a `reactPlay` play has a `PanelBoundary`, sized to it. Its
 `panels` say what each panel is, a `PanelSpec`:
 
 | Field      | What it does                                                                                                                                                                                                                                           |
