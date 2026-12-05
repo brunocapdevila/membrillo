@@ -59,6 +59,7 @@ import {
 } from "./dock-sidebar.ts";
 import { createStore, useStore, type Store } from "./store.ts";
 import { MaximizeIcon, RestoreIcon } from "./icons.tsx";
+import { type PanelError, PanelBoundary } from "./panel-boundary.tsx";
 import { Window } from "./window.tsx";
 import * as css from "./workbench.css.ts";
 import type { Rect } from "./windows.ts";
@@ -101,6 +102,11 @@ export interface DockViewProps {
    * in its header, has no header at all.
    */
   variant?: "panels" | "sections";
+  /**
+   * Told when a panel throws while it is drawn: the panel shows what happened and a "Try again"
+   * in its place, the rest going on. For the app's own reporting; React logs it too.
+   */
+  onPanelError?: PanelError;
 }
 
 type Target =
@@ -124,6 +130,8 @@ interface Context {
   sections: boolean;
   drag: Store<Drag | null>;
   root: RefObject<HTMLDivElement | null>;
+  /** The app's `onPanelError`, the same function every render: a panel is not drawn again for it. */
+  onPanelError: PanelError;
 }
 
 /** How near an area's edge, in pixels, a dragged tab docks along it. */
@@ -278,9 +286,26 @@ function startTabDrag(event: React.PointerEvent, panel: string, context: Context
 }
 
 /** A panel's content, memoised: layout changes around it do not re-render it. */
-const PanelContent = memo(function PanelContent({ spec }: { spec: PanelSpec }) {
-  return <>{spec.render()}</>;
+const PanelContent = memo(function PanelContent({
+  id,
+  spec,
+  onError,
+}: {
+  id: string;
+  spec: PanelSpec;
+  onError: PanelError;
+}) {
+  return (
+    <PanelBoundary panel={id} title={spec.title} onError={onError}>
+      <PanelRender spec={spec} />
+    </PanelBoundary>
+  );
 });
+
+/** The panel's own drawing, inside its boundary: what it throws stops it alone. */
+function PanelRender({ spec }: { spec: PanelSpec }) {
+  return <>{spec.render()}</>;
+}
 
 const titleOf = (context: Context, panel: string) => context.panels[panel]?.title ?? panel;
 const closable = (context: Context, panel: string) => context.panels[panel]?.closable !== false;
@@ -656,7 +681,13 @@ function GroupView({
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
             <DockHeaderScope.Provider value={headerFor(panel)}>
-              {context.panels[panel] ? <PanelContent spec={context.panels[panel]} /> : null}
+              {context.panels[panel] ? (
+                <PanelContent
+                  id={panel}
+                  spec={context.panels[panel]}
+                  onError={context.onPanelError}
+                />
+              ) : null}
             </DockHeaderScope.Provider>
           </TabPanel>
         ))}
@@ -915,8 +946,12 @@ export function DockView({
   sidebars = [],
   foldable = false,
   variant = "panels",
+  onPanelError,
 }: DockViewProps) {
   const root = useRef<HTMLDivElement>(null);
+  const reportTo = useRef(onPanelError);
+  reportTo.current = onPanelError;
+  const reportPanel = useRef<PanelError>((...error) => reportTo.current?.(...error)).current;
   const current = useRef(layout);
   current.current = layout;
   const drag = useRef(createStore<Drag | null>(null)).current;
@@ -933,6 +968,7 @@ export function DockView({
     sections: variant === "sections",
     drag,
     root,
+    onPanelError: reportPanel,
   };
   const area = () => {
     const box = root.current?.getBoundingClientRect();

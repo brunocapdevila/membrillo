@@ -60,7 +60,11 @@ test:browser` here).
 change through `onLayoutChange`; `dock.ts` has the operations an app runs itself (`addPanel`, `revealPanel`,
 `movePanel`, `floatPanel`…). Tabs are dragged to join a group, split beside it, dock along an edge or float; a line
 between panels dragged with Shift keeps the proportions of the panels nested in them; F6
-steps between groups. Its `panels` say what each panel is, a `PanelSpec`:
+steps between groups. A panel that throws while it is drawn stops alone (`PanelBoundary`): in its place
+"<title> stopped working.", what was thrown and a "Try again", the rest of the app going on. It stays stopped until "Try again", whatever the app draws
+around it: an app building its `panels` anew each render would otherwise run a failing panel again each time; `onPanelError` tells
+the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. Its
+`panels` say what each panel is, a `PanelSpec`:
 
 | Field      | What it does                                                                                                                                                                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
