@@ -73,6 +73,16 @@ export function ConsoleIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+/** Help: a question mark in a circle. */
+export function HelpIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props} data-icon="help">
+      <path d="M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z" />
+      <path d="M6.3 6.4a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.8.6-.8 1.1v.3" />
+      <path d="M8 11.3v.01" />
+    </svg>
+  );
+}
 /** A check-up (a doctor's findings): a cross in a circle. */
 export function DoctorIcon(props: SVGProps<SVGSVGElement>) {
   return (

@@ -203,6 +203,7 @@ export { NodeGraphIcon, PianoKeysIcon, SampleIcon, WaveformIcon } from "./asset-
 export {
   ConsoleIcon,
   DoctorIcon,
+  HelpIcon,
   HierarchyIcon,
   InspectorIcon,
   LibraryIcon,
