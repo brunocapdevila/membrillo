@@ -230,8 +230,40 @@ export const gutter = style({
     "&[aria-orientation=horizontal]": { height: structure.gap, cursor: "row-resize" },
     [`${window} &[aria-orientation=vertical]`]: { width: vars.border.thin },
     [`${window} &[aria-orientation=horizontal]`]: { height: vars.border.thin },
-    // `:active`: it stays lit while dragged, the pointer off its few pixels.
+    // `:active`: it stays lit while dragged, the pointer off its few pixels. A line (lines, or a
+    // window) lights itself; between tiles the gap keeps its tone and a slim line down its
+    // middle lights instead (below).
     "&:hover, &:active, &[data-active], &:focus-visible": { background: vars.color.focusRing },
+    [`${tiles} &:hover, ${tiles} &:active, ${tiles} &[data-active], ${tiles} &:focus-visible`]: {
+      background: structure.between,
+    },
+    [`${window} &:hover, ${window} &:active, ${window} &[data-active], ${window} &:focus-visible`]:
+      { background: vars.color.focusRing },
+    // Between tiles: the line lit, a pill short of the tiles' corners, never the whole gap.
+    "&::before": { display: "none" },
+    [`${tiles} &::before`]: {
+      display: "block",
+      content: "",
+      position: "absolute",
+      borderRadius: vars.radius.full,
+      background: vars.color.focusRing,
+      opacity: 0,
+      transition: `opacity ${vars.motion.duration.fast}`,
+    },
+    // As far from each tile: the gap less a pixel each side, never placed by halves (a half
+    // pixel would draw it off the middle).
+    "&[aria-orientation=vertical]::before": {
+      insetBlock: structure.radius,
+      insetInline: "1px",
+    },
+    "&[aria-orientation=horizontal]::before": {
+      insetInline: structure.radius,
+      insetBlock: "1px",
+    },
+    "&:hover::before, &:active::before, &[data-active]::before, &:focus-visible::before": {
+      opacity: 1,
+    },
+    [`${window} &::before`]: { display: "none" },
   },
 });
 
@@ -449,9 +481,8 @@ export const tabClose = style({
 // step under the group's surface, not the canvas, between them.
 const nestedRoot = `${tiles} ${group} ${dockRoot}:not([data-sections])`;
 globalStyle(nestedRoot, { background: vars.color.surface["0"] });
-globalStyle(`${nestedRoot} ${gutter}:not(:hover, :active, [data-active], :focus-visible)`, {
-  background: "transparent",
-});
+// The well shows through its gaps, at rest and lit alike (its line lights down the middle).
+globalStyle(`${nestedRoot} ${gutter}`, { background: "transparent" });
 globalStyle(`${nestedRoot} ${group}`, { borderRadius: vars.radius.md });
 
 // A `sections` dock: the parts of one editor. A header is a quiet heading over its part, on
