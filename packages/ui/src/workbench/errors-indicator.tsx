@@ -1,6 +1,6 @@
 /**
  * What went wrong on the page, in a status bar: always there, an icon and a count in a slot of
- * fixed width (quiet at 0, red after), so nothing beside it moves as errors come. It opens a
+ * fixed width (quiet at 0, a red badge after), so nothing beside it moves as errors come. It opens a
  * console above it: a row an error, newest first, its message, where it came from and when; a row
  * opens to its stack, with a Copy; Clear empties it. It never opens by itself. A pure view: the
  * app gives the entries (milundo-errors' log) and what Clear does.
@@ -46,7 +46,7 @@ export function ErrorsIndicator({ entries, onClear, copy = clipboard }: ErrorsIn
     <DialogTrigger>
       <Button
         size="xs"
-        intent="ghost"
+        intent={n === 0 ? "ghost" : "danger"}
         aria-label={`${said}: open the console`}
         data-errors={n}
         className={`${css.trigger} ${n === 0 ? css.quiet : css.loud}`}

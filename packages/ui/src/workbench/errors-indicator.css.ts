@@ -22,7 +22,8 @@ export const count = style({
 
 export const quiet = style({ color: vars.color.fgSubtle });
 
-export const loud = style({ color: vars.color.intent.danger.text, fontWeight: 600 });
+/** Errors: the danger button (white on its fill), readable on any status bar, a theme's colour too. */
+export const loud = style({ fontWeight: 600 });
 
 /** The console: a fixed size, so rows coming in never resize it. */
 export const panel = style({
