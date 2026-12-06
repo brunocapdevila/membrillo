@@ -219,3 +219,10 @@ export {
   RegularDensityIcon,
   SystemModeIcon,
 } from "./appearance-icons.tsx";
+export {
+  type EyeDrag,
+  eyeAttribute,
+  eyeDragging,
+  startEyeDrag,
+  startsEyeDrag,
+} from "./eye-drag.ts";

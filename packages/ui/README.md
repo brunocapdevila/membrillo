@@ -29,6 +29,12 @@ Most components are React Aria's of the same name, with the same props, plus a f
 | `Panel`, `SplitView`                                                                                          | `Panel`: `variant` (`bordered`, `borderless`, `elevated`), `padding`, `radius`, nesting depth from its context; `SplitView`: `direction`, controlled `panes` (sizes, collapsed)                                                              |
 | Colours, dates, `ProgressBar`, `Meter`, `Spinner`, `DropZone`                                                 | As React Aria's                                                                                                                                                                                                                              |
 
+Toggles in a column swept as Photoshop's layer eyes (`eye-drag.ts`, headless): `startEyeDrag` flips the one pressed and
+sets every one a drag passes over alike, those between included; `eyeDragging` follows the pointer by an attribute
+naming each toggle's row (`data-eye`, or another for another column), no native drag starting meanwhile;
+`startsEyeDrag` says which presses start one (a mouse's or a pen's, never a touch's or a screen reader's). The motas
+editor's systems' eyes and Genome Studio's Scene panel (eye, padlock) sweep with it.
+
 React Aria's parts with no look of their own (`Autocomplete`, `Virtualizer`, `useFilter`, `useListData`, `Key`,
 `Selection`…) are re-exported as they are, so an app reaches everything through this package, and `PortalProvider`
 keeps a themed subtree's overlays inside it.
