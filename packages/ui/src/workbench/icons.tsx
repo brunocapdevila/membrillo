@@ -109,3 +109,11 @@ export const RestoreIcon = () => (
     <path d="M13 7H9V3M3 9h4v4M9 7l4.5-4.5M7 9l-4.5 4.5" />
   </Icon>
 );
+
+/** An error: a cross in a circle, as a browser's console marks one. */
+export const ErrorIcon = () => (
+  <Icon>
+    <circle cx="8" cy="8" r="5.75" />
+    <path d="M6 6l4 4M10 6l-4 4" />
+  </Icon>
+);

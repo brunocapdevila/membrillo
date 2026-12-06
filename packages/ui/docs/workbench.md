@@ -65,7 +65,11 @@ steps between groups. A panel that throws while it is drawn stops alone (`PanelB
 around it: an app building its `panels` anew each render would otherwise run a failing panel again each time; `onPanelError` tells
 the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. What throws past every panel (the shell, a provider) is held by
 **`AppBoundary`** (`membrillo-workbench/app-boundary`), round an app's root inside `StrictMode`: the page says
-"<name> stopped working.", what was thrown and a Reload; every studio and playground has one; a `reactPlay` play has a `PanelBoundary`, sized to it. Its
+"<name> stopped working.", what was thrown and a Reload; every studio and playground has one; a `reactPlay` play has a `PanelBoundary`, sized to it. What went wrong is counted in a status bar
+by **`ErrorsIndicator`** (`entries`, `onClear`): always there, an icon and a count in a slot of fixed width (quiet
+at 0, red after), so nothing beside it moves; it opens a console above it, a row an error, newest first, with where it
+came from and when, a row opening to its stack and a Copy, and Clear. It never opens by itself. milundo-composer's
+whole editor places it over milundo-errors' page log. Its
 `panels` say what each panel is, a `PanelSpec`:
 
 | Field      | What it does                                                                                                                                                                                                                                           |
