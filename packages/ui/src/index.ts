@@ -211,6 +211,7 @@ export {
   PropertiesIcon,
   SearchIcon,
 } from "./panel-icons.tsx";
+export { FixIcon, InfoIcon, ProblemIcon, WarningIcon } from "./status-icons.tsx";
 export {
   ComfortableDensityIcon,
   CompactDensityIcon,
