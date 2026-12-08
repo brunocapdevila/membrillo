@@ -200,6 +200,7 @@ export {
 export { UNSAFE_PortalProvider as PortalProvider } from "react-aria";
 
 export { NodeGraphIcon, PianoKeysIcon, SampleIcon, WaveformIcon } from "./asset-icons.tsx";
+export { ComputerKeysIcon, MidiIcon, OffIcon, PadsIcon } from "./input-icons.tsx";
 export {
   ConsoleIcon,
   DoctorIcon,
