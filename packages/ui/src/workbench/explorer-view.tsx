@@ -27,6 +27,7 @@ import {
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -34,7 +35,13 @@ import {
   useState,
 } from "react";
 import { renderExplorerChrome } from "./explorer-chrome.tsx";
-import { renderExplorerBody, rowsOf, entryKey } from "./explorer-drawings.tsx";
+import {
+  renderExplorerBody,
+  rowsOf,
+  entryKey,
+  type RowHandlers,
+  type RowParts,
+} from "./explorer-drawings.tsx";
 import * as css from "./explorer.css.ts";
 import { FolderIcon } from "./icons.tsx";
 import {
@@ -180,6 +187,110 @@ export interface ResourceExplorerProps<R extends Resource> {
 /** Keeps a double click on a control from reaching its row (which would open it). */
 const ownDoubleClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
+const anyResource = () => true;
+
+/** A resource alone as a selection: the same list each time, so its row is not drawn again for it. */
+const alones = new WeakMap<Resource, readonly Resource[]>();
+function alone<R extends Resource>(resource: R): readonly R[] {
+  let list = alones.get(resource);
+  if (!list) alones.set(resource, (list = [resource]));
+  return list as readonly R[];
+}
+
+/**
+ * What a row draws a resource with, from what the explorer was given: made
+ * again only when one of those is another, so a row is drawn again only for
+ * its own resource, its star or its selection.
+ */
+function rowParts<R extends Resource>(given: {
+  main: RefObject<HTMLDivElement | null>;
+  movable: boolean;
+  canMove: (resource: R) => boolean;
+  handlers: RowHandlers<R>;
+  pictureOf: ResourceExplorerProps<R>["pictureOf"];
+  previewOf: ResourceExplorerProps<R>["previewOf"];
+  iconOf: ResourceExplorerProps<R>["iconOf"];
+  badgesOf: ResourceExplorerProps<R>["badgesOf"];
+  presentationChanges: ResourceExplorerProps<R>["presentationChanges"];
+  detailOf: ResourceExplorerProps<R>["detailOf"];
+  actionsOf: ResourceExplorerProps<R>["actionsOf"];
+}): RowParts<R> {
+  const { main, movable, canMove, handlers, pictureOf, previewOf, iconOf } = given;
+  const { badgesOf, presentationChanges, detailOf, actionsOf } = given;
+  return {
+    detailOf,
+    actionsOf,
+    keyboardDrag: (resource) =>
+      movable ? (
+        <AriaButton
+          slot="drag"
+          className={css.keyboardDrag}
+          isDisabled={!resource || !canMove(resource)}
+          aria-label={resource ? `Move ${resource.name}` : "Move folder"}
+        />
+      ) : null,
+    star: (resource, on, focusable = true) => (
+      <Star
+        on={on}
+        name={resource.name}
+        toggle={() => handlers.toggleFavorite(resource.key)}
+        focusable={focusable}
+      />
+    ),
+    badges: (resource, onPicture = false) => (
+      <ResourceBadges
+        resource={resource}
+        badgesOf={badgesOf}
+        changes={presentationChanges}
+        draw={(words) => (
+          <span className={onPicture ? css.tileBadges : css.rowBadges}>
+            {words.map((word) => (
+              <Badge key={word} tone={onPicture ? "onPicture" : "plain"}>
+                {word}
+              </Badge>
+            ))}
+          </span>
+        )}
+      />
+    ),
+    /** A resource's picture, or its initial; a folder, open as its row is. */
+    // In a row (`bare`), a folder is its icon alone; a tile keeps the box.
+    picture: (entry, className, open = false, bare = false) => {
+      if (entry.kind === "resource" && previewOf)
+        return (
+          <div className={className}>
+            {previewOf(entry.resource, bare, {
+              focusResource: () => {
+                main.current
+                  ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(entry.resource.key)}"]`)
+                  ?.focus({ preventScroll: true });
+              },
+            })}
+          </div>
+        );
+      if (entry.kind === "folder")
+        return (
+          <span className={bare ? `${className} ${css.thumbBare}` : className} aria-hidden>
+            <FolderIcon open={open} />
+          </span>
+        );
+      return (
+        <ResourcePicture
+          resource={entry.resource}
+          pictureOf={pictureOf}
+          changes={presentationChanges}
+          className={className}
+          glyph={
+            <span className={className} aria-hidden>
+              {resourceGlyph(entry.resource, iconOf)}
+            </span>
+          }
+        />
+      );
+    },
+  };
+}
+
 function useNarrowExplorer() {
   const [narrow, setNarrow] = useState(
     () => typeof matchMedia === "function" && matchMedia("(max-width: 40rem)").matches,
@@ -259,8 +370,8 @@ function ResourceExplorer<R extends Resource>({
   onContextMenu,
   actionsOf,
   onMove,
-  canMove = () => true,
-  canDelete = () => true,
+  canMove = anyResource,
+  canDelete = anyResource,
   emptyMessage = () => undefined,
   grouped = false,
   pictureOf,
@@ -457,7 +568,7 @@ function ResourceExplorer<R extends Resource>({
     ? modelSelection
     : modelSelection.filter((resource) => byKey.has(resource.key));
   const selectionFor = (resource: R) =>
-    selection.some((item) => item.key === resource.key) ? selection : [resource];
+    selection.some((item) => item.key === resource.key) ? selection : alone(resource);
   const contextMenu = (
     resource: R,
     event: { preventDefault(): void; clientX: number; clientY: number },
@@ -758,76 +869,47 @@ function ResourceExplorer<R extends Resource>({
     const entry = byKey.get(String(key));
     if (entry) enter(entry);
   };
-  const keyboardDrag = (resource?: R) =>
-    onMove ? (
-      <AriaButton
-        slot="drag"
-        className={css.keyboardDrag}
-        isDisabled={!resource || !canMove(resource)}
-        aria-label={resource ? `Move ${resource.name}` : "Move folder"}
-      />
-    ) : null;
-  const star = (resource: R, focusable = true) => (
-    <Star
-      on={shelf.favorites.includes(resource.key)}
-      name={resource.name}
-      toggle={() => onToggleFavorite(resource.key)}
-      focusable={focusable}
-    />
+  const latest = useRef({ contextMenu, onToggleFavorite });
+  // Kept up in an effect, not as it draws: the handlers are called on events only.
+  useLayoutEffect(() => {
+    latest.current = { contextMenu, onToggleFavorite };
+  });
+  const [handlers] = useState((): RowHandlers<R> => ({
+    contextMenu: (resource, event) => latest.current.contextMenu(resource, event),
+    toggleFavorite: (key) => latest.current.onToggleFavorite(key),
+  }));
+  const movable = !!onMove;
+  const parts = useMemo(
+    () =>
+      rowParts<R>({
+        main,
+        movable,
+        canMove,
+        handlers,
+        pictureOf,
+        previewOf,
+        iconOf,
+        badgesOf,
+        presentationChanges,
+        detailOf,
+        actionsOf,
+      }),
+    [
+      movable,
+      canMove,
+      handlers,
+      pictureOf,
+      previewOf,
+      iconOf,
+      badgesOf,
+      presentationChanges,
+      detailOf,
+      actionsOf,
+    ],
   );
+  const starred = (resource: R) => shelf.favorites.includes(resource.key);
   // A list's first column is for pictures and folders: none of either, no column.
   const pictured = hasResourcePictures(pictureOf, previewOf, iconOf, entries);
-  const badges = (resource: R, onPicture = false) => (
-    <ResourceBadges
-      resource={resource}
-      badgesOf={badgesOf}
-      changes={presentationChanges}
-      draw={(words) => (
-        <span className={onPicture ? css.tileBadges : css.rowBadges}>
-          {words.map((word) => (
-            <Badge key={word} tone={onPicture ? "onPicture" : "plain"}>
-              {word}
-            </Badge>
-          ))}
-        </span>
-      )}
-    />
-  );
-  /** A resource's picture, or its initial; a folder, open as its row is. */
-  // In a row (`bare`), a folder is its icon alone; a tile keeps the box.
-  const picture = (entry: Entry<R>, className: string, open = false, bare = false) => {
-    if (entry.kind === "resource" && previewOf)
-      return (
-        <div className={className}>
-          {previewOf(entry.resource, bare, {
-            focusResource: () => {
-              main.current
-                ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(entry.resource.key)}"]`)
-                ?.focus({ preventScroll: true });
-            },
-          })}
-        </div>
-      );
-    if (entry.kind === "folder")
-      return (
-        <span className={bare ? `${className} ${css.thumbBare}` : className} aria-hidden>
-          <FolderIcon open={open} />
-        </span>
-      );
-    return (
-      <ResourcePicture
-        resource={entry.resource}
-        pictureOf={pictureOf}
-        changes={presentationChanges}
-        className={className}
-        glyph={
-          <span className={className} aria-hidden>
-            {resourceGlyph(entry.resource, iconOf)}
-          </span>
-        }
-      />
-    );
-  };
   const filtered = filter.trim() !== "" || place.kind !== "folder";
 
   const body = renderExplorerBody({
@@ -841,13 +923,9 @@ function ResourceExplorer<R extends Resource>({
     collection,
     onMove,
     dragAndDropHooks,
-    picture,
-    keyboardDrag,
-    star,
-    detailOf,
-    badges,
-    actionsOf,
-    contextMenu,
+    parts,
+    handlers,
+    starred,
     selectionFor,
     act,
     pictured,
@@ -924,9 +1002,10 @@ function ResourceExplorer<R extends Resource>({
     move: onMove,
     actions: (resource, options) => actionsOf?.(resource, selectionFor(resource), options),
     detail: (resource) => detailOf?.(resource),
-    badges: (resource) => badges(resource),
-    star: (resource) => star(resource),
-    picture: (resource) => picture({ kind: "resource", resource }, css.treeThumb, false, true),
+    badges: (resource) => parts.badges(resource),
+    star: (resource) => parts.star(resource, starred(resource)),
+    picture: (resource) =>
+      parts.picture({ kind: "resource", resource }, css.treeThumb, false, true),
     preview: (resource) =>
       selectionPreviewOf?.(resource) ??
       selectionPicture(resource, pictureOf, iconOf, presentationChanges),

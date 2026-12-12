@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import {
   Button as AriaButton,
+  ButtonContext,
   Cell,
   Column,
   GridList,
@@ -48,16 +49,10 @@ interface ExplorerDrawing<R extends Resource> {
   };
   onMove: unknown;
   dragAndDropHooks: ReturnType<typeof useDragAndDrop>["dragAndDropHooks"];
-  picture: (entry: Entry<R>, className: string, open?: boolean, bare?: boolean) => ReactNode;
-  keyboardDrag: (resource?: R) => ReactNode;
-  star: (resource: R, focusable?: boolean) => ReactNode;
-  detailOf?: (resource: R) => ReactNode;
-  badges: (resource: R, onPicture?: boolean) => ReactNode;
-  actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
-  contextMenu: (
-    resource: R,
-    event: { preventDefault(): void; clientX: number; clientY: number },
-  ) => void;
+  parts: RowParts<R>;
+  handlers: RowHandlers<R>;
+  starred: (resource: R) => boolean;
+  /** The selection a resource's actions are for: the same list while it is the same. */
   selectionFor: (resource: R) => readonly R[];
   act: (key: Key) => void;
   pictured: boolean;
@@ -71,6 +66,37 @@ interface ExplorerDrawing<R extends Resource> {
   foldedGroups: ReadonlySet<string>;
   toggleGroup: (kind: string) => void;
 }
+/**
+ * What a row draws a resource with. The same object from one drawing of the
+ * explorer to the next while what it was made from is, so a row (`memo`) is
+ * drawn again only for its own resource, star or selection.
+ */
+export interface RowParts<R extends Resource> {
+  picture: (entry: Entry<R>, className: string, open?: boolean, bare?: boolean) => ReactNode;
+  keyboardDrag: (resource?: R) => ReactNode;
+  star: (resource: R, on: boolean, focusable?: boolean) => ReactNode;
+  detailOf?: (resource: R) => ReactNode;
+  badges: (resource: R, onPicture?: boolean) => ReactNode;
+  actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
+}
+
+/** A row's handlers, the same for the explorer's life: each acts on what is so when called. */
+export interface RowHandlers<R extends Resource> {
+  contextMenu: (
+    resource: R,
+    event: { preventDefault(): void; clientX: number; clientY: number },
+  ) => void;
+  toggleFavorite: (key: string) => void;
+}
+
+interface ResourceRowProps<R extends Resource> {
+  resource: R;
+  parts: RowParts<R>;
+  handlers: RowHandlers<R>;
+  starred: boolean;
+  selection: readonly R[];
+}
+
 export const entryKey = (entry: Entry) =>
   entry.kind === "folder" ? `folder:${entry.location}/${entry.folder}` : entry.resource.key;
 
@@ -125,6 +151,105 @@ function renderEmpty<R extends Resource>(drawing: ExplorerDrawing<R>) {
     </p>
   );
 }
+/**
+ * A piece of a resource's row, drawn again only for its own resource, star or
+ * selection. A collection's own items are drawn again by react-aria at every
+ * change of the collection (one asset saved), each with what it holds: held
+ * in a piece, that is left as it was.
+ */
+interface PieceProps<R extends Resource> {
+  resource: R;
+  parts: RowParts<R>;
+  starred: boolean;
+  selection: readonly R[];
+  level?: number;
+  where?: string;
+}
+function RowPieceView<R extends Resource>({
+  draw,
+  ...piece
+}: PieceProps<R> & { draw: (piece: PieceProps<R>) => ReactNode }) {
+  return draw(piece);
+}
+const RowPiece = memo(RowPieceView) as typeof RowPieceView;
+
+/**
+ * A row's actions under no item's button context. A react-aria item gives its
+ * buttons (its chevron, its drag handle) their props through a context made
+ * anew at each draw of the item, and every button under it is drawn again for
+ * that: the ⋯ of each row, for nothing, and it was most of a save's frame.
+ */
+const noButtonContext = {};
+const ownButtons = (actions: ReactNode) =>
+  actions ? (
+    <ButtonContext.Provider value={noButtonContext}>{actions}</ButtonContext.Provider>
+  ) : null;
+
+function treeLine<R extends Resource>({
+  resource,
+  parts,
+  starred,
+  selection,
+  level,
+}: PieceProps<R>) {
+  const { picture, keyboardDrag, star, detailOf, badges, actionsOf } = parts;
+  return (
+    <div className={css.treeLine}>
+      {treeGuides(level ?? 1)}
+      <span className={css.twisty} />
+      {keyboardDrag(resource)}
+      {picture({ kind: "resource", resource }, css.treeThumb, false, true)}
+      <span className={css.rowName} title={resource.description}>
+        {resource.name}
+      </span>
+      {badges(resource)}
+      {detailOf && <span className={css.rowDetail}>{detailOf(resource)}</span>}
+      {actionsOf && (
+        <span className={css.rowQuiet}>{ownButtons(actionsOf(resource, selection))}</span>
+      )}
+      <span className={css.rowQuiet}>{star(resource, starred)}</span>
+    </div>
+  );
+}
+
+/** A resource's row of the tree. */
+function TreeResourceRowView<R extends Resource>({
+  resource,
+  parts,
+  handlers,
+  starred,
+  selection,
+}: ResourceRowProps<R>) {
+  return (
+    <TreeItem
+      id={resource.key}
+      textValue={resource.name}
+      className={css.treeRow}
+      onContextMenu={(event) => handlers.contextMenu(resource, event)}
+    >
+      <TreeItemContent>
+        {({ level }) => (
+          <RowPiece
+            draw={treeLine}
+            resource={resource}
+            parts={parts}
+            starred={starred}
+            selection={selection}
+            level={level}
+          />
+        )}
+      </TreeItemContent>
+    </TreeItem>
+  );
+}
+const TreeResourceRow = memo(TreeResourceRowView) as typeof TreeResourceRowView;
+
+/** A row's indent: a guide for each folder it is inside. */
+const treeGuides = (level: number) =>
+  Array.from({ length: level - 1 }, (_, at) => (
+    <span key={at} className={css.treeGuide} aria-hidden />
+  ));
+
 function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const {
     tree,
@@ -133,13 +258,9 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     collection,
     onMove,
     dragAndDropHooks,
-    picture,
-    keyboardDrag,
-    star,
-    detailOf,
-    badges,
-    actionsOf,
-    contextMenu,
+    parts,
+    handlers,
+    starred,
     selectionFor,
     act,
     expanded,
@@ -149,11 +270,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
   } = drawing;
 
   const location = place.kind === "folder" ? place.location : "";
-  /** A row's indent: a guide for each folder it is inside. */
-  const guides = (level: number) =>
-    Array.from({ length: level - 1 }, (_, at) => (
-      <span key={at} className={css.treeGuide} aria-hidden />
-    ));
+  const { picture, keyboardDrag } = parts;
   const items = (node: TreeFolder<R>): ReactNode[] => [
     ...node.folders.map((folder) => {
       const entry = folderEntry(location, folder);
@@ -167,7 +284,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
           <TreeItemContent>
             {({ isExpanded, level }) => (
               <div className={css.treeLine}>
-                {guides(level)}
+                {treeGuides(level)}
                 <AriaButton
                   slot="chevron"
                   className={css.twisty}
@@ -187,40 +304,16 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
         </TreeItem>
       );
     }),
-    ...node.resources.map((resource) => {
-      const entry: Entry<R> = { kind: "resource", resource };
-      return (
-        <TreeItem
-          key={resource.key}
-          id={resource.key}
-          textValue={resource.name}
-          className={css.treeRow}
-          onContextMenu={(event) => contextMenu(resource, event)}
-        >
-          <TreeItemContent>
-            {({ level }) => (
-              <div className={css.treeLine}>
-                {guides(level)}
-                <span className={css.twisty} />
-                {keyboardDrag(resource)}
-                {picture(entry, css.treeThumb, false, true)}
-                <span className={css.rowName} title={resource.description}>
-                  {resource.name}
-                </span>
-                {badges(resource)}
-                {detailOf && <span className={css.rowDetail}>{detailOf(resource)}</span>}
-                {actionsOf && (
-                  <span className={css.rowQuiet}>
-                    {actionsOf(resource, selectionFor(resource))}
-                  </span>
-                )}
-                <span className={css.rowQuiet}>{star(resource)}</span>
-              </div>
-            )}
-          </TreeItemContent>
-        </TreeItem>
-      );
-    }),
+    ...node.resources.map((resource) => (
+      <TreeResourceRow
+        key={resource.key}
+        resource={resource}
+        parts={parts}
+        handlers={handlers}
+        starred={starred(resource)}
+        selection={selectionFor(resource)}
+      />
+    )),
   ];
   return (
     <Tree
@@ -262,19 +355,80 @@ function groupHeadingRow(entry: GroupHeading, columns: number) {
   );
 }
 
+function listPicture<R extends Resource>({ resource, parts }: PieceProps<R>) {
+  return parts.picture({ kind: "resource", resource }, css.thumb, false, true);
+}
+function listName<R extends Resource>({ resource, parts }: PieceProps<R>) {
+  return (
+    <>
+      <div className={css.nameRow}>
+        {parts.keyboardDrag(resource)}
+        <span className={css.name}>{resource.name}</span>
+        {parts.badges(resource)}
+      </div>
+      {resource.description && <div className={css.description}>{resource.description}</div>}
+      {parts.detailOf?.(resource)}
+    </>
+  );
+}
+function listEnd<R extends Resource>({ resource, parts, starred, selection }: PieceProps<R>) {
+  return (
+    <>
+      {parts.star(resource, starred)}
+      {ownButtons(parts.actionsOf?.(resource, selection))}
+    </>
+  );
+}
+
+/** A resource's row of the list; `where` is its place, when the list says it. */
+function ListResourceRowView<R extends Resource>({
+  resource,
+  parts,
+  handlers,
+  starred,
+  selection,
+  pictured,
+  kinded,
+  where,
+}: ResourceRowProps<R> & { pictured: boolean; kinded: boolean; where: string | undefined }) {
+  const piece = { resource, parts, starred, selection };
+  return (
+    <Row
+      id={resource.key}
+      textValue={resource.name}
+      className={css.listRow}
+      onContextMenu={(event) => handlers.contextMenu(resource, event)}
+    >
+      {pictured ? (
+        <Cell className={css.cell}>
+          <RowPiece draw={listPicture} {...piece} />
+        </Cell>
+      ) : null}
+      <Cell className={css.cell}>
+        <RowPiece draw={listName} {...piece} />
+      </Cell>
+      {kinded ? <Cell className={`${css.cell} ${css.muted}`}>{resource.kind ?? ""}</Cell> : null}
+      {where !== undefined ? <Cell className={`${css.cell} ${css.muted}`}>{where}</Cell> : null}
+      <Cell className={`${css.cell} ${css.muted}`}>
+        {resource.modified !== undefined ? when.format(resource.modified) : ""}
+      </Cell>
+      <Cell className={css.cell}>
+        <RowPiece draw={listEnd} {...piece} />
+      </Cell>
+    </Row>
+  );
+}
+const ListResourceRow = memo(ListResourceRowView) as typeof ListResourceRowView;
+
 function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const {
     entries,
     collection,
     onMove,
     dragAndDropHooks,
-    picture,
-    keyboardDrag,
-    star,
-    detailOf,
-    badges,
-    actionsOf,
-    contextMenu,
+    parts,
+    handlers,
+    starred,
     selectionFor,
     act,
     pictured,
@@ -289,59 +443,43 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   // Grouped, the headings say each row's kind: no column for it.
   const kinded = !grouped;
   const columns = (pictured ? 1 : 0) + (kinded ? 1 : 0) + (filtered ? 1 : 0) + 3;
-  const kindCell = (entry: Entry<R>) =>
-    kinded ? (
-      <Cell className={`${css.cell} ${css.muted}`}>
-        {entry.kind === "folder" ? "Folder" : (entry.resource.kind ?? "")}
-      </Cell>
-    ) : null;
-  const whereCell = (entry: Entry<R>) =>
-    filtered ? (
-      <Cell className={`${css.cell} ${css.muted}`}>
-        {entry.kind === "resource" ? whereOf(entry.resource, locations) : ""}
-      </Cell>
-    ) : null;
-  const entryRow = (entry: Entry<R>) => (
+  const { picture, keyboardDrag } = parts;
+  const folderRow = (entry: Entry<R>) => (
     <Row
       key={entryKey(entry)}
       id={entryKey(entry)}
       textValue={nameOf(entry)}
       className={css.listRow}
-      onContextMenu={
-        entry.kind === "resource" ? (event) => contextMenu(entry.resource, event) : undefined
-      }
     >
       {pictured ? <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell> : null}
       <Cell className={css.cell}>
         <div className={css.nameRow}>
-          {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
+          {keyboardDrag()}
           <span className={css.name}>{nameOf(entry)}</span>
-          {entry.kind === "resource" && badges(entry.resource)}
         </div>
-        {entry.kind === "resource" && entry.resource.description && (
-          <div className={css.description}>{entry.resource.description}</div>
-        )}
-        {entry.kind === "resource" && detailOf?.(entry.resource)}
       </Cell>
-      {kindCell(entry)}
-      {whereCell(entry)}
-      <Cell className={`${css.cell} ${css.muted}`}>
-        {entry.kind === "resource" && entry.resource.modified !== undefined
-          ? when.format(entry.resource.modified)
-          : ""}
-      </Cell>
-      <Cell className={css.cell}>
-        {entry.kind === "resource" ? (
-          <>
-            {star(entry.resource)}
-            {actionsOf?.(entry.resource, selectionFor(entry.resource))}
-          </>
-        ) : (
-          ""
-        )}
-      </Cell>
+      {kinded ? <Cell className={`${css.cell} ${css.muted}`}>Folder</Cell> : null}
+      {filtered ? <Cell className={`${css.cell} ${css.muted}`} /> : null}
+      <Cell className={`${css.cell} ${css.muted}`} />
+      <Cell className={css.cell} />
     </Row>
   );
+  const entryRow = (entry: Entry<R>) =>
+    entry.kind === "folder" ? (
+      folderRow(entry)
+    ) : (
+      <ListResourceRow
+        key={entry.resource.key}
+        resource={entry.resource}
+        parts={parts}
+        handlers={handlers}
+        starred={starred(entry.resource)}
+        selection={selectionFor(entry.resource)}
+        pictured={pictured}
+        kinded={kinded}
+        where={filtered ? whereOf(entry.resource, locations) : undefined}
+      />
+    );
   return (
     <Table
       {...collection}
@@ -372,24 +510,77 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
     </Table>
   );
 }
+function gridTile<R extends Resource>({
+  resource,
+  parts,
+  starred,
+  selection,
+  where,
+}: PieceProps<R>) {
+  const { picture, keyboardDrag, star, detailOf, badges, actionsOf } = parts;
+  return (
+    <>
+      {picture({ kind: "resource", resource }, css.picture)}
+      {badges(resource, true)}
+      <div className={css.tileFoot}>
+        {keyboardDrag(resource)}
+        <span className={css.name} title={resource.name}>
+          {resource.name}
+        </span>
+        {star(resource, starred, false)}
+        {ownButtons(actionsOf?.(resource, selection))}
+      </div>
+      {resource.description && <span className={css.description}>{resource.description}</span>}
+      {detailOf?.(resource)}
+      {where !== undefined && <span className={css.muted}>{where}</span>}
+    </>
+  );
+}
+
+/** A resource's tile of the grid; `where` is its place, when the grid says it. */
+function GridResourceTileView<R extends Resource>({
+  resource,
+  parts,
+  handlers,
+  starred,
+  selection,
+  where,
+}: ResourceRowProps<R> & { where: string | undefined }) {
+  return (
+    <GridListItem
+      id={resource.key}
+      textValue={resource.name}
+      className={css.tile}
+      onContextMenu={(event) => handlers.contextMenu(resource, event)}
+    >
+      <RowPiece
+        draw={gridTile}
+        resource={resource}
+        parts={parts}
+        starred={starred}
+        selection={selection}
+        where={where}
+      />
+    </GridListItem>
+  );
+}
+const GridResourceTile = memo(GridResourceTileView) as typeof GridResourceTileView;
+
 function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const {
     entries,
     collection,
     onMove,
     dragAndDropHooks,
-    picture,
-    keyboardDrag,
-    star,
-    detailOf,
-    badges,
-    actionsOf,
-    contextMenu,
+    parts,
+    handlers,
+    starred,
     selectionFor,
     act,
     filtered,
     locations,
   } = drawing;
+  const { picture, keyboardDrag } = parts;
   return (
     <GridList
       {...collection}
@@ -398,35 +589,34 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
       className={css.grid}
       onAction={act}
     >
-      {entries.map((entry) => (
-        <GridListItem
-          key={entryKey(entry)}
-          id={entryKey(entry)}
-          textValue={nameOf(entry)}
-          className={css.tile}
-          onContextMenu={
-            entry.kind === "resource" ? (event) => contextMenu(entry.resource, event) : undefined
-          }
-        >
-          {picture(entry, css.picture)}
-          {entry.kind === "resource" && badges(entry.resource, true)}
-          <div className={css.tileFoot}>
-            {keyboardDrag(entry.kind === "resource" ? entry.resource : undefined)}
-            <span className={css.name} title={nameOf(entry)}>
-              {nameOf(entry)}
-            </span>
-            {entry.kind === "resource" && star(entry.resource, false)}
-            {entry.kind === "resource" && actionsOf?.(entry.resource, selectionFor(entry.resource))}
-          </div>
-          {entry.kind === "resource" && entry.resource.description && (
-            <span className={css.description}>{entry.resource.description}</span>
-          )}
-          {entry.kind === "resource" && detailOf?.(entry.resource)}
-          {filtered && entry.kind === "resource" && (
-            <span className={css.muted}>{whereOf(entry.resource, locations)}</span>
-          )}
-        </GridListItem>
-      ))}
+      {entries.map((entry) =>
+        entry.kind === "folder" ? (
+          <GridListItem
+            key={entryKey(entry)}
+            id={entryKey(entry)}
+            textValue={nameOf(entry)}
+            className={css.tile}
+          >
+            {picture(entry, css.picture)}
+            <div className={css.tileFoot}>
+              {keyboardDrag()}
+              <span className={css.name} title={nameOf(entry)}>
+                {nameOf(entry)}
+              </span>
+            </div>
+          </GridListItem>
+        ) : (
+          <GridResourceTile
+            key={entry.resource.key}
+            resource={entry.resource}
+            parts={parts}
+            handlers={handlers}
+            starred={starred(entry.resource)}
+            selection={selectionFor(entry.resource)}
+            where={filtered ? whereOf(entry.resource, locations) : undefined}
+          />
+        ),
+      )}
     </GridList>
   );
 }
