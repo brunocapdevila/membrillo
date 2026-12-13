@@ -222,7 +222,7 @@ Enter/Space on its tab.
 - **`Viewport`**: a world that pans and zooms over a grid; `view` controlled or `defaultView`, `bounds` to fit,
   `overlay` for screen-space content (a host wanting world-space gizmos there lays gizmundo's out through an `orthographic` camera made from the view), `grid`, `controls`, `panWithPrimary`.
 - **`ViewGizmoControls`**: the buttons beside a 3D view's axes gizmo (gizmundo's `viewAxes`): the projection
-  ("Persp" or "Ortho") and the floor's grid, `deep` false for a flat view (both off). Pure: the host switches its
+  (a frustum icon for perspective, a box for orthographic; `data-projection` says which) and the floor's grid, `deep` false for a flat view (both off). Pure: the host switches its
   camera and keeps the choice (motas' viewport, Genome Studio's), places the row with `className`, and adds buttons of its own after them (`children`).
 - **`ViewOverlay`** and **`CursorMark`**: a layer over a surface for marks at points of it, which takes no
   pointer (what is under it is clicked through), and someone else's pointer on it: an arrow at `x`, `y`, their
