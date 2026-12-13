@@ -26,6 +26,7 @@ import {
   Breadcrumb as AriaBreadcrumb,
   Breadcrumbs as AriaBreadcrumbs,
   Button as AriaButton,
+  ButtonContext,
   Disclosure as AriaDisclosure,
   DisclosureGroup as AriaDisclosureGroup,
   DisclosurePanel,
@@ -218,6 +219,13 @@ export function ChevronIcon({ style }: { style?: CSSProperties }) {
 }
 
 /**
+ * What stands at a row's end is no part of the row's own buttons (its chevron, its drag handle).
+ * React Aria gives those their props through a context made anew at each draw of the row, and any
+ * button under it is drawn again for that: given none, it is drawn for its own changes alone.
+ */
+const noButtonContext = {};
+
+/**
  * A tree row: chevron when it has children, then its label, then what it
  * says at its end (`trailing`: a count, a time), pushed right; nest
  * TreeItems inside. `label` stands in the title's place (a field renaming
@@ -253,7 +261,11 @@ export function TreeItem({
             )}
             {icon}
             {label ?? <span>{title}</span>}
-            {trailing !== undefined && <span className={treeTrailing}>{trailing}</span>}
+            {trailing !== undefined && (
+              <ButtonContext.Provider value={noButtonContext}>
+                <span className={treeTrailing}>{trailing}</span>
+              </ButtonContext.Provider>
+            )}
           </>
         )}
       </TreeItemContent>
