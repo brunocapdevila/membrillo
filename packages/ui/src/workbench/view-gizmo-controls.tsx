@@ -1,4 +1,5 @@
 import { Button, Tooltip, TooltipTrigger } from "membrillo-ui";
+import type { ReactNode } from "react";
 import * as css from "./workbench.css.ts";
 
 export interface ViewGizmoControlsProps {
@@ -18,6 +19,8 @@ export interface ViewGizmoControlsProps {
   flatTitle?: string;
   /** Where the row sits over the view: the host places it (beside its axes gizmo). */
   className?: string;
+  /** More of the host's, at the row's end (a camera's mode): none unless given. */
+  children?: ReactNode;
 }
 
 /**
@@ -34,6 +37,7 @@ export function ViewGizmoControls({
   floorTitle = "Floor · a grid on the ground",
   flatTitle = "A flat view is seen orthographic",
   className,
+  children,
 }: ViewGizmoControlsProps) {
   const ortho = !deep || orthographic;
   return (
@@ -81,6 +85,7 @@ export function ViewGizmoControls({
         </Button>
         <Tooltip>{floorTitle}</Tooltip>
       </TooltipTrigger>
+      {children}
     </div>
   );
 }
