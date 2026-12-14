@@ -25,6 +25,7 @@ import { type ContextType, useContext, useRef, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import {
   Button as AriaButton,
+  ButtonContext,
   ComboBox as AriaComboBox,
   FieldError,
   Form as AriaForm,
@@ -60,7 +61,7 @@ import { useControlledState } from "./controlled-state.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "./choice-filter.css.ts";
 import { Popover } from "./popover.tsx";
-import { steppedValue } from "./number-keys.ts";
+import { nearestPreset, presetStep, steppedValue } from "./number-keys.ts";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 
@@ -115,6 +116,11 @@ export type NumberFieldProps = AriaNumberFieldProps &
     scrubStep?: number;
     /** Shown while it has no value: "—" for values that differ across a selection. */
     placeholder?: string;
+    /**
+     * The only values it takes, as a snapping's steps (15°, 45°, 90°): its − and +, and its
+     * arrow keys, go to the next one; what is typed or scrubbed lands on the nearest.
+     */
+    presets?: readonly number[];
   };
 
 /**
@@ -145,9 +151,17 @@ export function NumberField({
   step,
   className,
   formatOptions,
+  presets,
   ...props
 }: NumberFieldProps) {
-  const [current, setCurrent] = useControlledState(value, defaultValue ?? 0, onChange);
+  const [current, setOwn] = useControlledState(value, defaultValue ?? 0, onChange);
+  const preset = presets !== undefined && presets.length > 0 ? presets : undefined;
+  /** What it is set to, on a preset when it has them. */
+  const setCurrent = (next: number) => setOwn(preset ? nearestPreset(next, preset) : next);
+  const lowest = preset ? Math.min(...preset) : minValue;
+  const highest = preset ? Math.max(...preset) : maxValue;
+  const below = preset ? presetStep(current, -1, preset) : null;
+  const above = preset ? presetStep(current, 1, preset) : null;
   const start = useRef({ value: 0, dragged: 0 });
   /** The field's own state, as React Aria keeps it: what is typed, committed with Shift's arrows. */
   const fieldState = useRef<NumberFieldState | null>(null);
@@ -189,8 +203,10 @@ export function NumberField({
         }
       }}
       onChange={setCurrent}
-      minValue={minValue}
-      maxValue={maxValue}
+      minValue={lowest}
+      maxValue={highest}
+      // A wheel goes by `step`, which a preset puts back: presets are stepped by − and +.
+      isWheelDisabled={preset ? true : props.isWheelDisabled}
       step={step}
       className={withClass(field({ layout }), className)}
     >
@@ -222,6 +238,20 @@ export function NumberField({
           const state = fieldState.current;
           const range = { step: stepOf(step, formatOptions), minValue, maxValue };
           if (!state || props.isReadOnly || props.isDisabled) return;
+          if (preset) {
+            const direction = presetDirection(event.key);
+            if (direction === 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            // From what was typed (the field's number is what its box reads), before the commit
+            // puts it on its nearest preset: 60 and down is 45, not the 15 below 60's nearest.
+            const next = presetStep(typed.current ? state.numberValue : current, direction, preset);
+            if (typed.current) state.commit();
+            typed.current = false;
+            // After the commit's value is in, or it would put the box back.
+            setTimeout(() => next !== null && setCurrent(next), 0);
+            return;
+          }
           if (steppedValue(0, event, range) === null) return;
           event.preventDefault();
           event.stopPropagation();
@@ -242,7 +272,28 @@ export function NumberField({
           onInput={() => (typed.current = true)}
           onBlur={() => (typed.current = false)}
         />
-        {steppers && (
+        {steppers && preset && (
+          // Its own buttons, not the field's slots (those go by `step`): to the next preset.
+          <ButtonContext.Provider value={noSlots}>
+            <AriaButton
+              className={groupButton}
+              aria-label="Decrease"
+              isDisabled={below === null || props.isDisabled || props.isReadOnly}
+              onPress={() => below !== null && setCurrent(below)}
+            >
+              −
+            </AriaButton>
+            <AriaButton
+              className={groupButton}
+              aria-label="Increase"
+              isDisabled={above === null || props.isDisabled || props.isReadOnly}
+              onPress={() => above !== null && setCurrent(above)}
+            >
+              +
+            </AriaButton>
+          </ButtonContext.Provider>
+        )}
+        {steppers && !preset && (
           <>
             <AriaButton slot="decrement" className={groupButton}>
               −
@@ -259,6 +310,13 @@ export function NumberField({
 }
 
 /** A number field's state, as React Aria keeps it (its context's, no package of its own). */
+/** Up or down a preset for a key: the arrows and Page Up / Down (a page is one preset). */
+const presetDirection = (key: string): 1 | -1 | 0 =>
+  key === "ArrowUp" || key === "PageUp" ? 1 : key === "ArrowDown" || key === "PageDown" ? -1 : 0;
+
+/** No slots: a button under it is its own, not the number field's increment or decrement. */
+const noSlots = {};
+
 type NumberFieldState = NonNullable<ContextType<typeof NumberFieldStateContext>>;
 
 /** Hands the enclosing number field's state to `into`, each render (it draws nothing). */

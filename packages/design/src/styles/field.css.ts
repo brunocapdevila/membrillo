@@ -124,6 +124,8 @@ export const groupButton = style({
   display: "grid",
   placeItems: "center",
   width: vars.size.control.sm,
+  // Its width kept in a narrow box: the input gives way, never the buttons.
+  flexShrink: 0,
   padding: 0,
   font: "inherit",
   color: vars.color.fgMuted,

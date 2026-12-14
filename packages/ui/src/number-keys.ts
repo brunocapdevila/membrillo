@@ -47,3 +47,27 @@ export function steppedValue(
   );
   return Number(clamped.toFixed(decimalsOf(step))) || 0;
 }
+
+/**
+ * A field that takes only some values (`presets`, a snapping's steps: 15°, 45°, 90°): the next
+ * one up (`direction` 1) or down (-1) from `value`, or null past the last. A value between two
+ * goes to the one on that side.
+ */
+export function presetStep(
+  value: number,
+  direction: 1 | -1,
+  presets: readonly number[],
+): number | null {
+  const sorted = [...presets].sort((a, b) => a - b);
+  if (Number.isNaN(value)) return sorted[0] ?? null;
+  const past = direction > 0 ? sorted.filter((p) => p > value) : sorted.filter((p) => p < value);
+  return (direction > 0 ? past[0] : past.at(-1)) ?? null;
+}
+
+/** The preset nearest `value` (the smaller on a tie; the smallest for no number); `value` with none. */
+export function nearestPreset(value: number, presets: readonly number[]): number {
+  const sorted = [...presets].sort((a, b) => a - b);
+  if (sorted.length === 0) return value;
+  if (Number.isNaN(value)) return sorted[0]!;
+  return sorted.reduce((best, p) => (Math.abs(p - value) < Math.abs(best - value) ? p : best));
+}
