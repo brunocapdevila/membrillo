@@ -683,6 +683,41 @@ export const viewGizmoControls = style({
   gap: "4px",
 });
 
+/** Snapping (`SnapControls`): its magnet and the chevron opening its panel, side by side. */
+export const snapGroup = style({ display: "inline-flex", alignItems: "center" });
+
+/** The chevron that opens the snapping panel: turned down, muted. */
+export const snapChevron = style({
+  display: "inline-grid",
+  placeItems: "center",
+  transform: "rotate(90deg)",
+  color: vars.color.fgMuted,
+});
+
+/** The panel of the three snappings: a row each, its magnet, its tool, its step. */
+export const snapPanel = style({
+  display: "grid",
+  gap: vars.space["0.5"],
+  padding: vars.space["1"],
+  outline: "none",
+});
+export const snapRow = style({
+  display: "grid",
+  gridTemplateColumns: "28px 4rem 1fr",
+  alignItems: "center",
+  justifyItems: "start",
+  gap: vars.space["1"],
+});
+export const snapKind = style({ fontSize: vars.font.size.sm, color: vars.color.fg });
+/** A step's field: as wide as its widest step and its − +. */
+export const snapStep = style({ width: "6.5rem" });
+// Its buttons flat until pointed at, pressed in the accent.
+globalStyle(`${snapRow} > button`, { background: "transparent", borderColor: "transparent" });
+globalStyle(`${snapRow} > button:hover`, { background: vars.color.surface["2"] });
+globalStyle(`${snapRow} > button[aria-pressed="true"]`, {
+  background: vars.color.intent.accent.surface,
+});
+
 // The inspector: property rows in foldouts.
 
 export const inspector = style({

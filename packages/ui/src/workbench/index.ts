@@ -108,6 +108,7 @@ export {
   ViewGizmoControls,
   type ViewGizmoControlsProps,
 } from "./view-gizmo-controls.tsx";
+export { SnapControls, type SnapControlsProps } from "./snap-controls.tsx";
 export {
   CursorMark,
   type CursorMarkProps,
