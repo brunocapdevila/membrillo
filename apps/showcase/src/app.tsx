@@ -36,6 +36,7 @@ import {
 } from "./pages/components-more.tsx";
 import { ColourPage, ElevationPage, SpaceAndTypePage, SurfacesPage } from "./pages/foundations.tsx";
 import { OverviewPage } from "./pages/overview.tsx";
+import { EditorPage, ExplorerPage, InspectorPage } from "./pages/workbench.tsx";
 import {
   ThemeEditor,
   applyEdits,
@@ -79,6 +80,15 @@ const groups: {
       ["layout", "Layout", LayoutPage],
       ["feedback", "Feedback", FeedbackPage],
       ["overlays", "Overlays", OverlaysPage],
+    ],
+  },
+  {
+    id: "workbench",
+    title: "Workbench",
+    pages: [
+      ["editor", "An editor", EditorPage],
+      ["explorer", "Resource explorer", ExplorerPage],
+      ["viewport", "Viewport and inspector", InspectorPage],
     ],
   },
 ];
