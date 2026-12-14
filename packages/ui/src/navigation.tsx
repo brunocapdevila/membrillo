@@ -66,6 +66,7 @@ import {
   type TreeProps,
 } from "react-aria-components";
 import { withClass } from "./class-names.ts";
+import { revealWithin } from "./reveal.ts";
 
 type TabStyle = "line" | "box";
 const TabStyleContext = createContext<TabStyle>("line");
@@ -88,11 +89,12 @@ export function TabList<T extends object>({ className, ...props }: TabListProps<
   const state = useContext(TabListStateContext);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Programmatic selection (opening a document) must reveal its tab without taking focus.
+    // Programmatic selection (opening a document) must reveal its tab without taking focus, scrolling the
+    // list alone: `scrollIntoView` scrolled the page too, down to any tab list below the fold on load.
     const frame = requestAnimationFrame(() => {
-      ref.current
-        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const list = ref.current;
+      const selected = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (list && selected) revealWithin(list, selected);
     });
     return () => cancelAnimationFrame(frame);
   }, [state?.selectedKey]);
