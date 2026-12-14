@@ -27,8 +27,8 @@ import {
   type ModalOverlayProps,
   type TooltipProps,
 } from "react-aria-components";
-import { Button } from "./button.tsx";
-import { withClass } from "./class-names.ts";
+import { Button } from "../actions/button.tsx";
+import { withClass } from "../look/class-names.ts";
 
 export { DialogTrigger, TooltipTrigger } from "react-aria-components";
 

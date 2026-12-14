@@ -25,7 +25,8 @@ Read this before building an interface with membrillo or changing it.
 - `packages/design`: tokens, themes, and every component's recipe. `packages/ui`: the components. A component's look
   is its recipe in design; ui keeps no styles of its own (a `.css.ts` in ui would compile a second theme contract).
 - A new component: its recipe in `packages/design/src/styles/<name>.css.ts` (and its entry in design's
-  `vite.config.ts` pack list comes from that folder), the component in `packages/ui/src`, exported from
+  `vite.config.ts` pack list comes from that folder), the component in its family's folder of `packages/ui/src` (`actions`, `inputs`, `collections`, `navigation`,
+  `layout`, `overlays`, `feedback`, `icons`; `look` the helpers every component shares), exported from
   `packages/ui/src/index.ts`, and shown in `apps/showcase`.
 - Text on every surface and fill holds WCAG AA (4.5:1); `packages/design/tests` checks the presets.
 - Before a pull request: `vp check`, `vp test run`, `vp run build`. See the change in `vp run showcase`.

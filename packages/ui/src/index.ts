@@ -1,5 +1,5 @@
-export { Button, type ButtonProps } from "./button.tsx";
-export { ContextMenu, type ContextMenuProps } from "./context-menu.tsx";
+export { Button, type ButtonProps } from "./actions/button.tsx";
+export { ContextMenu, type ContextMenuProps } from "./actions/context-menu.tsx";
 export {
   Menu,
   SearchMenu,
@@ -10,9 +10,14 @@ export {
   Submenu,
   type MenuItemProps,
   type MenuSectionProps,
-} from "./menu.tsx";
-export { Panel, type PanelProps } from "./panel.tsx";
-export { Popover, dismissPopovers, restorePopoverFocus, type PopoverProps } from "./popover.tsx";
+} from "./actions/menu.tsx";
+export { Panel, type PanelProps } from "./layout/panel.tsx";
+export {
+  Popover,
+  dismissPopovers,
+  restorePopoverFocus,
+  type PopoverProps,
+} from "./overlays/popover.tsx";
 export { DialogTrigger, Dialog } from "react-aria-components";
 export {
   Checkbox,
@@ -22,7 +27,7 @@ export {
   Switch,
   type CheckboxGroupProps,
   type RadioGroupProps,
-} from "./choices.tsx";
+} from "./inputs/choices.tsx";
 export {
   ComboBox,
   Form,
@@ -41,7 +46,7 @@ export {
   type TextAreaProps,
   type TextFieldProps,
   type TokenFieldProps,
-} from "./fields.tsx";
+} from "./inputs/fields.tsx";
 export {
   Breadcrumb,
   Breadcrumbs,
@@ -62,9 +67,9 @@ export {
   Tree,
   TreeItem,
   ChevronIcon,
-} from "./navigation.tsx";
-export { InspectorLookContext, useInspectorLook } from "./look.ts";
-export { defaultInspectorLook, inspectorLooks, type InspectorLook } from "./looks.ts";
+} from "./navigation/navigation.tsx";
+export { InspectorLookContext, useInspectorLook } from "./look/look.ts";
+export { defaultInspectorLook, inspectorLooks, type InspectorLook } from "./look/looks.ts";
 export {
   Dialog as DialogBody,
   Modal,
@@ -74,20 +79,20 @@ export {
   toasts,
   type DialogBodyProps,
   type ToastMessage,
-} from "./overlays.tsx";
-export { Knob, type KnobProps } from "./knob.tsx";
-export type { KnobModulation } from "./knob-model.ts";
-export { Slider, type SliderProps } from "./slider.tsx";
-export { Fader, type FaderProps } from "./fader.tsx";
-export { LevelMeter, type LevelMeterProps } from "./level-meter.tsx";
-export { VectorField, type VectorFieldProps } from "./vector-field.tsx";
+} from "./overlays/overlays.tsx";
+export { Knob, type KnobProps } from "./inputs/knob.tsx";
+export type { KnobModulation } from "./inputs/knob-model.ts";
+export { Slider, type SliderProps } from "./inputs/slider.tsx";
+export { Fader, type FaderProps } from "./inputs/fader.tsx";
+export { LevelMeter, type LevelMeterProps } from "./feedback/level-meter.tsx";
+export { VectorField, type VectorFieldProps } from "./inputs/vector-field.tsx";
 export {
   Pane,
   SplitView,
   type PaneProps,
   type PaneState,
   type SplitViewProps,
-} from "./split-view.tsx";
+} from "./layout/split-view.tsx";
 export {
   Cell,
   Column,
@@ -104,7 +109,7 @@ export {
   Tag,
   TagGroup,
   type TagGroupProps,
-} from "./collections.tsx";
+} from "./collections/collections.tsx";
 export {
   ColorArea,
   ColorField,
@@ -118,7 +123,7 @@ export {
   type ColorSliderProps,
   type ColorSwatchPickerProps,
   type ColorWheelProps,
-} from "./color.tsx";
+} from "./inputs/color.tsx";
 export {
   Calendar,
   DateField,
@@ -130,7 +135,7 @@ export {
   type DatePickerProps,
   type DateRangePickerProps,
   type TimeFieldProps,
-} from "./dates.tsx";
+} from "./inputs/dates.tsx";
 export {
   Avatar,
   type AvatarPerson,
@@ -138,8 +143,8 @@ export {
   AvatarStack,
   type AvatarStackProps,
   initialOf,
-} from "./avatar.tsx";
-export { Badge, type BadgeProps } from "./badge.tsx";
+} from "./feedback/avatar.tsx";
+export { Badge, type BadgeProps } from "./feedback/badge.tsx";
 export {
   DropZone,
   Meter,
@@ -147,7 +152,7 @@ export {
   Spinner,
   type MeterProps,
   type ProgressBarProps,
-} from "./feedback.tsx";
+} from "./feedback/feedback.tsx";
 
 // React Aria's building blocks with no look of their own, as they are: so an
 // app reaches everything through @membrillo/ui.
@@ -200,8 +205,8 @@ export {
 /** Where overlays portal to: a themed subtree keeps its menus and popovers inside it. */
 export { UNSAFE_PortalProvider as PortalProvider } from "react-aria";
 
-export { NodeGraphIcon, PianoKeysIcon, SampleIcon, WaveformIcon } from "./asset-icons.tsx";
-export { ComputerKeysIcon, MidiIcon, OffIcon, PadsIcon } from "./input-icons.tsx";
+export { NodeGraphIcon, PianoKeysIcon, SampleIcon, WaveformIcon } from "./icons/asset-icons.tsx";
+export { ComputerKeysIcon, MidiIcon, OffIcon, PadsIcon } from "./icons/input-icons.tsx";
 export {
   ConsoleIcon,
   DoctorIcon,
@@ -212,8 +217,8 @@ export {
   ProfilerIcon,
   PropertiesIcon,
   SearchIcon,
-} from "./panel-icons.tsx";
-export { FixIcon, InfoIcon, ProblemIcon, WarningIcon } from "./status-icons.tsx";
+} from "./icons/panel-icons.tsx";
+export { FixIcon, InfoIcon, ProblemIcon, WarningIcon } from "./icons/status-icons.tsx";
 export {
   ComfortableDensityIcon,
   CompactDensityIcon,
@@ -221,11 +226,11 @@ export {
   LightModeIcon,
   RegularDensityIcon,
   SystemModeIcon,
-} from "./appearance-icons.tsx";
+} from "./icons/appearance-icons.tsx";
 export {
   type EyeDrag,
   eyeAttribute,
   eyeDragging,
   startEyeDrag,
   startsEyeDrag,
-} from "./eye-drag.ts";
+} from "./inputs/eye-drag.ts";

@@ -30,10 +30,10 @@ import {
   type MenuSectionProps as AriaMenuSectionProps,
   type SubmenuTriggerProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
-import { ChoiceFilter } from "./choice-filter.tsx";
+import { withClass } from "../look/class-names.ts";
+import { ChoiceFilter } from "../inputs/choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
-import { Popover } from "./popover.tsx";
+import { Popover } from "../overlays/popover.tsx";
 
 export { MenuTrigger } from "react-aria-components";
 

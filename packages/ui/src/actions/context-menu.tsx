@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button as AriaButton, MenuTrigger } from "react-aria-components";
-import { Popover, restorePopoverFocus } from "./popover.tsx";
+import { Popover, restorePopoverFocus } from "../overlays/popover.tsx";
 
 export interface ContextMenuProps {
   /** The element whose context menu this is. */

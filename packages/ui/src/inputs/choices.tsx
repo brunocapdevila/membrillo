@@ -27,7 +27,7 @@ import {
   type RadioProps,
   type SwitchProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
+import { withClass } from "../look/class-names.ts";
 
 export function Checkbox({
   children,

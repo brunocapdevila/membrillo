@@ -20,7 +20,7 @@ import {
   type FieldVariants,
 } from "@membrillo/design/styles/field";
 import { menu, menuCheck, menuItem, menuLabel } from "@membrillo/design/styles/menu";
-import { ChevronIcon } from "./navigation.tsx";
+import { ChevronIcon } from "../navigation/navigation.tsx";
 import { type ContextType, useContext, useRef, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import {
@@ -56,11 +56,11 @@ import {
   type SelectProps as AriaSelectProps,
   type TextFieldProps as AriaTextFieldProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
-import { useControlledState } from "./controlled-state.ts";
+import { withClass } from "../look/class-names.ts";
+import { useControlledState } from "../look/controlled-state.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
-import { Popover } from "./popover.tsx";
+import { Popover } from "../overlays/popover.tsx";
 import { nearestPreset, presetStep, steppedValue } from "./number-keys.ts";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
