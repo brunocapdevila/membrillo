@@ -95,13 +95,19 @@ function ProjectionButton({
   );
 }
 
-/** Fly: a paper plane, pressed while the camera flies, off where it cannot. */
-function FlyButton({
+/** Fly (`ViewGizmoControls`' `fly`): pressed while the camera flies, off where it cannot. */
+export type FlyButtonProps = NonNullable<ViewGizmoControlsProps["fly"]>;
+
+/**
+ * Fly: a paper plane, pressed while the camera flies, off where it cannot. `ViewGizmoControls`
+ * draws it beside the projection and the floor; a view without those draws it alone (the lab).
+ */
+export function FlyButton({
   on,
   available,
   onFly,
   title = "Fly the camera · ⇧F · W A S D, the arrows or a drag look round",
-}: NonNullable<ViewGizmoControlsProps["fly"]>) {
+}: FlyButtonProps) {
   return (
     <TooltipTrigger delay={300}>
       <Button
