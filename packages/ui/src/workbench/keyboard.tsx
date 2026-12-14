@@ -1,15 +1,15 @@
 /**
- * The commands of the app, to the views: a `milundo-commands` registry the
- * app makes (`createCommands`) and `CommandsProvider` hands down. The
- * workbench draws it and feeds it the keyboard; the model is the app's.
+ * The commands of the app, to the views: a registry the app makes (milundo's `createCommands`, or any of
+ * the shape in `commands.ts`) and `CommandsProvider` hands down. The workbench draws it and feeds it the
+ * keyboard; the model is the app's.
  */
 import {
   type Command,
-  type Commands,
+  type CommandRegistry as Commands,
   firstKeybinding,
   type Platform,
   typingKey,
-} from "milundo-commands";
+} from "./commands.ts";
 import { takesText } from "./key-ownership.ts";
 import { createKeyRouter, type KeyClaim, type KeyRouter } from "./key-router.ts";
 import {

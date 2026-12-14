@@ -1,7 +1,7 @@
 # @membrillo/workbench
 
-An editor's shell for React, on @membrillo/ui: the frame, a menu bar and a command palette over the app's
-[`milundo-commands`](../../../milundo-kit/packages/milundo-commands/README.md) registry, dockable panels in tab groups
+An editor's shell for React, on @membrillo/ui: the frame, a menu bar and a command palette over the app's command
+registry (the shape in `src/commands.ts`), dockable panels in tab groups
 and floating windows, a pan-and-zoom viewport, an inspector and a resource explorer. The view-local models are plain
 data and pure functions (`dock.ts`, `windows.ts`, `viewport.ts`, `explorer.ts`, tested whole); the views draw them.
 What only a layout shows is tested in real browsers (`browser/`, `vp run test:browser` here, the
@@ -19,11 +19,14 @@ App models live in the app or its `milundo-*` packages, never here.
 - **`Workbench`**: the frame, `menuBar`, `toolbar`, `statusBar` (each optional) around its children,
   usually a `DockView` with a `WindowLayer` over it. `StatusBar` (`end` for its right side) fills the last. The
   column of icons beside a sidebar is the dock's own: its rail (below), each panel's `icon`.
-- **Commands.** The app's commands are a `milundo-commands` registry, `createCommands({ platform: detectPlatform() })`:
+- **Commands.** The app's commands are a registry of the shape `CommandRegistry` (`src/commands.ts`): the workbench
+  depends on that shape alone. In this repository it is a `milundo-commands` registry,
+  `createCommands({ platform: detectPlatform() })`:
   a `Command` is `id`, `title`, `run`, and optionally `category` (the palette's group), `keybinding` (`"Mod+S"`, a
   chord `"Mod+K Mod+S"`, or several; menus show the first), `when` over its context keys, `enabled()` and
   `description`: a line on what it does, shown under its title in the palette (a menu bar shows the title alone), and searched by the
-  palette. The grammar, chords and labels are that package's; the workbench keeps no command model of its own.
+  palette. The grammar, chords and labels are the registry's; the workbench keeps no command model of its own, and no app
+  state: its `createStore` is private, for its own views (a drag, a header's slot).
   `CommandsProvider` hands the registry down, feeds it the window's keys (the event as it is) and keeps its `typing`
   context key from focus, read again from the focused element before each press (`isTextField`: a text input, a
   text area, anything editable), so a focused text field keeps its own keys (`Mod+Z`, Backspace, letters). A

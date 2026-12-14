@@ -9,7 +9,7 @@ import {
   themeTitle,
 } from "@membrillo/design/appearance";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { Command } from "milundo-commands";
+import type { Command } from "./commands.ts";
 import { useCommandList } from "./keyboard.tsx";
 import type { MenuEntry } from "./menu-bar.tsx";
 

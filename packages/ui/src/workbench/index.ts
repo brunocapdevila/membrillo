@@ -85,7 +85,15 @@ export {
   type MenuSpec,
 } from "./menu-bar.tsx";
 export { StatusBar, Workbench, type WorkbenchProps } from "./shell.tsx";
-export { createStore, useStore, type Store } from "./store.ts";
+export {
+  firstKeybinding,
+  typingKey,
+  type Command,
+  type CommandRegistry,
+  type KeyInput,
+  type KeyResult,
+  type Platform,
+} from "./commands.ts";
 export { Window, type WindowProps } from "./window.tsx";
 export {
   WindowLayer,
