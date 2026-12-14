@@ -8,7 +8,7 @@ import {
   toggleCollapsed,
   type PaneLimits,
   type PaneState,
-} from "../src/split-model.ts";
+} from "../src/layout/split-model.ts";
 
 const nav: PaneLimits = { minSize: 160, maxSize: 400, collapsible: true, collapsedSize: 8 };
 const main: PaneLimits = {};

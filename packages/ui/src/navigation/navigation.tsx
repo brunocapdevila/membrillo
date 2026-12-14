@@ -12,7 +12,7 @@ import {
   toggleGroup,
   toolbar,
 } from "@membrillo/design/styles/toolbar";
-import { useInspectorLook } from "./look.ts";
+import { useInspectorLook } from "../look/look.ts";
 import { tree, treeChevron, treeItem, treeTrailing } from "@membrillo/design/styles/tree";
 import {
   createContext,
@@ -65,7 +65,7 @@ import {
   type TreeItemProps,
   type TreeProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
+import { withClass } from "../look/class-names.ts";
 import { revealWithin } from "./reveal.ts";
 
 type TabStyle = "line" | "box";

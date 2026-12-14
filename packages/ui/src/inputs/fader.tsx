@@ -16,7 +16,7 @@ import {
   SliderTrack,
   type SliderProps as AriaSliderProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
+import { withClass } from "../look/class-names.ts";
 
 export type FaderProps = Omit<AriaSliderProps<number>, "orientation"> & {
   label?: ReactNode;

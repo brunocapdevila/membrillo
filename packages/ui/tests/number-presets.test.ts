@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { nearestPreset, presetStep } from "../src/number-keys.ts";
+import { nearestPreset, presetStep } from "../src/inputs/number-keys.ts";
 
 const turns = [15, 45, 90];
 

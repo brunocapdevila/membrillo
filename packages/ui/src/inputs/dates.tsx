@@ -49,10 +49,10 @@ import {
   type TimeFieldProps as AriaTimeFieldProps,
   type TimeValue,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
+import { withClass } from "../look/class-names.ts";
 import { Help, type FieldParts } from "./fields.tsx";
-import { ChevronIcon } from "./navigation.tsx";
-import { Popover } from "./popover.tsx";
+import { ChevronIcon } from "../navigation/navigation.tsx";
+import { Popover } from "../overlays/popover.tsx";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 

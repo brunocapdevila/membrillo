@@ -5,7 +5,7 @@ import {
   Popover as AriaPopover,
   type PopoverProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
+import { withClass } from "../look/class-names.ts";
 
 export type { PopoverProps };
 

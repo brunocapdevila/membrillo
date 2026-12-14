@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { eyeDragging, startEyeDrag, startsEyeDrag } from "../src/eye-drag.ts";
+import { eyeDragging, startEyeDrag, startsEyeDrag } from "../src/inputs/eye-drag.ts";
 
 const order = ["a", "b", "c", "d", "e"];
 

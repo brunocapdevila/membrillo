@@ -42,8 +42,8 @@ import {
   type ColorSwatchProps,
   type ColorWheelProps as AriaColorWheelProps,
 } from "react-aria-components";
-import { withClass } from "./class-names.ts";
-import { Popover } from "./popover.tsx";
+import { withClass } from "../look/class-names.ts";
+import { Popover } from "../overlays/popover.tsx";
 
 /** A two-channel square: saturation and brightness by default. */
 export function ColorArea({ className, ...props }: ColorAreaProps) {

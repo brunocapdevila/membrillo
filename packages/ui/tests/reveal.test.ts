@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { revealBy, type Box } from "../src/reveal.ts";
+import { revealBy, type Box } from "../src/navigation/reveal.ts";
 
 const box = (left: number, top: number, width: number, height: number): Box => ({
   left,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { steppedValue } from "../src/number-keys.ts";
+import { steppedValue } from "../src/inputs/number-keys.ts";
 
 const press = (key: string, shiftKey = false) => ({ key, shiftKey });
 

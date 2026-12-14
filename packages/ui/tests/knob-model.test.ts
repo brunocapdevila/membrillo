@@ -9,7 +9,7 @@ import {
   pointAt,
   snap,
   sweep,
-} from "../src/knob-model.ts";
+} from "../src/inputs/knob-model.ts";
 
 const unit = { min: 0, max: 1, step: 0.1 };
 const free = { min: -1, max: 1, step: 0 };

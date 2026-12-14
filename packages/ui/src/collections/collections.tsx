@@ -65,8 +65,8 @@ import {
   type TagListProps,
   type TagProps,
 } from "react-aria-components";
-import { Checkbox } from "./choices.tsx";
-import { withClass } from "./class-names.ts";
+import { Checkbox } from "../inputs/choices.tsx";
+import { withClass } from "../look/class-names.ts";
 
 const empty = () => <div className={emptyState}>Nothing here</div>;
 

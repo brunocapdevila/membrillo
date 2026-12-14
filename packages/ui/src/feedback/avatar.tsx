@@ -1,7 +1,7 @@
 import { avatar, avatarMore, avatarPicture, avatarStack } from "@membrillo/design/styles/avatar";
 import { useState } from "react";
 import { Focusable } from "react-aria-components";
-import { Tooltip, TooltipTrigger } from "./overlays.tsx";
+import { Tooltip, TooltipTrigger } from "../overlays/overlays.tsx";
 
 export interface AvatarProps {
   /** Who: their first letter is drawn when there is no picture, and the whole name on hover. */

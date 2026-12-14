@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { draggedAmount, pixelsForRange, reach } from "../src/knob-model.ts";
+import { draggedAmount, pixelsForRange, reach } from "../src/inputs/knob-model.ts";
 
 /** What moves a knob besides the hand, drawn as the span it reaches. */
 
