@@ -1,10 +1,22 @@
 import { style } from "@vanilla-extract/css";
-import "@membrillo/design/base";
-import { createGlobalDesignSystem, vars } from "@membrillo/design/theme";
+import { vars } from "@membrillo/design/theme";
 
-createGlobalDesignSystem();
+/** The editor on a page of the showcase: a window of its own, its height fixed. */
+export const frame = style({
+  height: "min(44rem, calc(100vh - 10rem))",
+  overflow: "hidden",
+  border: `${vars.border.thin} solid ${vars.color.border}`,
+  borderRadius: vars.radius.lg,
+  boxShadow: vars.shadow.medium,
+});
 
-export const fill = style({ height: "100%" });
+/** A part of the editor alone on a page. */
+export const part = style({
+  height: "26rem",
+  overflow: "hidden",
+  border: `${vars.border.thin} solid ${vars.color.border}`,
+  borderRadius: vars.radius.md,
+});
 
 /** A panel's help, opened from its "?" in the tab strip. */
 export const help = style({ width: "20rem", maxWidth: "calc(100vw - 2rem)" });
@@ -72,4 +84,12 @@ export const assetsBar = style({
   color: vars.color.fgMuted,
   fontSize: vars.font.size.xs,
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
+});
+
+/** The viewport beside the inspector: the view takes what the inspector leaves. */
+export const pair = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) 20rem",
+  gap: vars.space["3"],
+  "@media": { "(width < 56rem)": { gridTemplateColumns: "minmax(0, 1fr)" } },
 });

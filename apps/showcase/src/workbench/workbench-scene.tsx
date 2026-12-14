@@ -1,7 +1,6 @@
 import { Tree, TreeItem } from "@membrillo/ui";
-import { Inspector, Viewport, type Property } from "@membrillo/workbench";
-import { createStore } from "stores";
-import { useStore } from "stores/react";
+import { Inspector, Viewport, type Property } from "@membrillo/ui/workbench";
+import { useSyncExternalStore } from "react";
 import * as css from "./workbench-demo.css.ts";
 
 /**
@@ -74,7 +73,29 @@ const objects: SceneObject[] = [
   },
 ];
 
-export const scene = createStore({ objects, selected: new Set(["river"]) });
+interface Scene {
+  objects: SceneObject[];
+  selected: Set<string>;
+}
+
+/** The scene, outside React: each panel is drawn on its own by the dock, and all of them read it. */
+const scene = (() => {
+  let state: Scene = { objects, selected: new Set(["river"]) };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => state,
+    set(next: (state: Scene) => Scene) {
+      state = next(state);
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+})();
+
+const useScene = () => useSyncExternalStore(scene.subscribe, scene.get, scene.get);
 
 const select = (ids: Iterable<string>) =>
   scene.set((state) => ({
@@ -83,7 +104,7 @@ const select = (ids: Iterable<string>) =>
   }));
 
 export function SceneTree() {
-  const { selected } = useStore(scene);
+  const { selected } = useScene();
   return (
     <Tree
       aria-label="Scene"
@@ -111,7 +132,7 @@ export function SceneTree() {
 
 /** The scene from above: click an object to select it, Shift-click to add it. */
 export function SceneViewport() {
-  const { objects: all, selected } = useStore(scene);
+  const { objects: all, selected } = useScene();
   const shown = all.filter((o) => o.visible);
   const xs = shown.flatMap((o) => [o.position[0]!, o.position[0]! + o.size[0]!]);
   const ys = shown.flatMap((o) => [o.position[1]!, o.position[1]! + o.size[1]!]);
@@ -181,7 +202,7 @@ const schema: Property[] = [
 
 /** The selection's properties: shared values shown, differing ones mixed until edited. */
 export function SceneInspector() {
-  const { objects: all, selected } = useStore(scene);
+  const { objects: all, selected } = useScene();
   return (
     <Inspector
       schema={schema}

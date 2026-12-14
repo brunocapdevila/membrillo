@@ -173,8 +173,8 @@ const featureList = [
     "A theme from a few OKLCH seeds, light and dark in one. Start from 23 presets, or tune one live in Customize.",
   ],
   [
-    "Dense or roomy",
-    "Compact, regular or comfortable density for the whole interface, from one class.",
+    "A workbench",
+    "An editor's shell: dockable panels and floating windows, a command palette and shortcuts, an explorer, a viewport.",
   ],
   [
     "AI native",
@@ -199,6 +199,7 @@ export function OverviewPage({ onCustomize }: { onCustomize: () => void }) {
           <Button intent="primary" onPress={() => (location.hash = "/buttons")}>
             Browse components
           </Button>
+          <Button onPress={() => (location.hash = "/editor")}>See the workbench</Button>
           <Button onPress={onCustomize}>Customize the theme</Button>
           <Button intent="ghost" onPress={() => window.open(repository, "_blank", "noopener")}>
             GitHub
@@ -210,7 +211,8 @@ export function OverviewPage({ onCustomize }: { onCustomize: () => void }) {
           <h2 className={css.exampleTitle}>An editor, from membrillo alone</h2>
           <p className={css.note}>
             Menus, a resizable split view, a tree, a toolbar and an inspector. Try the keyboard,
-            drag the dividers, scrub a number by its label.
+            drag the dividers, scrub a number by its label. With docking panels and a command
+            palette, it is the workbench.
           </p>
         </div>
         <EditorDemo />

@@ -1,10 +1,4 @@
 import {
-  type AppearanceStore,
-  type AppearanceTheme,
-  type ColorMode,
-  createAppearance,
-} from "@membrillo/design/appearance";
-import {
   Button,
   HierarchyIcon,
   InspectorIcon,
@@ -13,21 +7,16 @@ import {
   DialogTrigger,
   Modal,
   Popover,
-  PortalProvider,
   TextField,
-  Toasts,
   Toggle,
   ToggleGroup,
   toasts,
 } from "@membrillo/ui";
-import { type Command, createCommands } from "milundo-commands";
 import {
-  AppearanceCommands,
-  appearanceMenus,
-  useAppearance,
   addPanel,
   cascadeRects,
   CommandPalette,
+  type Command,
   CommandsProvider,
   createWindowStore,
   detectPlatform,
@@ -59,18 +48,17 @@ import {
   useKeybindingLabel,
   WindowLayer,
   Workbench,
-} from "@membrillo/workbench";
-import { StrictMode, useEffect, useMemo, useState } from "react";
-import { createRoot } from "react-dom/client";
-import { NodeGraph } from "./node-graph-demo.tsx";
+} from "@membrillo/ui/workbench";
+import { useEffect, useMemo, useState } from "react";
+import { createRegistry } from "./registry.ts";
 import { AssetsPanel } from "./workbench-assets.tsx";
 import { SceneInspector, SceneTree, SceneViewport } from "./workbench-scene.tsx";
 import * as css from "./workbench-demo.css.ts";
 
 /**
- * A whole editor built from membrillo: switch between a code editor's layout
- * and a scene editor's, between themes and modes. Drag tabs to rearrange,
- * drop one on nothing to float it. ⇧⌘P lists every command.
+ * A whole editor built from membrillo: switch between a code editor's layout and a scene editor's.
+ * Drag tabs to rearrange, drop one on nothing to float it. ⇧⌘P lists every command. Its theme, mode
+ * and density are the showcase's, picked in its header.
  */
 
 // The left sidebar: its panels' icons in the rail beside it, the one shown filled; that one again folds it.
@@ -88,7 +76,7 @@ const codeLayout = (): Layout => ({
         "s2",
         "column",
         [
-          tabs("editors", ["scene", "graph", "assets"]),
+          tabs("editors", ["scene", "assets"]),
           { ...tabs("bottom", ["console", "problems"]), basis: 200 },
         ],
         [0.72, 0.28],
@@ -109,7 +97,7 @@ const sceneLayout = (): Layout => ({
       split(
         "s3",
         "column",
-        [tabs("view", ["scene", "graph"]), tabs("bottom", ["console", "problems"])],
+        [tabs("view", ["scene", "assets"]), tabs("bottom", ["console", "problems"])],
         [0.75, 0.25],
       ),
       { ...tabs("right", ["inspector"]), basis: 300 },
@@ -137,10 +125,10 @@ const tabCommands: [string, string, string, (layout: Layout, panel: string) => L
   ["dock", "Dock tab in the main area", "Mod+K D", dockPanel],
 ];
 
-const storageKey = "membrillo.workbench.layout";
+const storageKey = "membrillo-showcase.workbench.layout";
 
 /** Layouts saved by name, as `serializeLayout` text. */
-const savedKey = "membrillo.workbench.saved-layouts";
+const savedKey = "membrillo-showcase.workbench.saved-layouts";
 
 function readStorage(key: string): string | null {
   try {
@@ -193,14 +181,6 @@ const panels: Record<string, PanelSpec> = {
     ),
   },
   scene: { title: "Viewport", render: () => <SceneViewport /> },
-  graph: {
-    title: "Shader graph",
-    render: () => (
-      <div className={css.fill}>
-        <NodeGraph height="100%" />
-      </div>
-    ),
-  },
   inspector: { title: "Inspector", icon: <InspectorIcon />, render: () => <SceneInspector /> },
   assets: { title: "Assets", render: () => <AssetsPanel /> },
   console: {
@@ -213,8 +193,8 @@ const panels: Record<string, PanelSpec> = {
         </Button>
         <Popover placement="bottom end">
           <DialogBody title="Console" className={css.help}>
-            What the world and the shader graph said, newest last. Its "?" sits in the tab strip: a
-            panel's actions, shown while its tab is the active one.
+            What the world said, newest last. Its "?" sits in the tab strip: a panel's actions,
+            shown while its tab is the active one.
           </DialogBody>
         </Popover>
       </DialogTrigger>
@@ -224,16 +204,14 @@ const panels: Record<string, PanelSpec> = {
         {"[12:00:01] world loaded: 64×64×16, 3 materials\n"}
         <span className={css.warn}>{"[12:00:02] water: 12 cells over capacity, clamped\n"}</span>
         {"[12:00:02] steps at 60 Hz, 0.8 ms each\n"}
-        <span className={css.error}>
-          {"[12:00:05] shader graph: 'Mix.t' expects float, got color\n"}
-        </span>
+        <span className={css.error}>{"[12:00:05] river.material: 'tint' expects a colour\n"}</span>
       </pre>
     ),
   },
   problems: { title: "Problems", render: () => <pre className={css.log}>1 error, 1 warning</pre> },
 };
 
-const menusFor = (saved: string[], appearance: AppearanceStore): MenuSpec[] => [
+const menusFor = (saved: string[]): MenuSpec[] => [
   {
     label: "File",
     items: [
@@ -260,7 +238,6 @@ const menusFor = (saved: string[], appearance: AppearanceStore): MenuSpec[] => [
         ],
       },
       { separator: true },
-      ...appearanceMenus(appearance),
       { command: "view.sidebar" },
       { command: "window.tile" },
       { command: "window.cascade" },
@@ -272,7 +249,6 @@ const menusFor = (saved: string[], appearance: AppearanceStore): MenuSpec[] => [
     label: "Panels",
     items: [
       { command: "panel.inspector" },
-      { command: "panel.graph" },
       { command: "panel.console" },
       { separator: true },
       { command: "tab.close" },
@@ -285,39 +261,11 @@ const menusFor = (saved: string[], appearance: AppearanceStore): MenuSpec[] => [
 
 const windows = createWindowStore();
 
-/** Where the editor's theme and mode go, and what it starts with. */
-interface Scope {
-  /** The element the theme and mode classes go on. */
-  root: HTMLElement;
-  /** Unset, the editor follows the page's theme or mode until one is picked. */
-  theme?: AppearanceTheme;
-  mode?: ColorMode;
-  /** Where its theme, mode and density are kept; unset, a pick lasts the visit. */
-  storageKey?: string;
-}
-
-function Editor({
-  layout,
-  setLayout,
-  scope,
-}: {
-  layout: Layout;
-  setLayout: (layout: Layout) => void;
-  scope: Scope;
-}) {
-  const [appearance] = useState(() =>
-    createAppearance({
-      root: scope.root,
-      storageKey: scope.storageKey,
-      defaults: { theme: scope.theme ?? "stock", mode: scope.mode, structure: "tiles" },
-      stock: true,
-    }),
-  );
-  const { theme, mode, density } = useAppearance(appearance);
+function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Layout) => void }) {
   const [saved, setSaved] = useState(loadSaved);
   const [naming, setNaming] = useState(false);
   useEffect(() => writeStorage(savedKey, JSON.stringify(saved)), [saved]);
-  const menus = useMemo(() => menusFor(Object.keys(saved), appearance), [saved, appearance]);
+  const menus = useMemo(() => menusFor(Object.keys(saved)), [saved]);
   const paletteKeys = useKeybindingLabel("Mod+Shift+P");
 
   const show = (panel: string) =>
@@ -407,12 +355,6 @@ function Editor({
         run: () => show("inspector"),
       },
       {
-        id: "panel.graph",
-        title: "Show shader graph",
-        category: "Panels",
-        run: () => show("graph"),
-      },
-      {
         id: "panel.console",
         title: "Show console",
         category: "Panels",
@@ -495,11 +437,10 @@ function Editor({
       statusBar={
         <StatusBar end={<span>{paletteKeys} commands</span>}>
           <span>⎇ main</span>
-          <span>{[theme, mode, density].filter(Boolean).join(" · ")}</span>
+          <span>forest.scene</span>
         </StatusBar>
       }
     >
-      <AppearanceCommands store={appearance} />
       <DockView
         layout={layout}
         onLayoutChange={setLayout}
@@ -545,44 +486,18 @@ function Editor({
         </DialogBody>
       </Modal>
       <CommandPalette />
-      <Toasts />
     </Workbench>
   );
 }
 
-function App({ scope }: { scope: Scope }) {
-  const registry = useMemo(() => createCommands({ platform: detectPlatform() }), []);
+/** The editor, its commands and its layout, kept between visits. */
+export function WorkbenchDemo() {
+  const registry = useMemo(() => createRegistry({ platform: detectPlatform() }), []);
   const [layout, setLayout] = useState(loadLayout);
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, serializeLayout(layout));
-    } catch {
-      // Storage may be unavailable: the layout just is not kept.
-    }
-  }, [layout]);
+  useEffect(() => writeStorage(storageKey, serializeLayout(layout)), [layout]);
   return (
     <CommandsProvider registry={registry}>
-      {/* Menus and popovers open inside the scope, so they take its theme and mode. */}
-      <PortalProvider
-        getContainer={() => (scope.root === document.documentElement ? document.body : scope.root)}
-      >
-        <Editor layout={layout} setLayout={setLayout} scope={scope} />
-      </PortalProvider>
+      <Editor layout={layout} setLayout={setLayout} />
     </CommandsProvider>
   );
-}
-
-/**
- * Mounts the editor into `container`, theming `scope.root`; returns what
- * unmounts it. On its own page the root is the document's; in the showcase,
- * the frame around it.
- */
-export function mountWorkbench(container: HTMLElement, scope: Scope): () => void {
-  const root = createRoot(container);
-  root.render(
-    <StrictMode>
-      <App scope={scope} />
-    </StrictMode>,
-  );
-  return () => root.unmount();
 }
