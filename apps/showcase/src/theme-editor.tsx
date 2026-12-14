@@ -1,5 +1,4 @@
 import { presets, presetTitles, type PresetName } from "@membrillo/design/presets";
-import { sprinkles } from "@membrillo/design/styles/sprinkles";
 import {
   inlineDesignSystem,
   stockSeeds,
@@ -7,18 +6,19 @@ import {
   type DesignSystemInput,
   type Seeds,
 } from "@membrillo/design/theme";
-import { Button, Option, Select, Slider, Switch, toasts } from "@membrillo/ui";
-import { StrictMode, useEffect, useState, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
-import * as css from "./ui.css.ts";
+import { Button, Foldout, Option, Select, Slider, Switch, toasts } from "@membrillo/ui";
+import * as css from "./app.css.ts";
 
 /**
- * Edit a design system live: a preset to start from, then its seeds, corners,
- * type and shadows. The result goes on the page's root as inline variables,
- * and copies out as the input to `createDesignSystem`.
+ * Edit a design system live: a preset to start from, then its seeds, corners, type and shadows. The result
+ * goes on the page's root as inline variables, and copies out as the input to `createDesignSystem`.
  */
 
-type Base = "stock" | PresetName;
+export type Base = "stock" | PresetName;
+
+export const bases: Base[] = ["stock", ...(Object.keys(presets) as PresetName[])];
+
+export const baseTitle = (base: Base) => (base === "stock" ? "Stock" : presetTitles[base]);
 
 const fonts = {
   system: stockTokens.font.family.ui,
@@ -28,7 +28,7 @@ const fonts = {
 };
 type Font = keyof typeof fonts | "preset";
 
-interface Edits {
+export interface Edits {
   base: Base;
   seeds: Seeds;
   /** The medium radius in pixels; the others keep their ratio to it. */
@@ -42,7 +42,7 @@ interface Edits {
 const presetOf = (base: Base): DesignSystemInput => (base === "stock" ? {} : presets[base]);
 const radiiOf = (base: Base) => ({ ...stockTokens.radius, ...presetOf(base).radius });
 
-const startFrom = (base: Base): Edits => ({
+export const startFrom = (base: Base): Edits => ({
   base,
   seeds: { ...stockSeeds, ...presetOf(base).seeds },
   radius: parseFloat(radiiOf(base).md),
@@ -52,7 +52,7 @@ const startFrom = (base: Base): Edits => ({
 });
 
 /** The edits as a design system: the preset, with what was changed on top. */
-function inputOf(edits: Edits): DesignSystemInput {
+export function inputOf(edits: Edits): DesignSystemInput {
   const preset = presetOf(edits.base);
   const radii = radiiOf(edits.base);
   // A square preset has no ratios of its own: scale from stock's.
@@ -85,7 +85,7 @@ function inputOf(edits: Edits): DesignSystemInput {
 
 const storageKey = "membrillo-design-system-edits";
 
-function load(): Edits {
+export function loadEdits(): Edits {
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved) return { ...startFrom("stock"), ...(JSON.parse(saved) as Partial<Edits>) };
@@ -95,7 +95,7 @@ function load(): Edits {
   return startFrom("stock");
 }
 
-function save(edits: Edits) {
+export function saveEdits(edits: Edits) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(edits));
   } catch {
@@ -106,9 +106,9 @@ function save(edits: Edits) {
 const applied = new Set<string>();
 
 /** Sets the design system's variables on the root, clearing any it no longer sets. */
-function apply(input: DesignSystemInput) {
+export function applyEdits(edits: Edits) {
   const style = document.documentElement.style;
-  const next = inlineDesignSystem(input);
+  const next = inlineDesignSystem(inputOf(edits));
   for (const name of applied) if (!(name in next)) style.removeProperty(name);
   applied.clear();
   for (const [name, value] of Object.entries(next)) {
@@ -117,26 +117,13 @@ function apply(input: DesignSystemInput) {
   }
 }
 
-const stack = sprinkles({ display: "grid", gap: "3" });
-const heading = sprinkles({ fontSize: "sm", fontWeight: "semibold", color: "muted" });
-const row = sprinkles({ display: "flex", gap: "2", flexWrap: "wrap" });
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className={stack}>
-      <div className={heading}>{title}</div>
-      {children}
-    </div>
-  );
-}
-
-function Editor() {
-  const [edits, setEdits] = useState(load);
-  useEffect(() => {
-    apply(inputOf(edits));
-    save(edits);
-  }, [edits]);
-
+export function ThemeEditor({
+  edits,
+  onChange,
+}: {
+  edits: Edits;
+  onChange: (edits: Edits) => void;
+}) {
   const seed = (key: keyof Seeds, label: string, max: number, step: number) => (
     <Slider
       label={label}
@@ -144,7 +131,7 @@ function Editor() {
       maxValue={max}
       step={step}
       value={edits.seeds[key]}
-      onChange={(value) => setEdits({ ...edits, seeds: { ...edits.seeds, [key]: value } })}
+      onChange={(value) => onChange({ ...edits, seeds: { ...edits.seeds, [key]: value } })}
     />
   );
 
@@ -162,40 +149,44 @@ function Editor() {
   };
 
   return (
-    <div className={stack}>
+    <div className={css.stack}>
+      <div className={css.exampleHead}>
+        <h2 className={css.exampleTitle}>Customize</h2>
+        <p className={css.note}>Every change is live on the whole page.</p>
+      </div>
       <Select
         label="Start from"
         selectedKey={edits.base}
-        onSelectionChange={(key) => setEdits(startFrom(key as Base))}
+        onSelectionChange={(key) => onChange(startFrom(key as Base))}
       >
-        {(["stock", ...(Object.keys(presets) as PresetName[])] as Base[]).map((name) => (
+        {bases.map((name) => (
           <Option key={name} id={name}>
-            {name === "stock" ? "Stock" : presetTitles[name]}
+            {baseTitle(name)}
           </Option>
         ))}
       </Select>
-      <Group title="Colour">
+      <Foldout title="Colour" defaultExpanded>
         {seed("accentHue", "Accent hue", 360, 1)}
         {seed("accentChroma", "Accent chroma", 0.3, 0.005)}
         {seed("neutralHue", "Neutral hue", 360, 1)}
         {seed("neutralChroma", "Neutral tint", 0.05, 0.001)}
         {seed("intentChroma", "Intent chroma", 0.3, 0.005)}
         {seed("surfaceStep", "Surface step", 0.06, 0.001)}
-      </Group>
-      <Group title="Status hues">
+      </Foldout>
+      <Foldout title="Status hues">
         {seed("dangerHue", "Danger", 360, 1)}
         {seed("warningHue", "Warning", 360, 1)}
         {seed("successHue", "Success", 360, 1)}
         {seed("infoHue", "Info", 360, 1)}
-      </Group>
-      <Group title="Shape and type">
+      </Foldout>
+      <Foldout title="Shape and type" defaultExpanded>
         <Slider
           label="Corner radius (px)"
           minValue={0}
           maxValue={16}
           step={0.5}
           value={edits.radius}
-          onChange={(radius) => setEdits({ ...edits, radius })}
+          onChange={(radius) => onChange({ ...edits, radius })}
         />
         <Slider
           label="Type scale"
@@ -203,12 +194,12 @@ function Editor() {
           maxValue={1.3}
           step={0.01}
           value={edits.typeScale}
-          onChange={(typeScale) => setEdits({ ...edits, typeScale })}
+          onChange={(typeScale) => onChange({ ...edits, typeScale })}
         />
         <Select
           label="Font"
           selectedKey={edits.font}
-          onSelectionChange={(key) => setEdits({ ...edits, font: key as Font })}
+          onSelectionChange={(key) => onChange({ ...edits, font: key as Font })}
         >
           <Option id="preset">The preset's</Option>
           <Option id="system">System</Option>
@@ -216,27 +207,18 @@ function Editor() {
           <Option id="serif">Serif</Option>
           <Option id="rounded">Rounded</Option>
         </Select>
-        <Switch isSelected={edits.shadows} onChange={(shadows) => setEdits({ ...edits, shadows })}>
+        <Switch isSelected={edits.shadows} onChange={(shadows) => onChange({ ...edits, shadows })}>
           Shadows
         </Switch>
-      </Group>
-      <div className={row}>
+      </Foldout>
+      <div className={css.row}>
         <Button intent="primary" size="sm" onPress={copy}>
           Copy as code
         </Button>
-        <Button intent="secondary" size="sm" onPress={() => setEdits(startFrom(edits.base))}>
+        <Button intent="secondary" size="sm" onPress={() => onChange(startFrom(edits.base))}>
           Reset
         </Button>
       </div>
     </div>
-  );
-}
-
-export function mountEditor(container: HTMLElement) {
-  container.className = css.editor;
-  createRoot(container).render(
-    <StrictMode>
-      <Editor />
-    </StrictMode>,
   );
 }
