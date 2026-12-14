@@ -1,0 +1,53 @@
+# Publishes to npm every package whose version in its package.json is not there yet, on each push to main:
+# a release is a pull request that bumps a version. Needs the NPM_TOKEN secret (an npm automation token
+# that may publish @membrillo/*); without it, the job says so and publishes nothing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Has a token
+        id: token
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::notice::No NPM_TOKEN secret: nothing is published."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@v4
+      - if: steps.token.outputs.present == 'true'
+        uses: voidzero-dev/setup-vp@56918a6d0c629c55ae8b88826a7d47fda85769ee # v1.9.0
+        with:
+          node-version: "24"
+          cache: true
+      - if: steps.token.outputs.present == 'true'
+        run: vp install
+      - if: steps.token.outputs.present == 'true'
+        run: vp check && vp test run
+      - if: steps.token.outputs.present == 'true'
+        name: Publish what npm does not have yet
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> ~/.npmrc
+          vp pm publish -r --filter './packages/*' --no-git-checks --report-summary
+          cat pnpm-publish-summary.json
