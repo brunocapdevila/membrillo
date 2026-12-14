@@ -24,3 +24,18 @@ jobs:
       - run: vp test run
       - run: vp run build
       - run: vp run build:showcase
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: voidzero-dev/setup-vp@56918a6d0c629c55ae8b88826a7d47fda85769ee # v1.9.0
+        with:
+          node-version: "24"
+          cache: true
+      - run: vp install
+      - run: vp exec --filter @membrillo/ui playwright install --with-deps chromium
+      - run: vp run test:browser
+        env:
+          BROWSERS: chromium

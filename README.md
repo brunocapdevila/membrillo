@@ -29,10 +29,10 @@ colour mode and density, with a live design-system editor.
 
 ## Two packages
 
-| Package                                | What it is                                                                                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@membrillo/design`](packages/design) | The design system without a framework: tokens, themes, colour modes, density, and a vanilla-extract recipe for every component. Usable from plain HTML. |
-| [`@membrillo/ui`](packages/ui)         | The React components: React Aria's behaviour wearing design's recipes. Pure views: props in, callbacks out, no app state.                               |
+| Package                                | What it is                                                                                                                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@membrillo/design`](packages/design) | The design system without a framework: tokens, themes, colour modes, density, and a vanilla-extract recipe for every component. Usable from plain HTML.                                   |
+| [`@membrillo/ui`](packages/ui)         | The React components: React Aria's behaviour wearing design's recipes. Pure views: props in, callbacks out, no app state. `@membrillo/ui/workbench` is an editor's shell built from them. |
 
 ## Quick start
 
@@ -101,6 +101,12 @@ tokens · 23 presets, lazily loaded · an appearance store that keeps a user's t
 - **Layout**: `Panel` (bordered, borderless, elevated, nested), `SplitView`, `Tabs`, `Foldout`, `Breadcrumbs`
 - **Overlays**: `Popover`, `Dialog`, `Modal`, `Tooltip`, toasts
 - **Colours and dates**: colour pickers, date and time fields, calendars and ranges, `DropZone`
+
+**The workbench** (`@membrillo/ui/workbench`, [its guide](packages/ui/docs/workbench.md)): an editor's frame with a
+menu bar, a command palette and keyboard shortcuts over your app's own command registry · dockable panels in tab
+groups that split, dock along edges, float, fold and maximise, their layout saved and restored · floating windows ·
+a pan-and-zoom viewport with gizmo controls · an inspector · a resource explorer (list, grid and columns, places,
+search, drag and drop) · panel error boundaries and an errors indicator.
 
 Everything else React Aria offers (`Virtualizer`, `Autocomplete`, `useListData`…) is re-exported, so an app reaches it
 all through one package.

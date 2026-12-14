@@ -1,0 +1,627 @@
+import { memo, type ReactNode } from "react";
+import {
+  Button as AriaButton,
+  ButtonContext,
+  Cell,
+  Column,
+  GridList,
+  GridListItem,
+  Row,
+  Table,
+  TableBody,
+  TableHeader,
+  Tree,
+  TreeItem,
+  TreeItemContent,
+  type Key,
+  type Selection,
+  useDragAndDrop,
+} from "react-aria-components";
+import { FoldChevron } from "./icons.tsx";
+import {
+  crumbsOf,
+  groupRows,
+  type GroupHeading,
+  type Entry,
+  type Resource,
+  type Place,
+  type TreeFolder,
+  type ExplorerLocation,
+} from "./explorer.ts";
+import * as css from "@membrillo/design/styles/workbench-explorer";
+const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const nameOf = (entry: Entry) => (entry.kind === "folder" ? entry.name : entry.resource.name);
+const ownDoubleClick = (event: { stopPropagation(): void }) => event.stopPropagation();
+interface ExplorerDrawing<R extends Resource> {
+  order: readonly Entry<R>[];
+  entries: readonly Entry<R>[];
+  tree: TreeFolder<R> | null;
+  place: Place;
+  layout: string;
+  filter: string;
+  emptyMessage: (place: Place) => string | undefined;
+  collection: {
+    "aria-label": string;
+    selectionMode: "single" | "multiple";
+    selectionBehavior: "replace";
+    selectedKeys: Iterable<Key>;
+    onSelectionChange: (keys: Selection) => void;
+  };
+  onMove: unknown;
+  dragAndDropHooks: ReturnType<typeof useDragAndDrop>["dragAndDropHooks"];
+  parts: RowParts<R>;
+  handlers: RowHandlers<R>;
+  starred: (resource: R) => boolean;
+  /** The selection a resource's actions are for: the same list while it is the same. */
+  selectionFor: (resource: R) => readonly R[];
+  act: (key: Key) => void;
+  pictured: boolean;
+  filtered: boolean;
+  locations: readonly ExplorerLocation[];
+  expanded: ReadonlySet<Key>;
+  searchCollapsed: ReadonlySet<Key>;
+  setSearchCollapsed: (keys: ReadonlySet<Key>) => void;
+  setOpen: (keys: ReadonlySet<Key>) => void;
+  grouped: boolean;
+  foldedGroups: ReadonlySet<string>;
+  toggleGroup: (kind: string) => void;
+}
+/**
+ * What a row draws a resource with. The same object from one drawing of the
+ * explorer to the next while what it was made from is, so a row (`memo`) is
+ * drawn again only for its own resource, star or selection.
+ */
+export interface RowParts<R extends Resource> {
+  picture: (entry: Entry<R>, className: string, open?: boolean, bare?: boolean) => ReactNode;
+  keyboardDrag: (resource?: R) => ReactNode;
+  star: (resource: R, on: boolean, focusable?: boolean) => ReactNode;
+  detailOf?: (resource: R) => ReactNode;
+  badges: (resource: R, onPicture?: boolean) => ReactNode;
+  actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
+}
+
+/** A row's handlers, the same for the explorer's life: each acts on what is so when called. */
+export interface RowHandlers<R extends Resource> {
+  contextMenu: (
+    resource: R,
+    event: { preventDefault(): void; clientX: number; clientY: number },
+  ) => void;
+  toggleFavorite: (key: string) => void;
+}
+
+interface ResourceRowProps<R extends Resource> {
+  resource: R;
+  parts: RowParts<R>;
+  handlers: RowHandlers<R>;
+  starred: boolean;
+  selection: readonly R[];
+}
+
+export const entryKey = (entry: Entry) =>
+  entry.kind === "folder" ? `folder:${entry.location}/${entry.folder}` : entry.resource.key;
+
+/** Where a resource is: its location and folders, as the path shows them. */
+const whereOf = (resource: Resource, locations: readonly ExplorerLocation[]) =>
+  crumbsOf({ kind: "folder", location: resource.location, folder: resource.folder }, locations)
+    .map((crumb) => crumb.label)
+    .join(" / ");
+
+/** A tree folder as an entry of `location`. */
+const folderEntry = <R extends Resource>(location: string, folder: TreeFolder<R>): Entry<R> => ({
+  kind: "folder",
+  location,
+  folder: folder.folder,
+  name: folder.name,
+});
+
+/** The tree's rows as unfolded: each folder, its insides when open, then the resources. */
+export function rowsOf<R extends Resource>(
+  tree: TreeFolder<R>,
+  location: string,
+  open: ReadonlySet<Key> | "all",
+): Entry<R>[] {
+  return [
+    ...tree.folders.flatMap((folder) => {
+      const entry = folderEntry(location, folder);
+      return [
+        entry,
+        ...(open === "all" || open.has(entryKey(entry)) ? rowsOf(folder, location, open) : []),
+      ];
+    }),
+    ...tree.resources.map((resource) => ({ kind: "resource" as const, resource })),
+  ];
+}
+
+const groupPrefix = "group:";
+const groupKey = (name: string) => `${groupPrefix}${name}`;
+const isGroupKey = (key: Key) => String(key).startsWith(groupPrefix);
+
+function renderEmpty<R extends Resource>(drawing: ExplorerDrawing<R>) {
+  const { place, filter, emptyMessage } = drawing;
+  return (
+    <p className={css.empty}>
+      {filter.trim()
+        ? `Nothing here matches “${filter.trim()}”.`
+        : (emptyMessage(place) ??
+          (place.kind === "favorites"
+            ? "Nothing starred yet: ☆ stars a resource."
+            : place.kind === "recent"
+              ? "Nothing opened yet."
+              : "This folder is empty."))}
+    </p>
+  );
+}
+/**
+ * A piece of a resource's row, drawn again only for its own resource, star or
+ * selection. A collection's own items are drawn again by react-aria at every
+ * change of the collection (one asset saved), each with what it holds: held
+ * in a piece, that is left as it was.
+ */
+interface PieceProps<R extends Resource> {
+  resource: R;
+  parts: RowParts<R>;
+  starred: boolean;
+  selection: readonly R[];
+  level?: number;
+  where?: string;
+}
+function RowPieceView<R extends Resource>({
+  draw,
+  ...piece
+}: PieceProps<R> & { draw: (piece: PieceProps<R>) => ReactNode }) {
+  return draw(piece);
+}
+const RowPiece = memo(RowPieceView) as typeof RowPieceView;
+
+/**
+ * A row's actions under no item's button context. A react-aria item gives its
+ * buttons (its chevron, its drag handle) their props through a context made
+ * anew at each draw of the item, and every button under it is drawn again for
+ * that: the ⋯ of each row, for nothing, and it was most of a save's frame.
+ */
+const noButtonContext = {};
+const ownButtons = (actions: ReactNode) =>
+  actions ? (
+    <ButtonContext.Provider value={noButtonContext}>{actions}</ButtonContext.Provider>
+  ) : null;
+
+function treeLine<R extends Resource>({
+  resource,
+  parts,
+  starred,
+  selection,
+  level,
+}: PieceProps<R>) {
+  const { picture, keyboardDrag, star, detailOf, badges, actionsOf } = parts;
+  return (
+    <div className={css.treeLine}>
+      {treeGuides(level ?? 1)}
+      <span className={css.twisty} />
+      {keyboardDrag(resource)}
+      {picture({ kind: "resource", resource }, css.treeThumb, false, true)}
+      <span className={css.rowName} title={resource.description}>
+        {resource.name}
+      </span>
+      {badges(resource)}
+      {detailOf && <span className={css.rowDetail}>{detailOf(resource)}</span>}
+      {actionsOf && (
+        <span className={css.rowQuiet}>{ownButtons(actionsOf(resource, selection))}</span>
+      )}
+      <span className={css.rowQuiet}>{star(resource, starred)}</span>
+    </div>
+  );
+}
+
+/** A resource's row of the tree. */
+function TreeResourceRowView<R extends Resource>({
+  resource,
+  parts,
+  handlers,
+  starred,
+  selection,
+}: ResourceRowProps<R>) {
+  return (
+    <TreeItem
+      id={resource.key}
+      textValue={resource.name}
+      className={css.treeRow}
+      onContextMenu={(event) => handlers.contextMenu(resource, event)}
+    >
+      <TreeItemContent>
+        {({ level }) => (
+          <RowPiece
+            draw={treeLine}
+            resource={resource}
+            parts={parts}
+            starred={starred}
+            selection={selection}
+            level={level}
+          />
+        )}
+      </TreeItemContent>
+    </TreeItem>
+  );
+}
+const TreeResourceRow = memo(TreeResourceRowView) as typeof TreeResourceRowView;
+
+/** A row's indent: a guide for each folder it is inside. */
+const treeGuides = (level: number) =>
+  Array.from({ length: level - 1 }, (_, at) => (
+    <span key={at} className={css.treeGuide} aria-hidden />
+  ));
+
+function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
+  const {
+    tree,
+    place,
+    filter,
+    collection,
+    onMove,
+    dragAndDropHooks,
+    parts,
+    handlers,
+    starred,
+    selectionFor,
+    act,
+    expanded,
+    searchCollapsed,
+    setSearchCollapsed,
+    setOpen,
+  } = drawing;
+
+  const location = place.kind === "folder" ? place.location : "";
+  const { picture, keyboardDrag } = parts;
+  const items = (node: TreeFolder<R>): ReactNode[] => [
+    ...node.folders.map((folder) => {
+      const entry = folderEntry(location, folder);
+      return (
+        <TreeItem
+          key={entryKey(entry)}
+          id={entryKey(entry)}
+          textValue={folder.name}
+          className={css.treeRow}
+        >
+          <TreeItemContent>
+            {({ isExpanded, level }) => (
+              <div className={css.treeLine}>
+                {treeGuides(level)}
+                <AriaButton
+                  slot="chevron"
+                  className={css.twisty}
+                  // A quick second click folds back: it does not go into the folder.
+                  onDoubleClick={ownDoubleClick}
+                  aria-label={isExpanded ? `Fold ${folder.name}` : `Unfold ${folder.name}`}
+                >
+                  <FoldChevron open={isExpanded} />
+                </AriaButton>
+                {picture(entry, css.treeThumb, isExpanded, true)}
+                {keyboardDrag()}
+                <span className={`${css.name} ${css.treeFolderName}`}>{folder.name}</span>
+              </div>
+            )}
+          </TreeItemContent>
+          {items(folder)}
+        </TreeItem>
+      );
+    }),
+    ...node.resources.map((resource) => (
+      <TreeResourceRow
+        key={resource.key}
+        resource={resource}
+        parts={parts}
+        handlers={handlers}
+        starred={starred(resource)}
+        selection={selectionFor(resource)}
+      />
+    )),
+  ];
+  return (
+    <Tree
+      {...collection}
+      dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+      className={css.tree}
+      expandedKeys={expanded}
+      onExpandedChange={(keys) => {
+        if (filter.trim()) {
+          const next = new Set(searchCollapsed);
+          for (const key of expanded) if (!keys.has(key)) next.add(key);
+          for (const key of keys) next.delete(key);
+          setSearchCollapsed(next);
+        } else setOpen(new Set(keys));
+      }}
+      onAction={act}
+    >
+      {items(tree!)}
+    </Tree>
+  );
+}
+/** A kind's heading row in a grouped list: across every column, its chevron, name and count. */
+function groupHeadingRow(entry: GroupHeading, columns: number) {
+  return (
+    <Row
+      key={groupKey(entry.name)}
+      id={groupKey(entry.name)}
+      textValue={entry.name}
+      className={css.groupRow}
+    >
+      <Cell className={css.groupCell} colSpan={columns}>
+        <span className={css.groupHeading}>
+          <FoldChevron open={!entry.folded} />
+          {entry.name}
+          <span className={css.groupCount}>{entry.count}</span>
+        </span>
+      </Cell>
+    </Row>
+  );
+}
+
+function listPicture<R extends Resource>({ resource, parts }: PieceProps<R>) {
+  return parts.picture({ kind: "resource", resource }, css.thumb, false, true);
+}
+function listName<R extends Resource>({ resource, parts }: PieceProps<R>) {
+  return (
+    <>
+      <div className={css.nameRow}>
+        {parts.keyboardDrag(resource)}
+        <span className={css.name}>{resource.name}</span>
+        {parts.badges(resource)}
+      </div>
+      {resource.description && <div className={css.description}>{resource.description}</div>}
+      {parts.detailOf?.(resource)}
+    </>
+  );
+}
+function listEnd<R extends Resource>({ resource, parts, starred, selection }: PieceProps<R>) {
+  return (
+    <>
+      {parts.star(resource, starred)}
+      {ownButtons(parts.actionsOf?.(resource, selection))}
+    </>
+  );
+}
+
+/** A resource's row of the list; `where` is its place, when the list says it. */
+function ListResourceRowView<R extends Resource>({
+  resource,
+  parts,
+  handlers,
+  starred,
+  selection,
+  pictured,
+  kinded,
+  where,
+}: ResourceRowProps<R> & { pictured: boolean; kinded: boolean; where: string | undefined }) {
+  const piece = { resource, parts, starred, selection };
+  return (
+    <Row
+      id={resource.key}
+      textValue={resource.name}
+      className={css.listRow}
+      onContextMenu={(event) => handlers.contextMenu(resource, event)}
+    >
+      {pictured ? (
+        <Cell className={css.cell}>
+          <RowPiece draw={listPicture} {...piece} />
+        </Cell>
+      ) : null}
+      <Cell className={css.cell}>
+        <RowPiece draw={listName} {...piece} />
+      </Cell>
+      {kinded ? <Cell className={`${css.cell} ${css.muted}`}>{resource.kind ?? ""}</Cell> : null}
+      {where !== undefined ? <Cell className={`${css.cell} ${css.muted}`}>{where}</Cell> : null}
+      <Cell className={`${css.cell} ${css.muted}`}>
+        {resource.modified !== undefined ? when.format(resource.modified) : ""}
+      </Cell>
+      <Cell className={css.cell}>
+        <RowPiece draw={listEnd} {...piece} />
+      </Cell>
+    </Row>
+  );
+}
+const ListResourceRow = memo(ListResourceRowView) as typeof ListResourceRowView;
+
+function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
+  const {
+    entries,
+    collection,
+    onMove,
+    dragAndDropHooks,
+    parts,
+    handlers,
+    starred,
+    selectionFor,
+    act,
+    pictured,
+    filtered,
+    locations,
+    grouped,
+    foldedGroups,
+    toggleGroup,
+  } = drawing;
+  const rows = grouped ? groupRows(entries, foldedGroups) : entries;
+  const headings = rows.flatMap((row) => (row.kind === "group" ? [groupKey(row.name)] : []));
+  // Grouped, the headings say each row's kind: no column for it.
+  const kinded = !grouped;
+  const columns = (pictured ? 1 : 0) + (kinded ? 1 : 0) + (filtered ? 1 : 0) + 3;
+  const { picture, keyboardDrag } = parts;
+  const folderRow = (entry: Entry<R>) => (
+    <Row
+      key={entryKey(entry)}
+      id={entryKey(entry)}
+      textValue={nameOf(entry)}
+      className={css.listRow}
+    >
+      {pictured ? <Cell className={css.cell}>{picture(entry, css.thumb, false, true)}</Cell> : null}
+      <Cell className={css.cell}>
+        <div className={css.nameRow}>
+          {keyboardDrag()}
+          <span className={css.name}>{nameOf(entry)}</span>
+        </div>
+      </Cell>
+      {kinded ? <Cell className={`${css.cell} ${css.muted}`}>Folder</Cell> : null}
+      {filtered ? <Cell className={`${css.cell} ${css.muted}`} /> : null}
+      <Cell className={`${css.cell} ${css.muted}`} />
+      <Cell className={css.cell} />
+    </Row>
+  );
+  const entryRow = (entry: Entry<R>) =>
+    entry.kind === "folder" ? (
+      folderRow(entry)
+    ) : (
+      <ListResourceRow
+        key={entry.resource.key}
+        resource={entry.resource}
+        parts={parts}
+        handlers={handlers}
+        starred={starred(entry.resource)}
+        selection={selectionFor(entry.resource)}
+        pictured={pictured}
+        kinded={kinded}
+        where={filtered ? whereOf(entry.resource, locations) : undefined}
+      />
+    );
+  return (
+    <Table
+      {...collection}
+      // A heading folds its kind: it is never selected.
+      disabledKeys={headings}
+      disabledBehavior="selection"
+      dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+      className={css.list}
+      onRowAction={(key) =>
+        isGroupKey(key) ? toggleGroup(String(key).slice(groupPrefix.length)) : act(key)
+      }
+    >
+      <TableHeader>
+        {pictured ? <Column className={css.listHead} aria-label="Picture" /> : null}
+        <Column isRowHeader className={css.listHead}>
+          Name
+        </Column>
+        {kinded ? <Column className={css.listHead}>Kind</Column> : null}
+        {filtered ? <Column className={css.listHead}>Where</Column> : null}
+        <Column className={css.listHead}>Modified</Column>
+        <Column className={css.listHead} aria-label="Star" />
+      </TableHeader>
+      <TableBody>
+        {rows.map((entry) =>
+          entry.kind === "group" ? groupHeadingRow(entry, columns) : entryRow(entry),
+        )}
+      </TableBody>
+    </Table>
+  );
+}
+function gridTile<R extends Resource>({
+  resource,
+  parts,
+  starred,
+  selection,
+  where,
+}: PieceProps<R>) {
+  const { picture, keyboardDrag, star, detailOf, badges, actionsOf } = parts;
+  return (
+    <>
+      {picture({ kind: "resource", resource }, css.picture)}
+      {badges(resource, true)}
+      <div className={css.tileFoot}>
+        {keyboardDrag(resource)}
+        <span className={css.name} title={resource.name}>
+          {resource.name}
+        </span>
+        {star(resource, starred, false)}
+        {ownButtons(actionsOf?.(resource, selection))}
+      </div>
+      {resource.description && <span className={css.description}>{resource.description}</span>}
+      {detailOf?.(resource)}
+      {where !== undefined && <span className={css.muted}>{where}</span>}
+    </>
+  );
+}
+
+/** A resource's tile of the grid; `where` is its place, when the grid says it. */
+function GridResourceTileView<R extends Resource>({
+  resource,
+  parts,
+  handlers,
+  starred,
+  selection,
+  where,
+}: ResourceRowProps<R> & { where: string | undefined }) {
+  return (
+    <GridListItem
+      id={resource.key}
+      textValue={resource.name}
+      className={css.tile}
+      onContextMenu={(event) => handlers.contextMenu(resource, event)}
+    >
+      <RowPiece
+        draw={gridTile}
+        resource={resource}
+        parts={parts}
+        starred={starred}
+        selection={selection}
+        where={where}
+      />
+    </GridListItem>
+  );
+}
+const GridResourceTile = memo(GridResourceTileView) as typeof GridResourceTileView;
+
+function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
+  const {
+    entries,
+    collection,
+    onMove,
+    dragAndDropHooks,
+    parts,
+    handlers,
+    starred,
+    selectionFor,
+    act,
+    filtered,
+    locations,
+  } = drawing;
+  const { picture, keyboardDrag } = parts;
+  return (
+    <GridList
+      {...collection}
+      dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+      layout="grid"
+      className={css.grid}
+      onAction={act}
+    >
+      {entries.map((entry) =>
+        entry.kind === "folder" ? (
+          <GridListItem
+            key={entryKey(entry)}
+            id={entryKey(entry)}
+            textValue={nameOf(entry)}
+            className={css.tile}
+          >
+            {picture(entry, css.picture)}
+            <div className={css.tileFoot}>
+              {keyboardDrag()}
+              <span className={css.name} title={nameOf(entry)}>
+                {nameOf(entry)}
+              </span>
+            </div>
+          </GridListItem>
+        ) : (
+          <GridResourceTile
+            key={entry.resource.key}
+            resource={entry.resource}
+            parts={parts}
+            handlers={handlers}
+            starred={starred(entry.resource)}
+            selection={selectionFor(entry.resource)}
+            where={filtered ? whereOf(entry.resource, locations) : undefined}
+          />
+        ),
+      )}
+    </GridList>
+  );
+}
+export function renderExplorerBody<R extends Resource>(drawing: ExplorerDrawing<R>): ReactNode {
+  if (!drawing.order.length) return renderEmpty(drawing);
+  if (drawing.tree) return renderTree(drawing);
+  return drawing.layout === "list" ? renderList(drawing) : renderGrid(drawing);
+}

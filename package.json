@@ -6,6 +6,7 @@
   "scripts": {
     "check": "vp check",
     "test": "vp test run",
+    "test:browser": "vp run @membrillo/ui#test:browser",
     "build": "vp run --filter './packages/*' build",
     "showcase": "vp run @membrillo/showcase#dev",
     "build:showcase": "vp run @membrillo/showcase#build"
