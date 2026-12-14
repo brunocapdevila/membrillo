@@ -93,10 +93,21 @@ export function createRegistry({ platform }: { platform: Platform }) {
       const entry: Entry = { command, bindings: bindingsOf(command), below };
       entries.set(command.id, entry);
       changed();
+      let removed = false;
       return () => {
-        if (entries.get(command.id) !== entry) return;
-        if (entry.below) entries.set(command.id, entry.below);
-        else entries.delete(command.id);
+        if (removed) return;
+        removed = true;
+        const top = entries.get(command.id);
+        if (top === entry) {
+          if (entry.below) entries.set(command.id, entry.below);
+          else entries.delete(command.id);
+        } else {
+          // Replaced since: taken out of the chain below the one answering now.
+          let above = top;
+          while (above && above.below !== entry) above = above.below;
+          if (!above) return;
+          above.below = entry.below;
+        }
         changed();
       };
     },
