@@ -1,4 +1,4 @@
-import { button } from "membrillo-design/styles/button";
+import { button } from "@membrillo/design/styles/button";
 import {
   cell,
   column,
@@ -18,13 +18,13 @@ import {
   tagGroup,
   tagList,
   tagRemove,
-} from "membrillo-design/styles/collection";
+} from "@membrillo/design/styles/collection";
 import {
   description as descriptionStyle,
   errorText,
   label as labelStyle,
-} from "membrillo-design/styles/field";
-import { menuHeader } from "membrillo-design/styles/menu";
+} from "@membrillo/design/styles/field";
+import { menuHeader } from "@membrillo/design/styles/menu";
 import type { ReactNode } from "react";
 import {
   Button as AriaButton,

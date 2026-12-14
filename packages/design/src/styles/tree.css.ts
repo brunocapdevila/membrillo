@@ -3,7 +3,7 @@ import { vars } from "../theme/contract.css.ts";
 import { disabled, focusVisible, forcedSelected, hovered, selected } from "./states.ts";
 
 /**
- * A tree's look, as an object inspector's (membrillo-ui's `InspectorLook`): `Tree`
+ * A tree's look, as an object inspector's (@membrillo/ui's `InspectorLook`): `Tree`
  * always says it in data attributes on its root (the defaults outside an app's choices, as an
  * inspector), each rule below keyed on one. `NavigationTree` has none: a plain chevron and indent.
  */

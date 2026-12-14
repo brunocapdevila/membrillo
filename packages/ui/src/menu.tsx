@@ -8,7 +8,7 @@ import {
   menuLabelStacked,
   menuSeparator,
   menuTrailing,
-} from "membrillo-design/styles/menu";
+} from "@membrillo/design/styles/menu";
 import {
   createContext,
   useContext,

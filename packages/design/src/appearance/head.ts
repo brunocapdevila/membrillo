@@ -2,7 +2,7 @@ import type { Appearance } from "./state.ts";
 
 /**
  * How an app keeps its appearance: where it is stored and what it is until chosen. One value,
- * given to `createAppearance` and to the page's head (`appearanceHead`, the `membrillo-design/vite`
+ * given to `createAppearance` and to the page's head (`appearanceHead`, the `@membrillo/design/vite`
  * plugin), so the first paint and the app never disagree.
  */
 export interface AppearanceConfig<Theme extends string = string> {

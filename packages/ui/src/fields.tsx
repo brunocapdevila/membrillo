@@ -18,8 +18,8 @@ import {
   token as tokenStyle,
   tokenInput,
   type FieldVariants,
-} from "membrillo-design/styles/field";
-import { menu, menuCheck, menuItem, menuLabel } from "membrillo-design/styles/menu";
+} from "@membrillo/design/styles/field";
+import { menu, menuCheck, menuItem, menuLabel } from "@membrillo/design/styles/menu";
 import { ChevronIcon } from "./navigation.tsx";
 import { type ContextType, useContext, useRef, type ReactNode } from "react";
 import { useMove } from "react-aria";

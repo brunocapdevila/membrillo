@@ -12,9 +12,9 @@ import {
   colorWheelTrack,
   swatchPicker,
   swatchPickerItem,
-} from "membrillo-design/styles/color";
-import { field, input, label as labelStyle } from "membrillo-design/styles/field";
-import { sliderOutput } from "membrillo-design/styles/slider";
+} from "@membrillo/design/styles/color";
+import { field, input, label as labelStyle } from "@membrillo/design/styles/field";
+import { sliderOutput } from "@membrillo/design/styles/slider";
 import {
   Button as AriaButton,
   ColorArea as AriaColorArea,

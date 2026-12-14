@@ -1,4 +1,4 @@
-import { popover } from "membrillo-design/styles/popover";
+import { popover } from "@membrillo/design/styles/popover";
 import { useContext, useEffect, useState } from "react";
 import {
   OverlayTriggerStateContext,

@@ -1,6 +1,6 @@
 /**
  * How an object inspector, or a `Tree`, draws its nesting, each a choice of an app's
- * (an editor's settings, `inspector.*`) or of one inspector (membrillo-inspector-object-react's
+ * (an editor's settings, `inspector.*`) or of one inspector (@membrillo/inspector-object-react's
  * `look`). Data only: what a view draws, and the choices a setting offers.
  *
  * - `layout`: `threaded`, an object's mark sits on its parent's guide line and nothing comes

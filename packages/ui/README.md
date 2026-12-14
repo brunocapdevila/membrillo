@@ -1,7 +1,7 @@
-# membrillo-ui
+# @membrillo/ui
 
-membrillo's components for React: React Aria Components given membrillo-design's look. Behaviour, keyboard and
-accessibility come from React Aria; the look comes from the recipes of `membrillo-design/styles/*`, one per component,
+membrillo's components for React: React Aria Components given @membrillo/design's look. Behaviour, keyboard and
+accessibility come from React Aria; the look comes from the recipes of `@membrillo/design/styles/*`, one per component,
 so a page ships the CSS of what it uses only.
 
 ## The rule: pure view
@@ -53,5 +53,5 @@ Outside:
 
 Our docs:
 
-- [membrillo-design](../membrillo-design/): the tokens and recipes these components wear.
-- [membrillo-workbench](../membrillo-workbench/README.md): the editor shell built from them.
+- [@membrillo/design](../membrillo-design/): the tokens and recipes these components wear.
+- [@membrillo/workbench](../membrillo-workbench/README.md): the editor shell built from them.

@@ -10,7 +10,7 @@ import {
   toastRegion,
   toastTitle,
   tooltip,
-} from "membrillo-design/styles/overlays";
+} from "@membrillo/design/styles/overlays";
 import type { ReactNode } from "react";
 import {
   Dialog as AriaDialog,

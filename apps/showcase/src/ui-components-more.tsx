@@ -1,4 +1,4 @@
-import { sprinkles } from "membrillo-design/styles/sprinkles";
+import { sprinkles } from "@membrillo/design/styles/sprinkles";
 import {
   Autocomplete,
   Breadcrumb,
@@ -64,7 +64,7 @@ import {
   useFilter,
   useListData,
   type SortDescriptor,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 /** The rest of React Aria's catalogue, under membrillo's look. */

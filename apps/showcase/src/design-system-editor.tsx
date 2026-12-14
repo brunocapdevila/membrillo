@@ -1,13 +1,13 @@
-import { presets, presetTitles, type PresetName } from "membrillo-design/presets";
-import { sprinkles } from "membrillo-design/styles/sprinkles";
+import { presets, presetTitles, type PresetName } from "@membrillo/design/presets";
+import { sprinkles } from "@membrillo/design/styles/sprinkles";
 import {
   inlineDesignSystem,
   stockSeeds,
   stockTokens,
   type DesignSystemInput,
   type Seeds,
-} from "membrillo-design/theme";
-import { Button, Option, Select, Slider, Switch, toasts } from "membrillo-ui";
+} from "@membrillo/design/theme";
+import { Button, Option, Select, Slider, Switch, toasts } from "@membrillo/ui";
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import * as css from "./ui.css.ts";

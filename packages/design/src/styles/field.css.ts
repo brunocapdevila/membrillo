@@ -162,7 +162,7 @@ export const selectValue = style({
 });
 
 /**
- * What opens a list or a calendar: membrillo-ui's ChevronIcon (a fold's), turned to point down. In
+ * What opens a list or a calendar: @membrillo/ui's ChevronIcon (a fold's), turned to point down. In
  * a button of its own it takes the button's colour, brighter on hover; in a select's box, muted.
  */
 export const chevron = style({

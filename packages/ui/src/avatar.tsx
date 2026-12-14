@@ -1,4 +1,4 @@
-import { avatar, avatarMore, avatarPicture, avatarStack } from "membrillo-design/styles/avatar";
+import { avatar, avatarMore, avatarPicture, avatarStack } from "@membrillo/design/styles/avatar";
 import { useState } from "react";
 import { Focusable } from "react-aria-components";
 import { Tooltip, TooltipTrigger } from "./overlays.tsx";

@@ -1,8 +1,8 @@
 {
-  "name": "membrillo-ui",
+  "name": "@membrillo/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "membrillo's React components: React Aria behaviour under membrillo-design's recipes, behind membrillo's own API.",
+  "description": "membrillo's React components: React Aria behaviour under @membrillo/design's recipes, behind membrillo's own API.",
   "type": "module",
   "sideEffects": [
     "*.css.ts"
@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
+    "@membrillo/design": "workspace:*",
     "@vanilla-extract/css": "catalog:",
-    "membrillo-design": "workspace:*",
     "react-aria": "^3.52.1",
     "react-aria-components": "^1.21.1"
   },

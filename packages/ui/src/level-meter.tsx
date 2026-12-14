@@ -5,7 +5,7 @@ import {
   meterHeld,
   meterLit,
   meterReduction,
-} from "membrillo-design/styles/meter";
+} from "@membrillo/design/styles/meter";
 import type { CSSProperties, Ref } from "react";
 
 export interface LevelMeterProps {

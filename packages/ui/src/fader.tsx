@@ -6,8 +6,8 @@ import {
   faderLabel,
   faderOutput,
   faderTrack,
-} from "membrillo-design/styles/fader";
-import { label as labelStyle } from "membrillo-design/styles/field";
+} from "@membrillo/design/styles/fader";
+import { label as labelStyle } from "@membrillo/design/styles/field";
 import {
   Label,
   Slider as AriaSlider,

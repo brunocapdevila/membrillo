@@ -1,6 +1,6 @@
-import { button } from "membrillo-design/styles/button";
-import { breadcrumb, breadcrumbLink, breadcrumbs, link } from "membrillo-design/styles/link";
-import { tab, tabList, tabPanel, tabs } from "membrillo-design/styles/tabs";
+import { button } from "@membrillo/design/styles/button";
+import { breadcrumb, breadcrumbLink, breadcrumbs, link } from "@membrillo/design/styles/link";
+import { tab, tabList, tabPanel, tabs } from "@membrillo/design/styles/tabs";
 import {
   disclosure,
   disclosureChevron,
@@ -11,9 +11,9 @@ import {
   separator,
   toggleGroup,
   toolbar,
-} from "membrillo-design/styles/toolbar";
+} from "@membrillo/design/styles/toolbar";
 import { useInspectorLook } from "./look.ts";
-import { tree, treeChevron, treeItem, treeTrailing } from "membrillo-design/styles/tree";
+import { tree, treeChevron, treeItem, treeTrailing } from "@membrillo/design/styles/tree";
 import {
   createContext,
   useContext,

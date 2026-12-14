@@ -1,4 +1,4 @@
-import { badge, type BadgeVariants } from "membrillo-design/styles/badge";
+import { badge, type BadgeVariants } from "@membrillo/design/styles/badge";
 import type { ReactNode } from "react";
 
 export type BadgeProps = BadgeVariants & { className?: string; children: ReactNode };

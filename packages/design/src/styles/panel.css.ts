@@ -11,7 +11,7 @@ export const panelPadding = {
 
 /**
  * A panel: one level of surface. Its depth picks the step of the tonal ramp;
- * nest panels one depth deeper each (membrillo-ui's Panel does it for you).
+ * nest panels one depth deeper each (@membrillo/ui's Panel does it for you).
  */
 export const panel = recipe({
   base: { minWidth: 0, minHeight: 0 },

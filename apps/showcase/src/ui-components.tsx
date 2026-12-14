@@ -1,4 +1,4 @@
-import { sprinkles } from "membrillo-design/styles/sprinkles";
+import { sprinkles } from "@membrillo/design/styles/sprinkles";
 import {
   Button,
   Checkbox,
@@ -39,7 +39,7 @@ import {
   Panel,
   Popover,
   Submenu,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { NodeGraph } from "./node-graph-demo.tsx";

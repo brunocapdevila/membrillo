@@ -6,7 +6,7 @@ import {
   stockTokens,
   vars,
   type Intent,
-} from "membrillo-design/theme";
+} from "@membrillo/design/theme";
 import { mountEditor } from "./design-system-editor.tsx";
 import { mountInspectorDemo } from "./inspector-demo.tsx";
 import { mountComponents } from "./ui-components.tsx";
@@ -180,14 +180,14 @@ const pages = {
   components: [
     section(
       "Components",
-      "membrillo-ui: React Aria behaviour under membrillo-design's recipes. Try the keyboard.",
+      "@membrillo/ui: React Aria behaviour under @membrillo/design's recipes. Try the keyboard.",
       components,
     ),
   ],
   inspector: [
     section(
       "Object inspector",
-      "membrillo-inspector-object-react: every field from a Zod schema or a plain value, in rows and foldouts. Drag a number's label to scrub it; ⌘Z undoes, a drag as one step.",
+      "@membrillo/inspector-object-react: every field from a Zod schema or a plain value, in rows and foldouts. Drag a number's label to scrub it; ⌘Z undoes, a drag as one step.",
       inspectorDemo,
     ),
   ],
@@ -224,7 +224,7 @@ const pages = {
   workbench: [
     section(
       "Workbench",
-      "membrillo-workbench: menu bar, dock, floating windows, command palette (⌘⇧P). Drag tabs to split or float them. It follows the page's theme until you pick one from its own menu.",
+      "@membrillo/workbench: menu bar, dock, floating windows, command palette (⌘⇧P). Drag tabs to split or float them. It follows the page's theme until you pick one from its own menu.",
       workbenchFrame,
     ),
   ],

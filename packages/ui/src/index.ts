@@ -150,7 +150,7 @@ export {
 } from "./feedback.tsx";
 
 // React Aria's building blocks with no look of their own, as they are: so an
-// app reaches everything through membrillo-ui.
+// app reaches everything through @membrillo/ui.
 export {
   Autocomplete,
   Collection,

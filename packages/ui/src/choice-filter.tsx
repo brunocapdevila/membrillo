@@ -1,4 +1,4 @@
-import { groupedInput, inputGroup } from "membrillo-design/styles/field";
+import { groupedInput, inputGroup } from "@membrillo/design/styles/field";
 import type { ReactNode } from "react";
 import { useFilter } from "react-aria";
 import { Autocomplete, Input, SearchField } from "react-aria-components";

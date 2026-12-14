@@ -1,6 +1,6 @@
 import { globalStyle, style } from "@vanilla-extract/css";
-import "membrillo-design/base";
-import { concentric, createGlobalDesignSystem, radiusScope, vars } from "membrillo-design/theme";
+import "@membrillo/design/base";
+import { concentric, createGlobalDesignSystem, radiusScope, vars } from "@membrillo/design/theme";
 
 // The stock design system on the page; the editor overrides it inline.
 createGlobalDesignSystem();

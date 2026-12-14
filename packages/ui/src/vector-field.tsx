@@ -4,7 +4,7 @@ import {
   label as labelStyle,
   vectorAxes,
   type FieldVariants,
-} from "membrillo-design/styles/field";
+} from "@membrillo/design/styles/field";
 import { useId, type ReactNode } from "react";
 import { NumberField } from "./fields.tsx";
 

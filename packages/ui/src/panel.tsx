@@ -1,5 +1,5 @@
-import { panel, panelPadding, type PanelVariants } from "membrillo-design/styles/panel";
-import { nestedRadius, vars } from "membrillo-design/theme";
+import { panel, panelPadding, type PanelVariants } from "@membrillo/design/styles/panel";
+import { nestedRadius, vars } from "@membrillo/design/theme";
 import { createContext, useContext, type HTMLAttributes } from "react";
 
 type Depth = 0 | 1 | 2 | 3 | 4 | 5;

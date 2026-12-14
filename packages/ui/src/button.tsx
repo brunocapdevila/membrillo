@@ -1,4 +1,4 @@
-import { button, type ButtonVariants } from "membrillo-design/styles/button";
+import { button, type ButtonVariants } from "@membrillo/design/styles/button";
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from "react-aria-components";
 import { withClass } from "./class-names.ts";
 

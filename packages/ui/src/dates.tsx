@@ -1,4 +1,4 @@
-import { button } from "membrillo-design/styles/button";
+import { button } from "@membrillo/design/styles/button";
 import {
   calendar,
   calendarCell,
@@ -12,15 +12,15 @@ import {
   dateSegments,
   dateSpacer,
   rangeCalendar,
-} from "membrillo-design/styles/date";
+} from "@membrillo/design/styles/date";
 import {
   chevron,
   field,
   groupButton,
   label as labelStyle,
   type FieldVariants,
-} from "membrillo-design/styles/field";
-import { popoverPadding } from "membrillo-design/styles/popover";
+} from "@membrillo/design/styles/field";
+import { popoverPadding } from "@membrillo/design/styles/popover";
 import {
   Button as AriaButton,
   Calendar as AriaCalendar,

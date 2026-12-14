@@ -11,7 +11,7 @@ import {
   knobSizes,
   knobTrack,
   knobValue,
-} from "membrillo-design/styles/knob";
+} from "@membrillo/design/styles/knob";
 import {
   type FocusEvent,
   type KeyboardEvent,

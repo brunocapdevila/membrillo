@@ -1,5 +1,5 @@
 {
-  "name": "membrillo-design",
+  "name": "@membrillo/design",
   "version": "0.1.0",
   "private": true,
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
