@@ -18,10 +18,11 @@ export const page = style({
   fontFamily: vars.font.family.ui,
 });
 
-// Room for the editor beside the page while it is open.
-globalStyle(`:root[data-editing] ${page}`, {
+// Room for the editor beside the page while it is open: the body gives up the editor's width, and the page
+// stays centred in what is left (a margin on the page itself pushed it off centre, against the window's edge).
+globalStyle(`:root[data-editing] body`, {
   "@media": {
-    "(min-width: 60rem)": { marginRight: `calc(${editorWidth} + ${vars.space["4"]})` },
+    "(min-width: 60rem)": { paddingRight: `calc(${editorWidth} + ${vars.space["4"]})` },
   },
 });
 
