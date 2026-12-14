@@ -17,6 +17,17 @@ export interface ViewGizmoControlsProps {
   floorTitle?: string;
   /** What the projection button's tooltip says when the view is flat; "A flat view is seen orthographic" unless said. */
   flatTitle?: string;
+  /**
+   * Fly (a paper plane), where the host's camera flies (`virtual-camera/fly`): pressed while it
+   * flies, off where it cannot (a flat view, a camera of another's). None unless given.
+   */
+  fly?: {
+    readonly on: boolean;
+    readonly available: boolean;
+    readonly onFly: (on: boolean) => void;
+    /** Its tooltip; how to fly unless said. */
+    readonly title?: string;
+  };
   /** Where the row sits over the view: the host places it (beside its axes gizmo). */
   className?: string;
   /** More of the host's, at the row's end (a camera's mode): none unless given. */
@@ -52,6 +63,63 @@ const frustum =
 const box =
   "M2.5 6.5h9v10h-9zM8.5 3.5h9v10h-9zM2.5 6.5l6-3M11.5 6.5l6-3M2.5 16.5l6-3M11.5 16.5l6-3";
 
+/** The projection: a frustum for perspective, a box for orthographic; a flat view's is a box, off. */
+function ProjectionButton({
+  deep,
+  orthographic,
+  flatTitle,
+  onProjection,
+}: Pick<ViewGizmoControlsProps, "deep" | "orthographic" | "onProjection"> & {
+  flatTitle: string;
+}) {
+  const ortho = !deep || orthographic;
+  const now = orthographic ? "Orthographic" : "Perspective";
+  const next = orthographic ? "perspective" : "orthographic";
+  return (
+    <TooltipTrigger delay={300}>
+      <Button
+        size="sm"
+        iconOnly
+        aria-label="Orthographic camera"
+        aria-pressed={ortho}
+        data-projection={ortho ? "orthographic" : "perspective"}
+        isDisabled={!deep}
+        onPress={() => onProjection(!orthographic)}
+      >
+        <Icon path={ortho ? box : frustum} />
+      </Button>
+      <Tooltip>
+        {deep ? `${now} · a press switches to ${next}, keeping orbit and framing` : flatTitle}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+}
+
+/** Fly: a paper plane, pressed while the camera flies, off where it cannot. */
+function FlyButton({
+  on,
+  available,
+  onFly,
+  title = "Fly the camera · ⇧F · W A S D, the arrows or a drag look round",
+}: NonNullable<ViewGizmoControlsProps["fly"]>) {
+  return (
+    <TooltipTrigger delay={300}>
+      <Button
+        size="sm"
+        iconOnly
+        aria-label="Fly"
+        aria-pressed={on}
+        isDisabled={!available}
+        onPress={() => onFly(!on)}
+      >
+        {/* A paper plane, drawn as the floor's and the projection's icons are. */}
+        <Icon path="M2.5 9.5 17.5 3l-4.5 14-3.5-6.5zM9.5 10.5l8-7.5" />
+      </Button>
+      <Tooltip>{title}</Tooltip>
+    </TooltipTrigger>
+  );
+}
+
 export function ViewGizmoControls({
   deep,
   orthographic,
@@ -61,33 +129,21 @@ export function ViewGizmoControls({
   floorTitle = "Floor · a grid on the ground",
   flatTitle = "A flat view is seen orthographic",
   className,
+  fly,
   children,
 }: ViewGizmoControlsProps) {
-  const ortho = !deep || orthographic;
   return (
     <div
       className={className ? `${css.viewGizmoControls} ${className}` : css.viewGizmoControls}
       role="toolbar"
       aria-label="View gizmo controls"
     >
-      <TooltipTrigger delay={300}>
-        <Button
-          size="sm"
-          iconOnly
-          aria-label="Orthographic camera"
-          aria-pressed={ortho}
-          data-projection={ortho ? "orthographic" : "perspective"}
-          isDisabled={!deep}
-          onPress={() => onProjection(!orthographic)}
-        >
-          <Icon path={ortho ? box : frustum} />
-        </Button>
-        <Tooltip>
-          {deep
-            ? `${orthographic ? "Orthographic" : "Perspective"} · a press switches to ${orthographic ? "perspective" : "orthographic"}, keeping orbit and framing`
-            : flatTitle}
-        </Tooltip>
-      </TooltipTrigger>
+      <ProjectionButton
+        deep={deep}
+        orthographic={orthographic}
+        flatTitle={flatTitle}
+        onProjection={onProjection}
+      />
       <TooltipTrigger delay={300}>
         <Button
           size="sm"
@@ -101,6 +157,7 @@ export function ViewGizmoControls({
         </Button>
         <Tooltip>{floorTitle}</Tooltip>
       </TooltipTrigger>
+      {fly && <FlyButton {...fly} />}
       {children}
     </div>
   );
