@@ -1,0 +1,431 @@
+diff --git a/dist/exports/private/liveRows.mjs b/dist/exports/private/liveRows.mjs
+new file mode 100644
+index 0000000..e020434
+--- /dev/null
++++ b/dist/exports/private/liveRows.mjs
+@@ -0,0 +1,110 @@
++// milundo: a tree's rows each drawn again for what they show, and not for the whole tree's state.
++//
++// React Aria hands every row the tree's state through a context, a new object at every change: one
++// row picked drew them all, and again as the focus moved. Here a row gets `rows`, the same object
++// for as long as the tree is there. What it reads and calls through it is always the state of now
++// (a row not drawn since still extends today's selection), and it is drawn again when the facts it
++// shows (`of`) are others.
++import {listMap} from "../../private/gridlist/utils.mjs";
++import {droppableCollectionMap} from "../../private/dnd/utils.mjs";
++import {useLayoutEffect} from "../../private/utils/useLayoutEffect.mjs";
++import {siblingsOf} from "../../private/gridlist/siblings.mjs";
++import {useState, useSyncExternalStore} from "react";
++
++/** An object whose fields and methods are those of `read()` whenever they are asked for. */
++function live(read, own = {}) {
++    return new Proxy(own, {
++        get (_, key) {
++            if (key in own) return own[key];
++            let now = read();
++            let value = now[key];
++            return typeof value === 'function' ? value.bind(now) : value;
++        },
++        has: (_, key)=>key in own || key in read()
++    });
++}
++
++function createLiveRows() {
++    let listeners = new Set();
++    let now = null;
++    let selectionManager = live(()=>now.state.selectionManager);
++    let state = live(()=>now.state, {
++        selectionManager: selectionManager
++    });
++    let dragState = live(()=>now.dragState, {
++        selectionManager: selectionManager
++    });
++    let dropState = live(()=>now.dropState);
++    return {
++        state: state,
++        get dragAndDropHooks () {
++            return now.dragAndDropHooks;
++        },
++        get dragState () {
++            return now.dragState && dragState;
++        },
++        get dropState () {
++            return now.dropState && dropState;
++        },
++        /** The tree as it is drawn now. */
++        set (next) {
++            now = next;
++            // What React Aria keeps by state: the tree's id, its element.
++            listMap.set(state, listMap.get(next.state));
++            if (next.dropState) droppableCollectionMap.set(dropState, droppableCollectionMap.get(next.dropState));
++        },
++        tell () {
++            for (let listener of listeners)listener();
++        },
++        subscribe (listener) {
++            listeners.add(listener);
++            return ()=>listeners.delete(listener);
++        },
++        /** What the row of `key` shows of the tree, as one string. Its own node is its props'. */
++        of (key) {
++            let { state, dragState, dropState } = now;
++            let manager = state.selectionManager;
++            let selected = manager.isSelected(key);
++            let focused = manager.focusedKey === key;
++            return [
++                selected,
++                focused,
++                focused && manager.isFocused,
++                focused && manager.childFocusStrategy,
++                manager.selectionMode,
++                manager.selectionBehavior,
++                manager.selectionBehavior === 'toggle' && manager.isEmpty,
++                manager.isDisabled(key),
++                manager.canSelectItem(key),
++                // Whether a press does something: without, the row has no handlers to be drawn again by.
++                listMap.get(state)?.onAction != null,
++                state.expandedKeys.has(key),
++                siblingsOf(state.collection, key).size,
++                dragState ? dragState.isDisabled : 'no drag',
++                dragState?.isDragging(key),
++                // How many rows go with it, which is said of the row.
++                dragState && selected && dragState.getKeysForDrag(key).size,
++                dropState ? dropState.isDisabled : 'no drop',
++                dropState?.isDropTarget({
++                    type: 'item',
++                    key: key,
++                    dropPosition: 'on'
++                })
++            ].join();
++        }
++    };
++}
++
++/** In the tree: its rows' handle, told of what the tree is as it is drawn. */
++export function useLiveRows(now) {
++    let [rows] = useState(createLiveRows);
++    rows.set(now);
++    useLayoutEffect(()=>rows.tell());
++    return rows;
++}
++
++/** In a row: drawn again when what it shows of the tree is another. */
++export function useLiveRow(rows, key) {
++    let of = ()=>rows.of(key);
++    useSyncExternalStore(rows.subscribe, of, of);
++}
+diff --git a/dist/private/dnd/useDrag.mjs b/dist/private/dnd/useDrag.mjs
+index b38e446..13bc59b 100644
+--- a/dist/private/dnd/useDrag.mjs
++++ b/dist/private/dnd/useDrag.mjs
+@@ -1,11 +1,10 @@
+ import {beginDragging as $99f1ee31a7e95d0e$export$549dbcf8649bf3b2} from "./DragManager.mjs";
+ import {DROP_EFFECT_TO_DROP_OPERATION as $2991e2e71ca29774$export$608ecc6f1b23c35d, DROP_OPERATION as $2991e2e71ca29774$export$60b7b4bcf3903d8e, EFFECT_ALLOWED as $2991e2e71ca29774$export$dd0165308d8bff45} from "./constants.mjs";
+ import {getEventTarget as $23f2114a1b82827e$export$e58f029f0fbfdb29} from "../utils/shadowdom/DOMFunctions.mjs";
+-import {globalDropEffect as $d40e85a29b831dd6$export$8e6636520ac15722, setGlobalAllowedDropOperations as $d40e85a29b831dd6$export$6539bc8c3a0a2d67, setGlobalDropEffect as $d40e85a29b831dd6$export$64f52ed7349ddb84, useDragModality as $d40e85a29b831dd6$export$49bac5d6d4b352ea, writeToDataTransfer as $d40e85a29b831dd6$export$f9c1490890ddd063} from "./utils.mjs";
++import {globalDropEffect as $d40e85a29b831dd6$export$8e6636520ac15722, setGlobalAllowedDropOperations as $d40e85a29b831dd6$export$6539bc8c3a0a2d67, setGlobalDropEffect as $d40e85a29b831dd6$export$64f52ed7349ddb84, useDragDescription as $milundo$useDragDescription, writeToDataTransfer as $d40e85a29b831dd6$export$f9c1490890ddd063} from "./utils.mjs";
+ import $9bfdR$intlStringsmjs from "./intlStrings.mjs";
+ import {isIOS as $2add3ce32c6007eb$export$fedb369cb70207f1, isWebKit as $2add3ce32c6007eb$export$78551043582a6a98} from "../utils/platform.mjs";
+ import {isVirtualClick as $b5c62b033c25b96d$export$60278871457622de, isVirtualPointerEvent as $b5c62b033c25b96d$export$29bf1b5f2c56cf63} from "../utils/isVirtualEvent.mjs";
+-import {useDescription as $121970af65029459$export$f8aeda7b10753fa1} from "../utils/useDescription.mjs";
+ import {useGlobalListeners as $48a7d519b337145d$export$4eaf04e54aa8eed6} from "../utils/useGlobalListeners.mjs";
+ import {useLocalizedStringFormatter as $cf2482eff2eeeec2$export$f12b703ca79dfbb1} from "../i18n/useLocalizedStringFormatter.mjs";
+ import {useRef as $9bfdR$useRef, useState as $9bfdR$useState, useEffect as $9bfdR$useEffect, version as $9bfdR$version} from "react";
+@@ -232,9 +231,12 @@ function $74812c42150b3de8$export$7941f8aafa4b6021(options) {
+         }, stringFormatter);
+         setDragging(target);
+     };
+-    let modality = (0, $d40e85a29b831dd6$export$49bac5d6d4b352ea)();
+-    let message = !isDragging ? $74812c42150b3de8$var$MESSAGES[modality].start : $74812c42150b3de8$var$MESSAGES[modality].end;
+-    let descriptionProps = (0, $121970af65029459$export$f8aeda7b10753fa1)(stringFormatter.format(message));
++    let messageOf = (modality)=>stringFormatter.format($74812c42150b3de8$var$MESSAGES[modality][isDragging ? 'end' : 'start']);
++    let descriptionProps = (0, $milundo$useDragDescription)({
++        keyboard: messageOf('keyboard'),
++        virtual: messageOf('virtual'),
++        touch: messageOf('touch')
++    });
+     let interactions = {};
+     if (!hasDragButton) // If there's no separate button to trigger accessible drag and drop mode,
+     // then add event handlers to the draggable element itself to start dragging.
+diff --git a/dist/private/dnd/useDraggableItem.mjs b/dist/private/dnd/useDraggableItem.mjs
+index 063d3ae..a0f4edb 100644
+--- a/dist/private/dnd/useDraggableItem.mjs
++++ b/dist/private/dnd/useDraggableItem.mjs
+@@ -1,6 +1,5 @@
+-import {clearGlobalDnDState as $d40e85a29b831dd6$export$70936501603e6c57, isInternalDropOperation as $d40e85a29b831dd6$export$78bf638634500fa5, setDraggingKeys as $d40e85a29b831dd6$export$72cb63bdda528276, useDragModality as $d40e85a29b831dd6$export$49bac5d6d4b352ea} from "./utils.mjs";
++import {clearGlobalDnDState as $d40e85a29b831dd6$export$70936501603e6c57, isInternalDropOperation as $d40e85a29b831dd6$export$78bf638634500fa5, setDraggingKeys as $d40e85a29b831dd6$export$72cb63bdda528276, useDragDescription as $milundo$useDragDescription} from "./utils.mjs";
+ import $9VJus$intlStringsmjs from "./intlStrings.mjs";
+-import {useDescription as $121970af65029459$export$f8aeda7b10753fa1} from "../utils/useDescription.mjs";
+ import {useDrag as $74812c42150b3de8$export$7941f8aafa4b6021} from "./useDrag.mjs";
+ import {useLocalizedStringFormatter as $cf2482eff2eeeec2$export$f12b703ca79dfbb1} from "../i18n/useLocalizedStringFormatter.mjs";
+ 
+@@ -70,16 +69,22 @@ function $54210e90bb2105d5$export$b35afafff42da2d9(props, state) {
+     let numKeysForDrag = state.getKeysForDrag(props.key).size;
+     let isSelected = numKeysForDrag > 1 && state.selectionManager.isSelected(props.key);
+     let dragButtonLabel;
+-    let description;
++    let texts = null;
+     // Override description to include selected item count.
+-    let modality = (0, $d40e85a29b831dd6$export$49bac5d6d4b352ea)();
+     if (!props.hasDragButton && state.selectionManager.selectionMode !== 'none') {
+-        let msg = $54210e90bb2105d5$var$MESSAGES[modality][isSelected ? 'selected' : 'notSelected'];
+-        if (props.hasAction && modality === 'keyboard') msg += 'Alt';
+-        if (isSelected) description = stringFormatter.format(msg, {
+-            count: numKeysForDrag
+-        });
+-        else description = stringFormatter.format(msg);
++        let textOf = (modality)=>{
++            let msg = $54210e90bb2105d5$var$MESSAGES[modality][isSelected ? 'selected' : 'notSelected'];
++            if (props.hasAction && modality === 'keyboard') msg += 'Alt';
++            return stringFormatter.format(msg, {
++                count: numKeysForDrag
++            });
++        };
++        texts = {
++            keyboard: textOf('keyboard'),
++            virtual: textOf('virtual'),
++            // No long press description if an action is present, because in that case long pressing selects the item.
++            touch: props.hasAction ? '' : textOf('touch')
++        };
+         // Remove the onClick handler from useDrag. Long pressing will be required on touch devices,
+         // and NVDA/JAWS are always in forms mode within collection components.
+         // oxlint-disable-next-line react/react-compiler
+@@ -93,13 +98,10 @@ function $54210e90bb2105d5$export$b35afafff42da2d9(props, state) {
+             itemText: itemText
+         });
+     }
+-    let descriptionProps = (0, $121970af65029459$export$f8aeda7b10753fa1)(description);
+-    if (description) Object.assign(dragProps, descriptionProps);
++    let descriptionProps = (0, $milundo$useDragDescription)(texts);
++    if (texts) Object.assign(dragProps, descriptionProps);
+     if (!props.hasDragButton && props.hasAction) {
+         let { onKeyDownCapture: onKeyDownCapture, onKeyUpCapture: onKeyUpCapture } = dragProps;
+-        if (modality === 'touch') // Remove long press description if an action is present, because in that case long pressing selects the item.
+-        // oxlint-disable-next-line react/react-compiler
+-        delete dragProps['aria-describedby'];
+         // Require Alt key if there is a conflicting action.
+         // oxlint-disable-next-line react/react-compiler
+         dragProps.onKeyDownCapture = (e)=>{
+diff --git a/dist/private/dnd/useVirtualDrop.mjs b/dist/private/dnd/useVirtualDrop.mjs
+index 07c703a..1a875ba 100644
+--- a/dist/private/dnd/useVirtualDrop.mjs
++++ b/dist/private/dnd/useVirtualDrop.mjs
+@@ -1,7 +1,6 @@
+ import {useDragSession as $99f1ee31a7e95d0e$export$418e185dd3f1b968} from "./DragManager.mjs";
+ import $lSPK2$intlStringsmjs from "./intlStrings.mjs";
+-import {useDescription as $121970af65029459$export$f8aeda7b10753fa1} from "../utils/useDescription.mjs";
+-import {useDragModality as $d40e85a29b831dd6$export$49bac5d6d4b352ea} from "./utils.mjs";
++import {useDragDescription as $milundo$useDragDescription} from "./utils.mjs";
+ import {useLocalizedStringFormatter as $cf2482eff2eeeec2$export$f12b703ca79dfbb1} from "../i18n/useLocalizedStringFormatter.mjs";
+ 
+ 
+@@ -30,9 +29,12 @@ const $8659ad8e5ae1862d$var$MESSAGES = {
+ };
+ function $8659ad8e5ae1862d$export$62447ad3d2ec7da6() {
+     let stringFormatter = (0, $cf2482eff2eeeec2$export$f12b703ca79dfbb1)((0, ($parcel$interopDefault($lSPK2$intlStringsmjs))), '@react-aria/dnd');
+-    let modality = (0, $d40e85a29b831dd6$export$49bac5d6d4b352ea)();
+     let dragSession = $99f1ee31a7e95d0e$export$418e185dd3f1b968();
+-    let descriptionProps = (0, $121970af65029459$export$f8aeda7b10753fa1)(dragSession ? stringFormatter.format($8659ad8e5ae1862d$var$MESSAGES[modality]) : '');
++    let descriptionProps = (0, $milundo$useDragDescription)(dragSession ? {
++        keyboard: stringFormatter.format($8659ad8e5ae1862d$var$MESSAGES.keyboard),
++        virtual: stringFormatter.format($8659ad8e5ae1862d$var$MESSAGES.virtual),
++        touch: stringFormatter.format($8659ad8e5ae1862d$var$MESSAGES.touch)
++    } : null);
+     return {
+         dropProps: {
+             ...descriptionProps,
+diff --git a/dist/private/dnd/utils.mjs b/dist/private/dnd/utils.mjs
+index cd4274c..dbfd583 100644
+--- a/dist/private/dnd/utils.mjs
++++ b/dist/private/dnd/utils.mjs
+@@ -1,5 +1,7 @@
+ import {CUSTOM_DRAG_TYPE as $2991e2e71ca29774$export$fd9f9fc120c5402d, DROP_OPERATION as $2991e2e71ca29774$export$60b7b4bcf3903d8e, GENERIC_TYPE as $2991e2e71ca29774$export$f8fc6581787339b3, NATIVE_DRAG_TYPES as $2991e2e71ca29774$export$4a7729b856e9a690} from "./constants.mjs";
+-import {getInteractionModality as $8f5a2122b0992be3$export$630ff653c5ada6a9, useInteractionModality as $8f5a2122b0992be3$export$98e20ec92f614cfe} from "../interactions/useFocusVisible.mjs";
++import {useLayoutEffect as $c4867b2f328c2698$export$e5c5a5f917a5871c} from "../utils/useLayoutEffect.mjs";
++import {useState as $milundo$useState} from "react";
++import {changeHandlers as $8f5a2122b0992be3$export$901e90a13c50a14e, getInteractionModality as $8f5a2122b0992be3$export$630ff653c5ada6a9, useInteractionModality as $8f5a2122b0992be3$export$98e20ec92f614cfe} from "../interactions/useFocusVisible.mjs";
+ 
+ /*
+  * Copyright 2020 Adobe. All rights reserved.
+@@ -42,6 +44,59 @@ function $d40e85a29b831dd6$export$49bac5d6d4b352ea() {
+ function $d40e85a29b831dd6$export$1fb2158d224b542c() {
+     return $d40e85a29b831dd6$var$mapModality((0, $8f5a2122b0992be3$export$630ff653c5ada6a9)());
+ }
++// milundo: what a screen reader says of a drag depends on the last input (mouse, key or touch).
++// The text of one hidden element follows it, for every row that says the same, where each row
++// had it as state and was drawn on every switch between mouse and keyboard.
++let $milundo$descriptionId = 0;
++const $milundo$descriptions = new Map();
++function $milundo$useDragDescription(texts) {
++    let key = texts ? JSON.stringify([
++        texts.keyboard,
++        texts.virtual,
++        texts.touch
++    ]) : '';
++    let [id, setId] = (0, $milundo$useState)();
++    (0, $c4867b2f328c2698$export$e5c5a5f917a5871c)(()=>{
++        if (!key) return;
++        let shared = $milundo$descriptions.get(key);
++        if (!shared) {
++            let [keyboard, virtual, touch] = JSON.parse(key);
++            let element = document.createElement('div');
++            element.id = `react-aria-drag-description-${$milundo$descriptionId++}`;
++            element.style.display = 'none';
++            let follow = ()=>{
++                let text = {
++                    keyboard: keyboard,
++                    virtual: virtual,
++                    touch: touch
++                }[$d40e85a29b831dd6$export$1fb2158d224b542c()];
++                if (element.textContent !== text) element.textContent = text;
++            };
++            follow();
++            document.body.appendChild(element);
++            $8f5a2122b0992be3$export$901e90a13c50a14e.add(follow);
++            shared = {
++                refCount: 0,
++                element: element,
++                follow: follow
++            };
++            $milundo$descriptions.set(key, shared);
++        }
++        setId(shared.element.id);
++        shared.refCount++;
++        return ()=>{
++            if (--shared.refCount > 0) return;
++            shared.element.remove();
++            $8f5a2122b0992be3$export$901e90a13c50a14e.delete(shared.follow);
++            $milundo$descriptions.delete(key);
++        };
++    }, [
++        key
++    ]);
++    return {
++        'aria-describedby': key ? id : undefined
++    };
++}
+ function $d40e85a29b831dd6$export$f9c1490890ddd063(dataTransfer, items) {
+     // The data transfer API doesn't support more than one item of a given type at once.
+     // In addition, only a small set of types are supported natively for transfer between applications.
+@@ -263,5 +318,5 @@ function $d40e85a29b831dd6$export$6539bc8c3a0a2d67(o) {
+ }
+ 
+ 
+-export {$d40e85a29b831dd6$export$dfdf5deeaf27473f as droppableCollectionMap, $d40e85a29b831dd6$export$990fced5dfac2637 as DIRECTORY_DRAG_TYPE, $d40e85a29b831dd6$export$3093291712f09a77 as getDroppableCollectionId, $d40e85a29b831dd6$export$7e397efd01d3db27 as getDroppableCollectionRef, $d40e85a29b831dd6$export$e1d41611756c6326 as getTypes, $d40e85a29b831dd6$export$49bac5d6d4b352ea as useDragModality, $d40e85a29b831dd6$export$1fb2158d224b542c as getDragModality, $d40e85a29b831dd6$export$f9c1490890ddd063 as writeToDataTransfer, $d40e85a29b831dd6$export$7f04ce188c91447c as DragTypes, $d40e85a29b831dd6$export$d9e760437831f8b3 as readFromDataTransfer, $d40e85a29b831dd6$export$97fd558bdc44bea1 as isTextDropItem, $d40e85a29b831dd6$export$a144e1752ebe0aa as isFileDropItem, $d40e85a29b831dd6$export$2b40a62bdbe6b2b0 as isDirectoryDropItem, $d40e85a29b831dd6$export$6ca6700462636d0b as globalDndState, $d40e85a29b831dd6$export$f2be18a910c0caa6 as setDraggingCollectionRef, $d40e85a29b831dd6$export$72cb63bdda528276 as setDraggingKeys, $d40e85a29b831dd6$export$dac8db29d42db9a1 as setDropCollectionRef, $d40e85a29b831dd6$export$70936501603e6c57 as clearGlobalDnDState, $d40e85a29b831dd6$export$6c10d32b362bfa5f as setGlobalDnDState, $d40e85a29b831dd6$export$78bf638634500fa5 as isInternalDropOperation, $d40e85a29b831dd6$export$8e6636520ac15722 as globalDropEffect, $d40e85a29b831dd6$export$64f52ed7349ddb84 as setGlobalDropEffect, $d40e85a29b831dd6$export$f0130eb70b6347b8 as globalAllowedDropOperations, $d40e85a29b831dd6$export$6539bc8c3a0a2d67 as setGlobalAllowedDropOperations};
++export {$d40e85a29b831dd6$export$dfdf5deeaf27473f as droppableCollectionMap, $d40e85a29b831dd6$export$990fced5dfac2637 as DIRECTORY_DRAG_TYPE, $d40e85a29b831dd6$export$3093291712f09a77 as getDroppableCollectionId, $d40e85a29b831dd6$export$7e397efd01d3db27 as getDroppableCollectionRef, $d40e85a29b831dd6$export$e1d41611756c6326 as getTypes, $d40e85a29b831dd6$export$49bac5d6d4b352ea as useDragModality, $milundo$useDragDescription as useDragDescription, $d40e85a29b831dd6$export$1fb2158d224b542c as getDragModality, $d40e85a29b831dd6$export$f9c1490890ddd063 as writeToDataTransfer, $d40e85a29b831dd6$export$7f04ce188c91447c as DragTypes, $d40e85a29b831dd6$export$d9e760437831f8b3 as readFromDataTransfer, $d40e85a29b831dd6$export$97fd558bdc44bea1 as isTextDropItem, $d40e85a29b831dd6$export$a144e1752ebe0aa as isFileDropItem, $d40e85a29b831dd6$export$2b40a62bdbe6b2b0 as isDirectoryDropItem, $d40e85a29b831dd6$export$6ca6700462636d0b as globalDndState, $d40e85a29b831dd6$export$f2be18a910c0caa6 as setDraggingCollectionRef, $d40e85a29b831dd6$export$72cb63bdda528276 as setDraggingKeys, $d40e85a29b831dd6$export$dac8db29d42db9a1 as setDropCollectionRef, $d40e85a29b831dd6$export$70936501603e6c57 as clearGlobalDnDState, $d40e85a29b831dd6$export$6c10d32b362bfa5f as setGlobalDnDState, $d40e85a29b831dd6$export$78bf638634500fa5 as isInternalDropOperation, $d40e85a29b831dd6$export$8e6636520ac15722 as globalDropEffect, $d40e85a29b831dd6$export$64f52ed7349ddb84 as setGlobalDropEffect, $d40e85a29b831dd6$export$f0130eb70b6347b8 as globalAllowedDropOperations, $d40e85a29b831dd6$export$6539bc8c3a0a2d67 as setGlobalAllowedDropOperations};
+ //# sourceMappingURL=utils.mjs.map
+diff --git a/dist/private/grid/useHighlightSelectionDescription.mjs b/dist/private/grid/useHighlightSelectionDescription.mjs
+index b86a8d9..00c177d 100644
+--- a/dist/private/grid/useHighlightSelectionDescription.mjs
++++ b/dist/private/grid/useHighlightSelectionDescription.mjs
+@@ -25,9 +25,12 @@ function $parcel$interopDefault(a) {
+ 
+ function $40ae3c60ef0e2e61$export$be42ebdab07ae4c2(props) {
+     let stringFormatter = (0, $cf2482eff2eeeec2$export$f12b703ca79dfbb1)((0, ($parcel$interopDefault($cK8Ie$intlStringsmjs))), '@react-aria/grid');
+-    let modality = (0, $8f5a2122b0992be3$export$98e20ec92f614cfe)();
++    // milundo: only a touch screen has a text here; elsewhere the last input is not listened to, so
++    // that a whole list is not drawn on every switch between mouse and keyboard.
++    let touch = typeof window !== 'undefined' && 'ontouchstart' in window;
++    let modality = touch ? (0, $8f5a2122b0992be3$export$98e20ec92f614cfe)() : null;
+     // null is the default if the user hasn't interacted with the table at all yet or the rest of the page
+-    let shouldLongPress = (modality === 'pointer' || modality === 'virtual' || modality == null) && typeof window !== 'undefined' && 'ontouchstart' in window;
++    let shouldLongPress = (modality === 'pointer' || modality === 'virtual' || modality == null) && touch;
+     let interactionDescription = (0, $cK8Ie$useMemo)(()=>{
+         let selectionMode = props.selectionManager.selectionMode;
+         let selectionBehavior = props.selectionManager.selectionBehavior;
+diff --git a/dist/private/gridlist/siblings.mjs b/dist/private/gridlist/siblings.mjs
+new file mode 100644
+index 0000000..76aba1d
+--- /dev/null
++++ b/dist/private/gridlist/siblings.mjs
+@@ -0,0 +1,36 @@
++// milundo: how many siblings a row has, counted once for them all. Each row counted its own, every
++// time it was drawn: a list of n rows took n × n steps.
++const counted = new WeakMap();
++export function siblingsOf(collection, key) {
++    let groups = counted.get(collection);
++    if (!groups) counted.set(collection, groups = new Map());
++    let parentKey = collection.getItem(key)?.parentKey ?? null;
++    let group = groups.get(parentKey);
++    if (!group) {
++        group = parentKey == null ? countTop(collection) : count(collection, parentKey);
++        groups.set(parentKey, group);
++    }
++    return group;
++}
++function countTop(collection) {
++    let size = 0;
++    for (let row of collection)if (row.level === 0 && row.type === 'item') size++;
++    return {
++        size: size,
++        first: null
++    };
++}
++function count(collection, parentKey) {
++    // Not `firstChildKey`: a tree built with hooks has none. The first of all its children, then its siblings.
++    let [node] = collection.getChildren?.(parentKey) ?? [];
++    let first = node?.type ?? null;
++    let size = 0;
++    while(node){
++        if (node.type === 'item') size++;
++        node = node.nextKey != null ? collection.getItem(node.nextKey) : null;
++    }
++    return {
++        size: size,
++        first: first
++    };
++}
+diff --git a/dist/private/gridlist/useGridListItem.mjs b/dist/private/gridlist/useGridListItem.mjs
+index be18c68..5beff62 100644
+--- a/dist/private/gridlist/useGridListItem.mjs
++++ b/dist/private/gridlist/useGridListItem.mjs
+@@ -1,3 +1,4 @@
++import {siblingsOf as $milundo$siblingsOf} from "./siblings.mjs";
+ import {chain as $a4e76a5424781910$export$e08e3b67e392101e} from "../utils/chain.mjs";
+ import {focusSafely as $f192c2f16961cbe0$export$80f3e147d781571c} from "../interactions/focusSafely.mjs";
+ import {getActiveElement as $23f2114a1b82827e$export$cd4e5573fbe2b576, getEventTarget as $23f2114a1b82827e$export$e58f029f0fbfdb29, isFocusWithin as $23f2114a1b82827e$export$b4f377a2b6254582, nodeContains as $23f2114a1b82827e$export$4282f70798064fe0} from "../utils/shadowdom/DOMFunctions.mjs";
+@@ -95,18 +96,12 @@ function $be7bed9611dd7497$export$9610e69494fadfd2(props, state, ref) {
+         let setSize = 1;
+         let index = node.index;
+         if (node.level >= 0 && node?.parentKey != null) {
+-            let parent = state.collection.getItem(node.parentKey);
+-            if (parent) {
+-                // siblings must exist because our original node exists
+-                let siblings = $be7bed9611dd7497$var$getDirectChildren(parent, state.collection);
+-                setSize = [
+-                    ...siblings
+-                ].filter((row)=>row.type === 'item').length;
+-                if (index > 0 && siblings[0].type !== 'item') index -= 1; // subtract one for the parent item's content node
++            if (state.collection.getItem(node.parentKey)) {
++                let siblings = (0, $milundo$siblingsOf)(state.collection, node.key);
++                setSize = siblings.size;
++                if (index > 0 && siblings.first !== 'item') index -= 1; // subtract one for the parent item's content node
+             }
+-        } else setSize = [
+-            ...state.collection
+-        ].filter((row)=>row.level === 0 && row.type === 'item').length;
++        } else setSize = (0, $milundo$siblingsOf)(state.collection, node.key).size;
+         treeGridRowProps = {
+             'aria-expanded': isExpanded,
+             'aria-level': node.level + 1,
+@@ -347,20 +342,6 @@ function $be7bed9611dd7497$var$last(walker) {
+     }while (last);
+     return next;
+ }
+-function $be7bed9611dd7497$var$getDirectChildren(parent, collection) {
+-    // We can't assume that we can use firstChildKey because if a person builds a tree using hooks, they would not have access to that property (using type Node vs CollectionNode)
+-    // Instead, get all children and start at the first node (rather than just using firstChildKey) and only look at its siblings
+-    let children = collection.getChildren?.(parent.key);
+-    let childArray = children ? Array.from(children) : [];
+-    let node = childArray.length > 0 ? childArray[0] : null;
+-    let siblings = [];
+-    while(node){
+-        siblings.push(node);
+-        node = node.nextKey != null ? collection.getItem(node.nextKey) : null;
+-    }
+-    return siblings;
+-}
+-
+ 
+ export {$be7bed9611dd7497$export$9610e69494fadfd2 as useGridListItem};
+ //# sourceMappingURL=useGridListItem.mjs.map

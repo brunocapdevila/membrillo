@@ -42,7 +42,6 @@ import {
 } from "@membrillo/ui";
 import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { NodeGraph } from "./node-graph-demo.tsx";
 import {
   Collections,
   Colors,
@@ -432,9 +431,6 @@ export function mountComponents(container: HTMLElement) {
         </Group>
         <Group title="Panels">
           <Panels />
-        </Group>
-        <Group title="Node graph">
-          <NodeGraph />
         </Group>
         <Toasts />
       </div>

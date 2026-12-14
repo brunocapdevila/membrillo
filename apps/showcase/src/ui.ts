@@ -8,9 +8,7 @@ import {
   type Intent,
 } from "@membrillo/design/theme";
 import { mountEditor } from "./design-system-editor.tsx";
-import { mountInspectorDemo } from "./inspector-demo.tsx";
 import { mountComponents } from "./ui-components.tsx";
-import { mountWorkbench } from "./workbench-demo.tsx";
 import * as css from "./ui.css.ts";
 
 /**
@@ -158,37 +156,12 @@ const type = Object.keys(stockTokens.font.size).map((key) => {
 const components = element("div");
 mountComponents(components);
 
-const inspectorDemo = element("div");
-mountInspectorDemo(inspectorDemo);
-
-/**
- * The workbench, framed: mounted while its tab is open, so its keybindings
- * only listen then. Its layout outlives that, in storage.
- */
-const workbenchFrame = element("div", css.workbenchFrame);
-let unmountWorkbench: (() => void) | undefined;
-function showWorkbench(open: boolean) {
-  if (open && !unmountWorkbench) {
-    unmountWorkbench = mountWorkbench(workbenchFrame, { root: workbenchFrame });
-  } else if (!open && unmountWorkbench) {
-    unmountWorkbench();
-    unmountWorkbench = undefined;
-  }
-}
-
 const pages = {
   components: [
     section(
       "Components",
       "@membrillo/ui: React Aria behaviour under @membrillo/design's recipes. Try the keyboard.",
       components,
-    ),
-  ],
-  inspector: [
-    section(
-      "Object inspector",
-      "@membrillo/inspector-object-react: every field from a Zod schema or a plain value, in rows and foldouts. Drag a number's label to scrub it; ⌘Z undoes, a drag as one step.",
-      inspectorDemo,
     ),
   ],
   "design system": [
@@ -220,13 +193,6 @@ const pages = {
     ),
     section("Spacing", "A 4px grid, scaled by density.", ...spacing),
     section("Type", "The UI type scale.", ...type),
-  ],
-  workbench: [
-    section(
-      "Workbench",
-      "@membrillo/workbench: menu bar, dock, floating windows, command palette (⌘⇧P). Drag tabs to split or float them. It follows the page's theme until you pick one from its own menu.",
-      workbenchFrame,
-    ),
   ],
 };
 type PageName = keyof typeof pages;
@@ -264,8 +230,6 @@ function show(name: PageName) {
     tab.tabIndex = i === at ? 0 : -1;
   });
   panels.forEach((panel, i) => (panel.hidden = i !== at));
-  showWorkbench(name === "workbench");
-  document.documentElement.toggleAttribute("data-wide", name === "workbench");
   history.replaceState(null, "", `#${name.replace(" ", "-")}`);
 }
 

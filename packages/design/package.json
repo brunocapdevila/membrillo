@@ -2,16 +2,16 @@
   "name": "@membrillo/design",
   "version": "0.1.0",
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
-  "homepage": "https://github.com/brunocapdevila/milundo/tree/main/membrillo/packages/membrillo-design#readme",
+  "homepage": "https://github.com/brunocapdevila/membrillo/tree/main/packages/design#readme",
   "bugs": {
-    "url": "https://github.com/brunocapdevila/milundo/issues"
+    "url": "https://github.com/brunocapdevila/membrillo/issues"
   },
   "license": "MIT",
   "author": "Bruno Capdevila",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brunocapdevila/milundo.git",
-    "directory": "membrillo/packages/membrillo-design"
+    "url": "git+https://github.com/brunocapdevila/membrillo.git",
+    "directory": "packages/design"
   },
   "files": [
     "dist",
@@ -132,6 +132,7 @@
   },
   "devDependencies": {
     "@vanilla-extract/rollup-plugin": "catalog:",
+    "happy-dom": "^20.14.6",
     "vite-plus": "catalog:"
   }
 }

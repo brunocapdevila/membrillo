@@ -1,0 +1,40 @@
+# The showcase on GitHub Pages (https://brunocapdevila.github.io/membrillo/), on every push to main.
+# Needs Settings › Pages › Source: GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: voidzero-dev/setup-vp@56918a6d0c629c55ae8b88826a7d47fda85769ee # v1.9.0
+        with:
+          node-version: "24"
+          cache: true
+      - run: vp install
+      - run: vp run build:showcase
+        env:
+          SHOWCASE_BASE: /membrillo/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/showcase/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

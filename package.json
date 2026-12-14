@@ -1,0 +1,22 @@
+{
+  "name": "membrillo",
+  "private": true,
+  "description": "membrillo's design system and React components: @membrillo/design and @membrillo/ui.",
+  "type": "module",
+  "scripts": {
+    "check": "vp check",
+    "test": "vp test run",
+    "build": "vp run --filter './packages/*' build",
+    "showcase": "vp run @membrillo/showcase#dev",
+    "build:showcase": "vp run @membrillo/showcase#build"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@12.14.0"
+}

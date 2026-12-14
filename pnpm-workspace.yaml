@@ -1,0 +1,33 @@
+packages:
+  - packages/*
+  - apps/*
+catalog:
+  "@types/node": ^24
+  "@types/react": ^19.3.0
+  "@types/react-dom": ^19.3.0
+  "@vanilla-extract/css": ^1.21.3
+  "@vanilla-extract/rollup-plugin": ^1.5.4
+  "@vanilla-extract/vite-plugin": ^5.2.6
+  "@vitejs/plugin-react": ^6.1.2
+  react: ^19.3.0
+  react-dom: ^19.3.0
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@1.0.0
+  vite-plus: 1.0.0
+allowBuilds:
+  esbuild: true
+  fsevents: true
+  workerd: true
+patchedDependencies:
+  # Rows are not drawn on every switch between mouse and keyboard: docs/studio-performance.md.
+  react-aria@3.52.1: patches/react-aria@3.52.1.patch
+  react-aria-components@1.21.1: patches/react-aria-components@1.21.1.patch
+overrides:
+  vite@*: "catalog:"
+  react-aria: 3.52.1
+  react-aria-components: 1.21.1
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: "*"

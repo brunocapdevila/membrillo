@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Hidden until membrillo's styles load (@membrillo/design/base shows it): never a frame unstyled. -->
+    <style>
+      body {
+        visibility: hidden;
+        animation: reveal 0s 3s forwards;
+      }
+      @keyframes reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <title>membrillo · showcase</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main id="sink"></main>
+    <script type="module" src="./src/ui.ts"></script>
+  </body>
+</html>

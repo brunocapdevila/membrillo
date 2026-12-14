@@ -1,0 +1,59 @@
+diff --git a/dist/private/Tree.mjs b/dist/private/Tree.mjs
+index 5d1ad64..6beca63 100644
+--- a/dist/private/Tree.mjs
++++ b/dist/private/Tree.mjs
+@@ -19,6 +19,7 @@ import {useLoadMoreSentinel as $YRtKP$useLoadMoreSentinel} from "react-aria/priv
+ import {mergeProps as $YRtKP$mergeProps} from "react-aria/mergeProps";
+ import $YRtKP$react, {createContext as $YRtKP$createContext, forwardRef as $YRtKP$forwardRef, useRef as $YRtKP$useRef, useEffect as $YRtKP$useEffect, useContext as $YRtKP$useContext, useState as $YRtKP$useState, useMemo as $YRtKP$useMemo} from "react";
+ import {useTreeState as $YRtKP$useTreeState} from "react-stately/useTreeState";
++import {useLiveRows as $milundo$useLiveRows, useLiveRow as $milundo$useLiveRow} from "react-aria/private/liveRows";
+ import {useCachedChildren as $YRtKP$useCachedChildren} from "react-aria/private/collections/useCachedChildren";
+ import {useCollator as $YRtKP$useCollator} from "react-aria/useCollator";
+ import {useControlledState as $YRtKP$useControlledState} from "react-stately/useControlledState";
+@@ -193,6 +194,8 @@ const $89d060d8eb451127$var$EXPANSION_KEYS = {
+         rtl: 'ArrowRight'
+     }
+ };
++// milundo: what a row reads of its tree, the same object for as long as the tree is there.
++const $milundo$TreeRowsContext = /*#__PURE__*/ (0, $YRtKP$createContext)(null);
+ function $89d060d8eb451127$var$TreeInner({ props: props, collection: collection, treeRef: ref }) {
+     const { dragAndDropHooks: dragAndDropHooks } = props;
+     let { direction: direction } = (0, $YRtKP$useLocale)();
+@@ -305,6 +308,12 @@ function $89d060d8eb451127$var$TreeInner({ props: props, collection: collection,
+             type: 'root'
+         });
+     }
++    let rows = (0, $milundo$useLiveRows)({
++        state: state,
++        dragAndDropHooks: dragAndDropHooks,
++        dragState: dragState,
++        dropState: dropState
++    });
+     let isTreeDraggable = !!(hasDragHooks && !dragState?.isDisabled);
+     let { focusProps: focusProps, isFocused: isFocused, isFocusVisible: isFocusVisible } = (0, $YRtKP$useFocusRing)();
+     let renderValues = {
+@@ -360,6 +369,10 @@ function $89d060d8eb451127$var$TreeInner({ props: props, collection: collection,
+         "data-allows-dragging": !!isTreeDraggable || undefined
+     }, /*#__PURE__*/ (0, $YRtKP$react).createElement((0, $7230ffa83bc0c2cf$export$2881499e37b75b9a), {
+         values: [
++            [
++                $milundo$TreeRowsContext,
++                rows
++            ],
+             [
+                 $89d060d8eb451127$export$8953bccafd7bce87,
+                 state
+@@ -408,9 +421,11 @@ class $89d060d8eb451127$var$TreeItemNode extends (0, $YRtKP$CollectionNode) {
+     }
+ }
+ const $89d060d8eb451127$export$53d36ab85dc89436 = /*#__PURE__*/ (0, $YRtKP$createBranchComponent)($89d060d8eb451127$var$TreeItemNode, (props, ref, item)=>{
+-    let state = (0, $YRtKP$useContext)($89d060d8eb451127$export$8953bccafd7bce87);
++    let rows = (0, $YRtKP$useContext)($milundo$TreeRowsContext);
++    (0, $milundo$useLiveRow)(rows, item.key);
++    let state = rows.state;
+     ref = (0, $YRtKP$useObjectRef)(ref);
+-    let { dragAndDropHooks: dragAndDropHooks, dragState: dragState, dropState: dropState } = (0, $YRtKP$useContext)((0, $f9554a667e4f0374$export$d188a835a7bc5783));
++    let { dragAndDropHooks: dragAndDropHooks, dragState: dragState, dropState: dropState } = rows;
+     let isDraggable = dragState && !(dragState.isDisabled || dragState.selectionManager.isDisabled(item.key));
+     // TODO: remove this when we support description in tree row
+     // eslint-disable-next-line @typescript-eslint/no-unused-vars

@@ -2,16 +2,16 @@
   "name": "@membrillo/ui",
   "version": "0.1.0",
   "description": "membrillo's React components: React Aria behaviour under @membrillo/design's recipes, behind membrillo's own API.",
-  "homepage": "https://github.com/brunocapdevila/milundo/tree/main/membrillo/packages/membrillo-ui#readme",
+  "homepage": "https://github.com/brunocapdevila/membrillo/tree/main/packages/ui#readme",
   "bugs": {
-    "url": "https://github.com/brunocapdevila/milundo/issues"
+    "url": "https://github.com/brunocapdevila/membrillo/issues"
   },
   "license": "MIT",
   "author": "Bruno Capdevila",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brunocapdevila/milundo.git",
-    "directory": "membrillo/packages/membrillo-ui"
+    "url": "git+https://github.com/brunocapdevila/membrillo.git",
+    "directory": "packages/ui"
   },
   "files": [
     "dist",

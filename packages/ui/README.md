@@ -58,8 +58,8 @@ import { Button } from "@membrillo/ui";
 document.body.classList.add(stockTheme, colorMode.system);
 ```
 
-React 19 is a peer. React Aria comes as a dependency, unpatched: the workspace's patch (a tree's rows each drawn
-again only for what they show, `docs/studio-performance.md`) does not travel with the package.
+React 19 is a peer. React Aria comes as a dependency, unpatched: the repository's patch (`patches/`: a tree's rows
+each drawn again only for what they show) does not travel with the package.
 
 ## References
 
@@ -72,5 +72,6 @@ Outside:
 
 Our docs:
 
-- [@membrillo/design](../membrillo-design/): the tokens and recipes these components wear.
-- [@membrillo/workbench](../membrillo-workbench/README.md): the editor shell built from them.
+- [@membrillo/design](https://github.com/brunocapdevila/membrillo/tree/main/packages/design): the tokens and recipes
+  these components wear.
+- @membrillo/workbench, the editor shell built from them, is not published.
