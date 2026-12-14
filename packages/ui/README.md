@@ -42,6 +42,25 @@ keeps a themed subtree's overlays inside it.
 Every component is shown on the membrillo site's components page (`membrillo/apps/website`, the Components play), and checked
 in a browser by `vp run check:ui`.
 
+## Outside this repository
+
+Published with `@membrillo/design` (see `membrillo/RELEASING.md`): built JavaScript and declarations, each
+component's styles as CSS files its module imports, so any bundler that takes CSS imports (Vite does) ships them.
+
+```ts
+import "@membrillo/design/base";
+import { colorMode } from "@membrillo/design/theme";
+import { stockTheme } from "@membrillo/design/theme/stock";
+import { Button } from "@membrillo/ui";
+
+// A theme and a colour mode on an ancestor: the mode's `color-scheme` is what the theme's light and
+// dark colours read once a build lowers `light-dark()` (Vite does), so without it they are empty.
+document.body.classList.add(stockTheme, colorMode.system);
+```
+
+React 19 is a peer. React Aria comes as a dependency, unpatched: the workspace's patch (a tree's rows each drawn
+again only for what they show, `docs/studio-performance.md`) does not travel with the package.
+
 ## References
 
 Outside:

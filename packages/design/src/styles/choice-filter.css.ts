@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "@membrillo/design/theme";
+import { vars } from "../theme/contract.css.ts";
 
 export const choices = style({
   display: "grid",

@@ -32,7 +32,7 @@ import {
 } from "react-aria-components";
 import { withClass } from "./class-names.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
-import * as filterCss from "./choice-filter.css.ts";
+import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "./popover.tsx";
 
 export { MenuTrigger } from "react-aria-components";

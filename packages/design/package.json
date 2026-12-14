@@ -1,11 +1,30 @@
 {
   "name": "@membrillo/design",
   "version": "0.1.0",
-  "private": true,
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
+  "homepage": "https://github.com/brunocapdevila/milundo/tree/main/membrillo/packages/membrillo-design#readme",
+  "bugs": {
+    "url": "https://github.com/brunocapdevila/milundo/issues"
+  },
+  "license": "MIT",
+  "author": "Bruno Capdevila",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brunocapdevila/milundo.git",
+    "directory": "membrillo/packages/membrillo-design"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
   "type": "module",
   "sideEffects": [
-    "*.css.ts"
+    "*.css.ts",
+    "*.css",
+    "./dist/styles/*.mjs",
+    "./dist/theme/*.mjs",
+    "./dist/presets/*.mjs"
   ],
   "exports": {
     "./theme": "./src/theme/index.ts",
@@ -26,10 +45,93 @@
     "./native": "./src/native.ts",
     "./vite": "./src/vite.ts"
   },
+  "publishConfig": {
+    "exports": {
+      "./theme": {
+        "types": "./dist/theme/index.d.mts",
+        "import": "./dist/theme/index.mjs"
+      },
+      "./theme/stock": {
+        "types": "./dist/theme/stock.d.mts",
+        "import": "./dist/theme/stock.mjs"
+      },
+      "./theme/tokens": {
+        "types": "./dist/theme/tokens.d.mts",
+        "import": "./dist/theme/tokens.mjs"
+      },
+      "./theme/palette": {
+        "types": "./dist/theme/palette.d.mts",
+        "import": "./dist/theme/palette.mjs"
+      },
+      "./theme/contrast": {
+        "types": "./dist/theme/contrast.d.mts",
+        "import": "./dist/theme/contrast.mjs"
+      },
+      "./styles": {
+        "types": "./dist/styles/index.d.mts",
+        "import": "./dist/styles/index.mjs"
+      },
+      "./styles/focus": {
+        "types": "./dist/styles/focus.d.mts",
+        "import": "./dist/styles/focus.mjs"
+      },
+      "./styles/states": {
+        "types": "./dist/styles/states.d.mts",
+        "import": "./dist/styles/states.mjs"
+      },
+      "./styles/*": {
+        "types": "./dist/styles/*.d.mts",
+        "import": "./dist/styles/*.mjs"
+      },
+      "./base": {
+        "types": "./dist/styles/base.d.mts",
+        "import": "./dist/styles/base.mjs"
+      },
+      "./presets": {
+        "types": "./dist/presets/presets.d.mts",
+        "import": "./dist/presets/presets.mjs"
+      },
+      "./presets/themes": {
+        "types": "./dist/presets/themes.d.mts",
+        "import": "./dist/presets/themes.mjs"
+      },
+      "./presets/lazy": {
+        "types": "./dist/presets/lazy.d.mts",
+        "import": "./dist/presets/lazy.mjs"
+      },
+      "./appearance": {
+        "types": "./dist/appearance/appearance.d.mts",
+        "import": "./dist/appearance/appearance.mjs"
+      },
+      "./appearance/head": {
+        "types": "./dist/appearance/head.d.mts",
+        "import": "./dist/appearance/head.mjs"
+      },
+      "./native": {
+        "types": "./dist/native.d.mts",
+        "import": "./dist/native.mjs"
+      },
+      "./vite": {
+        "types": "./dist/vite.d.mts",
+        "import": "./dist/vite.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "tag": "next"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "prepack": "vp run build"
+  },
   "dependencies": {
     "@vanilla-extract/css": "catalog:",
     "@vanilla-extract/dynamic": "^2.1.5",
     "@vanilla-extract/recipes": "^0.5.7",
     "@vanilla-extract/sprinkles": "^1.7.1"
+  },
+  "devDependencies": {
+    "@vanilla-extract/rollup-plugin": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

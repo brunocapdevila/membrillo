@@ -25,6 +25,14 @@ Import a recipe by its own file (`@membrillo/design/styles/button`), not the `./
 - `src/`: the source
 - `tests/`: tests run in Node by the root suite (`vp test`)
 
+## Outside this repository
+
+Published with `@membrillo/ui` (see `membrillo/RELEASING.md`): every entry above built into `dist/`, each
+`.css.ts` compiled by vanilla-extract into a CSS file its module imports. An app sets a theme class and a colour
+mode on an ancestor (`stockTheme`, `colorMode.system`): without the mode, a build that lowers `light-dark()`
+leaves the theme's colours empty. `createDesignSystem` and `createGlobalDesignSystem` make a theme of the app's
+own, called from the app's own `.css.ts`: that app needs vanilla-extract's bundler plugin.
+
 ## References
 
 - [vanilla-extract](https://vanilla-extract.style/)

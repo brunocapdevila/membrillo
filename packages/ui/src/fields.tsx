@@ -59,7 +59,7 @@ import {
 import { withClass } from "./class-names.ts";
 import { useControlledState } from "./controlled-state.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
-import * as filterCss from "./choice-filter.css.ts";
+import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "./popover.tsx";
 import { nearestPreset, presetStep, steppedValue } from "./number-keys.ts";
 
