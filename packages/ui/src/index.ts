@@ -64,6 +64,7 @@ export {
   ChevronIcon,
 } from "./navigation.tsx";
 export { InspectorLookContext, useInspectorLook } from "./look.ts";
+export { defaultInspectorLook, inspectorLooks, type InspectorLook } from "./looks.ts";
 export {
   Dialog as DialogBody,
   Modal,

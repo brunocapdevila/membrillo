@@ -1,4 +1,4 @@
-import { defaultInspectorLook, type InspectorLook } from "membrillo-inspector-object";
+import { defaultInspectorLook, type InspectorLook } from "./looks.ts";
 import { createContext, useContext } from "react";
 
 /**

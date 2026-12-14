@@ -14,7 +14,6 @@
     "@internationalized/date": "^3.12.4",
     "@vanilla-extract/css": "catalog:",
     "membrillo-design": "workspace:*",
-    "membrillo-inspector-object": "workspace:*",
     "react-aria": "^3.52.1",
     "react-aria-components": "^1.21.1"
   },
