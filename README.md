@@ -122,7 +122,7 @@ vp run build      # each package's published build
 ```
 
 [Vite+](https://viteplus.dev) (`vp`) is the toolchain, pnpm the package manager. Pull requests are welcome:
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](CONTRIBUTING.md). Releases: [RELEASING.md](RELEASING.md).
 
 ## License
 

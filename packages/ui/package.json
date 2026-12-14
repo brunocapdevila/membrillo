@@ -15,6 +15,7 @@
   },
   "files": [
     "dist",
+    "docs",
     "LICENSE",
     "README.md"
   ],
@@ -51,8 +52,7 @@
       },
       "./package.json": "./package.json"
     },
-    "access": "public",
-    "tag": "next"
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack",
@@ -61,7 +61,7 @@
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
-    "@membrillo/design": "workspace:*",
+    "@membrillo/design": "workspace:^",
     "react-aria": "^3.52.1",
     "react-aria-components": "^1.21.1"
   },
