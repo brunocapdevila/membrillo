@@ -28,6 +28,15 @@ export interface ViewGizmoControlsProps {
     /** Its tooltip; how to fly unless said. */
     readonly title?: string;
   };
+  /**
+   * Frame (four corners), first in the row: the camera brought to what is selected, or to
+   * everything when nothing is (the host's F). None unless given.
+   */
+  frame?: {
+    readonly onFrame: () => void;
+    /** Its tooltip; what F frames unless said. */
+    readonly title?: string;
+  };
   /** Where the row sits over the view: the host places it (beside its axes gizmo). */
   className?: string;
   /** More of the host's, at the row's end (a camera's mode): none unless given. */
@@ -95,6 +104,21 @@ function ProjectionButton({
   );
 }
 
+/** Frame: four corners, as gizmundo's `viewIcons.frame`. */
+function FrameButton({
+  onFrame,
+  title = "Frame · F · the selection, or everything when nothing is selected",
+}: NonNullable<ViewGizmoControlsProps["frame"]>) {
+  return (
+    <TooltipTrigger delay={300}>
+      <Button size="sm" iconOnly aria-label="Frame" onPress={onFrame}>
+        <Icon path="M7 3H3V7M13 3H17V7M3 13V17H7M13 17H17V13" />
+      </Button>
+      <Tooltip>{title}</Tooltip>
+    </TooltipTrigger>
+  );
+}
+
 /** Fly (`ViewGizmoControls`' `fly`): pressed while the camera flies, off where it cannot. */
 export type FlyButtonProps = NonNullable<ViewGizmoControlsProps["fly"]>;
 
@@ -136,6 +160,7 @@ export function ViewGizmoControls({
   flatTitle = "A flat view is seen orthographic",
   className,
   fly,
+  frame,
   children,
 }: ViewGizmoControlsProps) {
   return (
@@ -144,6 +169,7 @@ export function ViewGizmoControls({
       role="toolbar"
       aria-label="View gizmo controls"
     >
+      {frame && <FrameButton {...frame} />}
       <ProjectionButton
         deep={deep}
         orthographic={orthographic}
