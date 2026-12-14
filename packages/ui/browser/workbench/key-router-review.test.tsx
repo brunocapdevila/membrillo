@@ -1,6 +1,6 @@
 /** Review of #1004: proofs for its findings. */
 import { createCommands, type Commands } from "milundo-commands";
-import { Button, Menu, MenuItem, MenuTrigger, Option, Popover, Select } from "membrillo-ui";
+import { Button, Menu, MenuItem, MenuTrigger, Option, Popover, Select } from "@membrillo/ui";
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

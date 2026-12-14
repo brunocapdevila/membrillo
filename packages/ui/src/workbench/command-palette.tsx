@@ -1,5 +1,5 @@
-import { dismissPopovers, Menu, MenuItem, Modal } from "membrillo-ui";
-import { groupedInput, inputGroup } from "membrillo-design/styles/field";
+import { dismissPopovers, Menu, MenuItem, Modal } from "@membrillo/ui";
+import { groupedInput, inputGroup } from "@membrillo/design/styles/field";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFilter } from "react-aria";
 import { Autocomplete, Dialog, Input, SearchField } from "react-aria-components";

@@ -1,4 +1,4 @@
-import { I18nProvider, Tree, TreeItem } from "membrillo-ui";
+import { I18nProvider, Tree, TreeItem } from "@membrillo/ui";
 import { memo, useState } from "react";
 import { type Key, useDragAndDrop } from "react-aria-components";
 import { createRoot, type Root } from "react-dom/client";

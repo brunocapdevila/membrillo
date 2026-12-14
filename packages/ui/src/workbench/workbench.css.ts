@@ -1,20 +1,20 @@
 import { globalStyle, createVar, style } from "@vanilla-extract/css";
-import { focusRing, focusRingReach, forcedFocus } from "membrillo-design/styles/focus";
-import { menuItem } from "membrillo-design/styles/menu";
-import { forcedSelected } from "membrillo-design/styles/states";
+import { focusRing, focusRingReach, forcedFocus } from "@membrillo/design/styles/focus";
+import { menuItem } from "@membrillo/design/styles/menu";
+import { forcedSelected } from "@membrillo/design/styles/states";
 import {
   nestedRadius,
   structure as structures,
   structureVars as structure,
   vars,
-} from "membrillo-design/theme";
+} from "@membrillo/design/theme";
 
 /** Where the appearance's structure is tiles: the selector a rule for tiles alone starts from. */
 const tiles = structures.tiles;
 
 // The shell: fixed regions around the dock, a CSS grid sized by variables. The appearance's
 // structure says how the dock's groups meet: edge to edge with lines between, or as tiles apart on
-// a deeper canvas, the bars around them on it too (membrillo-design's `structureVars`).
+// a deeper canvas, the bars around them on it too (@membrillo/design's `structureVars`).
 
 export const statusHeight = createVar();
 

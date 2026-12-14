@@ -5,7 +5,7 @@
  * opens to its stack, with a Copy; Clear empties it. It never opens by itself. A pure view: the
  * app gives the entries (milundo-errors' log) and what Clear does.
  */
-import { Button, Dialog, DialogTrigger, Popover } from "membrillo-ui";
+import { Button, Dialog, DialogTrigger, Popover } from "@membrillo/ui";
 import * as css from "./errors-indicator.css.ts";
 import { ErrorIcon } from "./icons.tsx";
 

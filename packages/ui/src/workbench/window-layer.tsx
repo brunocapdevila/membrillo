@@ -1,4 +1,4 @@
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import { useRef, type ReactNode } from "react";
 import { PanelBoundary, type PanelError } from "./panel-boundary.tsx";
 import { createStore, useStore, type Store } from "./store.ts";

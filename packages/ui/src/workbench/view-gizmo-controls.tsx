@@ -1,4 +1,4 @@
-import { Button, Tooltip, TooltipTrigger } from "membrillo-ui";
+import { Button, Tooltip, TooltipTrigger } from "@membrillo/ui";
 import type { ReactNode } from "react";
 import * as css from "./workbench.css.ts";
 

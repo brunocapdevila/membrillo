@@ -1,4 +1,4 @@
-import { ChevronIcon } from "membrillo-ui";
+import { ChevronIcon } from "@membrillo/ui";
 import type { ReactNode, SVGProps } from "react";
 
 /**
@@ -67,7 +67,7 @@ export const LocationIcon = () => (
   </Icon>
 );
 
-/** A fold's chevron (membrillo-ui's, as its trees draw it): turned down in place when open. */
+/** A fold's chevron (@membrillo/ui's, as its trees draw it): turned down in place when open. */
 export const FoldChevron = ({ open }: { open: boolean }) => (
   <ChevronIcon style={{ display: "block", transform: open ? "rotate(90deg)" : undefined }} />
 );

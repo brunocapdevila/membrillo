@@ -14,7 +14,7 @@ import {
   Popover,
   Tooltip,
   TooltipTrigger,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import { useRef } from "react";
 import * as css from "./workbench.css.ts";
 

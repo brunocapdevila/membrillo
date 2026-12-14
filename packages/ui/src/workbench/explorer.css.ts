@@ -1,6 +1,6 @@
 import { globalStyle, style } from "@vanilla-extract/css";
-import { focusRing } from "membrillo-design/styles/focus";
-import { structure as structures, structureVars as structure, vars } from "membrillo-design/theme";
+import { focusRing } from "@membrillo/design/styles/focus";
+import { structure as structures, structureVars as structure, vars } from "@membrillo/design/theme";
 import { group } from "./workbench.css.ts";
 
 // The resource explorer: a top bar, a sidebar of places, the place's entries, a foot.

@@ -7,7 +7,7 @@ import {
   structures,
   structureTitles,
   themeTitle,
-} from "membrillo-design/appearance";
+} from "@membrillo/design/appearance";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Command } from "milundo-commands";
 import { useCommandList } from "./keyboard.tsx";

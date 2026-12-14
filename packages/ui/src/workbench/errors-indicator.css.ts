@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "membrillo-design/theme";
+import { vars } from "@membrillo/design/theme";
 
 // The count in a status bar, always there and always as wide, and the console it opens above it.
 

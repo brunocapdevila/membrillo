@@ -1,6 +1,6 @@
 /** Review of #1003: proofs of the findings. */
 import { createCommands, type Commands } from "milundo-commands";
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import { type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

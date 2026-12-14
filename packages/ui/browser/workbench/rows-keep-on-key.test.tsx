@@ -1,4 +1,4 @@
-import { I18nProvider, Tree, TreeItem } from "membrillo-ui";
+import { I18nProvider, Tree, TreeItem } from "@membrillo/ui";
 import { Profiler } from "react";
 import { Button, ListBox, ListBoxItem, useDragAndDrop } from "react-aria-components";
 import { createRoot, type Root } from "react-dom/client";

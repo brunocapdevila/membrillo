@@ -1,4 +1,4 @@
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   fitRect,

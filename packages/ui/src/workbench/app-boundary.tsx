@@ -4,7 +4,7 @@
  * what was thrown and a Reload; `onError` tells the app, and React logs it too. Put it at the
  * root, inside `StrictMode`, round everything else.
  */
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import * as css from "./app-boundary.css.ts";
 import { said } from "./panel-boundary.tsx";

@@ -56,9 +56,9 @@ it("the separator says the range its pixel value is in", () => {
 
 import { cdp, server, userEvent } from "vite-plus/test/browser";
 import { Group, Input } from "react-aria-components";
-import { listBoxItem } from "membrillo-design/styles/collection";
-import { groupedInput, input as inputBox, inputGroup } from "membrillo-design/styles/field";
-import { treeItem } from "membrillo-design/styles/tree";
+import { listBoxItem } from "@membrillo/design/styles/collection";
+import { groupedInput, input as inputBox, inputGroup } from "@membrillo/design/styles/field";
+import { treeItem } from "@membrillo/design/styles/tree";
 
 // Forced colours are emulated through Chromium's DevTools protocol, which only Chromium has.
 it.skipIf(server.browser !== "chromium")(

@@ -9,7 +9,7 @@ import {
   SearchField,
   Toggle,
   ToggleGroup,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import { DropZone } from "react-aria-components";
 import { PlacesIcon, LocationIcon, GridIcon, ListIcon, TreeIcon } from "./icons.tsx";
 import {

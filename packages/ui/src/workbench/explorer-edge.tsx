@@ -1,5 +1,5 @@
 /** The line between two parts of the explorer, dragged to give one of them the width wanted. */
-import { splitGutter } from "membrillo-design/styles/split";
+import { splitGutter } from "@membrillo/design/styles/split";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMove } from "react-aria";
 import { useExplorer } from "./explorer-context.ts";

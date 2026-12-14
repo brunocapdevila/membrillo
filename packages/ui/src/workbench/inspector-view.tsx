@@ -7,7 +7,7 @@ import {
   Select,
   TextField,
   VectorField,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import type { ReactNode } from "react";
 import {
   mergeValue,

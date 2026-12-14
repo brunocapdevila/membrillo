@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "membrillo-design/theme";
+import { vars } from "@membrillo/design/theme";
 
 // A panel that stopped: what happened, and a way to draw it again. The rest of the app goes on.
 

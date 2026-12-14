@@ -20,7 +20,7 @@ import {
   Tabs,
   TextField,
   Toggle,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

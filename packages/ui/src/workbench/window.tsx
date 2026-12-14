@@ -1,4 +1,4 @@
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useMove } from "react-aria";
 import * as css from "./workbench.css.ts";

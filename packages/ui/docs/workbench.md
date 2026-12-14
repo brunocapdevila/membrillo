@@ -1,6 +1,6 @@
-# membrillo-workbench
+# @membrillo/workbench
 
-An editor's shell for React, on membrillo-ui: the frame, a menu bar and a command palette over the app's
+An editor's shell for React, on @membrillo/ui: the frame, a menu bar and a command palette over the app's
 [`milundo-commands`](../../../milundo-kit/packages/milundo-commands/README.md) registry, dockable panels in tab groups
 and floating windows, a pan-and-zoom viewport, an inspector and a resource explorer. The view-local models are plain
 data and pure functions (`dock.ts`, `windows.ts`, `viewport.ts`, `explorer.ts`, tested whole); the views draw them.
@@ -64,7 +64,7 @@ steps between groups. A panel that throws while it is drawn stops alone (`PanelB
 "<title> stopped working.", what was thrown and a "Try again", the rest of the app going on. It stays stopped until "Try again", whatever the app draws
 around it: an app building its `panels` anew each render would otherwise run a failing panel again each time; `onPanelError` tells
 the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. What throws past every panel (the shell, a provider) is held by
-**`AppBoundary`** (`membrillo-workbench/app-boundary`), round an app's root inside `StrictMode`: the page says
+**`AppBoundary`** (`@membrillo/workbench/app-boundary`), round an app's root inside `StrictMode`: the page says
 "<name> stopped working.", what was thrown and a Reload; every studio and playground has one; a `reactPlay` play has a `PanelBoundary`, sized to it. What went wrong is counted in a status bar
 by **`ErrorsIndicator`** (`entries`, `onClear`): always there, an icon and a count in a slot of fixed width (quiet
 at 0, red after), so nothing beside it moves; it opens a console above it, a row an error, newest first, with where it
@@ -89,7 +89,7 @@ Editor | Instrument patch × | Song ×                            panel actions
 ```
 
 ```tsx
-import { DockPanelHeader } from "membrillo-workbench";
+import { DockPanelHeader } from "@membrillo/workbench";
 
 function Workspace() {
   return (
@@ -121,12 +121,12 @@ A panel's inside has a shared shape too. `PanelFrame` is its bar (the panel's ow
 lets the children fill the panel, and `PanelBody` pads one part of them.
 `PanelHelp` is the "?" for a panel's `actions`: a popover saying what the panel
 shows, then what to try and what to see (a `PanelHelpText`, the app's own words).
-They come from `membrillo-workbench/panel-frame`, an entry of their own, so an app
+They come from `@membrillo/workbench/panel-frame`, an entry of their own, so an app
 that draws its panels otherwise ships none of their styles.
 
 ```tsx
-import type { PanelSpec } from "membrillo-workbench";
-import { PanelFrame, PanelHelp } from "membrillo-workbench/panel-frame";
+import type { PanelSpec } from "@membrillo/workbench";
+import { PanelFrame, PanelHelp } from "@membrillo/workbench/panel-frame";
 
 const runs: PanelSpec = {
   title: "Runs",
@@ -159,7 +159,7 @@ sidebar's rail alone. Panel titles and
 contents still come from `panels`.
 
 ```tsx
-import { DockView, sidebarGroup, split, tabs, type DockSidebar } from "membrillo-workbench";
+import { DockView, sidebarGroup, split, tabs, type DockSidebar } from "@membrillo/workbench";
 
 const library: DockSidebar = {
   id: "library-sidebar",
@@ -277,7 +277,7 @@ lists); widths are kept in the session's `viewState`, by depth. In columns `Expl
 draws nothing until something is chosen. The sidebar and the preview are resized the same way.
 
 `createExplorerModel` is also available without React from
-`membrillo-workbench/explorer-model`. It owns history, choice and multiple
+`@membrillo/workbench/explorer-model`. It owns history, choice and multiple
 selection, filtering, expansion and registered views through stable snapshots
 and subscriptions. It does not access the DOM or storage. `Explorer.Root`
 accepts an external `model`; unmounting the provider leaves that model usable.
@@ -296,7 +296,7 @@ Outside:
 
 Our docs:
 
-- [membrillo-ui](../membrillo-ui/README.md): the components it is built from.
+- [@membrillo/ui](../membrillo-ui/README.md): the components it is built from.
 - [docs/milundo-kit.md](../../../docs/milundo-kit.md): the editors built on it, and where their models live.
 - [The motas editor](../../../motas/README.md) and the assets playground (`milundo-kit/apps/assets-playground`): apps
   on the workbench.

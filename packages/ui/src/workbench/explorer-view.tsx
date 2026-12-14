@@ -14,7 +14,7 @@
  * `selected` chooses one for it.
  */
 import { useAnchoredSelection } from "./explorer-anchor.ts";
-import { Badge, Button, Dialog, Modal } from "membrillo-ui";
+import { Badge, Button, Dialog, Modal } from "@membrillo/ui";
 import {
   Button as AriaButton,
   type Key,

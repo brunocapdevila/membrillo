@@ -4,7 +4,7 @@
  * by the keyboard, the tree keeps its letters for type-to-find.
  */
 import { createCommands, type Commands } from "milundo-commands";
-import { Tree, TreeItem } from "membrillo-ui";
+import { Tree, TreeItem } from "@membrillo/ui";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";

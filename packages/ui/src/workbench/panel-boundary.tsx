@@ -4,7 +4,7 @@
  * an app hears what stopped through `onError` (its own reporting), React writes it to the console
  * as well.
  */
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import * as css from "./panel-boundary.css.ts";
 

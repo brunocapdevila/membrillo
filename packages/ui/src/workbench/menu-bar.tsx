@@ -1,4 +1,12 @@
-import { Button, Menu, MenuItem, MenuSeparator, MenuTrigger, Popover, Submenu } from "membrillo-ui";
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  Popover,
+  Submenu,
+} from "@membrillo/ui";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   shortcutOf,
@@ -71,7 +79,7 @@ function CommandItem({ id }: { id: string }) {
 
 /**
  * A menu of commands drawn as a menu bar's menu draws them (`MenuEntry`):
- * for a context menu (membrillo-ui's `ContextMenu`), so that it runs the
+ * for a context menu (@membrillo/ui's `ContextMenu`), so that it runs the
  * same commands as the app's menus, with their shortcuts, each disabled
  * while it cannot run.
  */

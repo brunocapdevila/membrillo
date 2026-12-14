@@ -8,7 +8,7 @@ import {
   Popover,
   Tooltip,
   TooltipTrigger,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import {
   Fragment,
   memo,

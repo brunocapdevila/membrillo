@@ -1,5 +1,5 @@
 import { globalStyle, style } from "@vanilla-extract/css";
-import { vars } from "membrillo-design/theme";
+import { vars } from "@membrillo/design/theme";
 
 // A dock panel's inside: its bar (its own controls) over its body. Its help is a "?" in its tab strip.
 

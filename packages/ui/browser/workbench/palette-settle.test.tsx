@@ -1,6 +1,6 @@
 /** The command palette opened over a popover: it waits for focus to settle, never long. */
 import { createCommands } from "milundo-commands";
-import { Popover } from "membrillo-ui";
+import { Popover } from "@membrillo/ui";
 import { type ReactNode, useRef } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

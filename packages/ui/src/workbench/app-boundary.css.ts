@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "membrillo-design/theme";
+import { vars } from "@membrillo/design/theme";
 
 // The whole page stopped: what happened, and a reload. Centred in the page, in the theme the page
 // has: an app that puts its theme on from inside what stopped (an effect) loses it with it.
