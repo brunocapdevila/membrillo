@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 export interface WorkbenchProps {
   menuBar?: ReactNode;

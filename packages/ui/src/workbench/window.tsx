@@ -1,7 +1,7 @@
-import { Button } from "@membrillo/ui";
+import { Button } from "../index.ts";
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useMove } from "react-aria";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 import { constrain, resizeRect, snapRect, type Edges, type Rect } from "./windows.ts";
 
 export interface WindowProps {

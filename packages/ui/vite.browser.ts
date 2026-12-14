@@ -1,0 +1,32 @@
+/**
+ * The workbench in real browsers (`vp run test:browser`): what only a layout shows (the explorer scrolled
+ * under its bar, a chosen row revealed, keys owned by the focused widget) in headless Chromium, Firefox and
+ * WebKit, or those `BROWSERS` names (`BROWSERS=chromium` for one). The models are tested in Node (`tests/`).
+ */
+import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
+
+const known = ["chromium", "firefox", "webkit"] as const;
+const named = process.env.BROWSERS?.split(",").map((name) => name.trim());
+const browsers = named ? known.filter((name) => named.includes(name)) : [...known];
+
+export default defineConfig({
+  plugins: [react(), vanillaExtractPlugin()],
+  optimizeDeps: {
+    include: ["@membrillo/design > @vanilla-extract/recipes/createRuntimeFn"],
+  },
+  test: {
+    include: ["browser/**/*.test.{ts,tsx}"],
+    setupFiles: ["./browser/workbench/theme.setup.css.ts"],
+    browser: {
+      enabled: true,
+      headless: true,
+      instances: (browsers.length ? browsers : ["chromium" as const]).map((browser) => ({
+        browser,
+        provider: playwright(),
+      })),
+    },
+  },
+});

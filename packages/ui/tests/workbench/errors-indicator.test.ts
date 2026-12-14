@@ -3,7 +3,7 @@ import "./style-scope.ts";
 import { act, createElement as h, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, expect, it, vi } from "vite-plus/test";
-import { ErrorsIndicator, type ShownError } from "../src/errors-indicator.tsx";
+import { ErrorsIndicator, type ShownError } from "../../src/workbench/errors-indicator.tsx";
 
 let root: Root;
 let container: HTMLDivElement;

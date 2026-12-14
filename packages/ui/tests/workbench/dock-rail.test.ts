@@ -3,9 +3,9 @@ import "./style-scope.ts";
 import { act, createElement as h, StrictMode, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, expect, it } from "vite-plus/test";
-import { sidebarGroup, type DockSidebar } from "../src/dock-sidebar.ts";
-import { DockView, type PanelSpec } from "../src/dock-view.tsx";
-import { split, tabs, type Layout } from "../src/dock.ts";
+import { sidebarGroup, type DockSidebar } from "../../src/workbench/dock-sidebar.ts";
+import { DockView, type PanelSpec } from "../../src/workbench/dock-view.tsx";
+import { split, tabs, type Layout } from "../../src/workbench/dock.ts";
 
 let root: Root;
 let container: HTMLDivElement;

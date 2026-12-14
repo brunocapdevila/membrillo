@@ -1,18 +1,17 @@
-# @membrillo/workbench
+# The workbench: `@membrillo/ui/workbench`
 
-An editor's shell for React, on @membrillo/ui: the frame, a menu bar and a command palette over the app's command
+An editor's shell for React, built from @membrillo/ui's components: the frame, a menu bar and a command palette over the app's command
 registry (the shape in `src/commands.ts`), dockable panels in tab groups
 and floating windows, a pan-and-zoom viewport, an inspector and a resource explorer. The view-local models are plain
 data and pure functions (`dock.ts`, `windows.ts`, `viewport.ts`, `explorer.ts`, tested whole); the views draw them.
-What only a layout shows is tested in real browsers (`browser/`, `vp run test:browser` here, the
-`membrillo-workbench:browser` suite): the explorer's entries scrolled under its bar, a row chosen revealed.
+What only a layout shows is tested in real browsers (`browser/workbench/`, `vp run test:browser`): the explorer's entries scrolled under its bar, a row chosen revealed.
 
 ## The rule: pure view
 
 Props in, callbacks out. A view keeps no app state and imports nothing of an app: the layout, the open windows, the
 resources, what is chosen and what is starred belong to the app, which passes them in and is told what changed. Where
 a view keeps a state of its own (the explorer's place and filter), the app can restore it (`resume`) or control it.
-App models live in the app or its `milundo-*` packages, never here.
+App models live in the app, never here.
 
 ## The shell
 
@@ -20,9 +19,8 @@ App models live in the app or its `milundo-*` packages, never here.
   usually a `DockView` with a `WindowLayer` over it. `StatusBar` (`end` for its right side) fills the last. The
   column of icons beside a sidebar is the dock's own: its rail (below), each panel's `icon`.
 - **Commands.** The app's commands are a registry of the shape `CommandRegistry` (`src/commands.ts`): the workbench
-  depends on that shape alone. In this repository it is a `milundo-commands` registry,
-  `createCommands({ platform: detectPlatform() })`:
-  a `Command` is `id`, `title`, `run`, and optionally `category` (the palette's group), `keybinding` (`"Mod+S"`, a
+  depends on that shape alone, and membrillo ships no registry: the app brings its own, any object of that shape
+  (`tests/workbench/registry.ts` is a small one, for the tests). A `Command` is `id`, `title`, `run`, and optionally `category` (the palette's group), `keybinding` (`"Mod+S"`, a
   chord `"Mod+K Mod+S"`, or several; menus show the first), `when` over its context keys, `enabled()` and
   `description`: a line on what it does, shown under its title in the palette (a menu bar shows the title alone), and searched by the
   palette. The grammar, chords and labels are the registry's; the workbench keeps no command model of its own, and no app
@@ -67,12 +65,10 @@ steps between groups. A panel that throws while it is drawn stops alone (`PanelB
 "<title> stopped working.", what was thrown and a "Try again", the rest of the app going on. It stays stopped until "Try again", whatever the app draws
 around it: an app building its `panels` anew each render would otherwise run a failing panel again each time; `onPanelError` tells
 the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. What throws past every panel (the shell, a provider) is held by
-**`AppBoundary`** (`@membrillo/workbench/app-boundary`), round an app's root inside `StrictMode`: the page says
-"<name> stopped working.", what was thrown and a Reload; every studio and playground has one; a `reactPlay` play has a `PanelBoundary`, sized to it. What went wrong is counted in a status bar
+the app's own boundary round its root (an app framework's, not the workbench's). What went wrong is counted in a status bar
 by **`ErrorsIndicator`** (`entries`, `onClear`): always there, an icon and a count in a slot of fixed width (quiet
 at 0, red after), so nothing beside it moves; it opens a console above it, a row an error, newest first, with where it
-came from and when, a row opening to its stack and a Copy, and Clear. It never opens by itself. milundo-composer's
-whole editor places it over milundo-errors' page log. Its
+came from and when, a row opening to its stack and a Copy, and Clear. It never opens by itself. Its
 `panels` say what each panel is, a `PanelSpec`:
 
 | Field      | What it does                                                                                                                                                                                                                                           |
@@ -142,9 +138,7 @@ const runs: PanelSpec = {
 };
 ```
 
-Milundo Kit exposes this through `<Composer.Workspace dockHeader />` or
-`<Composer.Workspace.Tabs dockHeader />` in a composed workspace. The adapter
-supplies document tabs, while Membrillo owns the shared row. Panel closability
+Panel closability
 remains an independent `PanelSpec.closable` policy; composing a header does not
 close documents or make a persistent main editor removable.
 
@@ -204,10 +198,7 @@ command exits maximization. Region ids must be unique in the layout, and a
 panel belongs to one declaration.
 
 The pure operations `showSidebarPanel`, `toggleSidebarPanel` and
-`sidebarPanelIsOpen` are available for commands and other compositions. The
-`milundo-composer` adapter forwards `Composer.Layout.sidebars` to `DockView` and routes
-its existing Show commands through `showSidebarPanel`; it owns no rail or
-sidebar interaction logic.
+`sidebarPanelIsOpen` are available for commands and other compositions.
 
 A dock that is one editor's parts, nested in a panel of the app's (an asset's
 tab), is drawn with `variant="sections"`: a group's header is a quiet heading
@@ -299,7 +290,4 @@ Outside:
 
 Our docs:
 
-- [@membrillo/ui](../membrillo-ui/README.md): the components it is built from.
-- [docs/milundo-kit.md](../../../docs/milundo-kit.md): the editors built on it, and where their models live.
-- [The motas editor](../../../motas/README.md) and the assets playground (`milundo-kit/apps/assets-playground`): apps
-  on the workbench.
+- [@membrillo/ui](../README.md): the components it is built from.

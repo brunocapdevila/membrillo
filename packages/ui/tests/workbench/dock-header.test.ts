@@ -11,9 +11,9 @@ import {
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, expect, it } from "vite-plus/test";
-import { createDockHeaderChannel, DockPanelHeader } from "../src/dock-header.tsx";
-import { DockView } from "../src/dock-view.tsx";
-import { tabs, type Layout } from "../src/dock.ts";
+import { createDockHeaderChannel, DockPanelHeader } from "../../src/workbench/dock-header.tsx";
+import { DockView } from "../../src/workbench/dock-view.tsx";
+import { tabs, type Layout } from "../../src/workbench/dock.ts";
 
 let root: Root;
 let container: HTMLDivElement;

@@ -1,4 +1,4 @@
-import { ChevronIcon } from "@membrillo/ui";
+import { ChevronIcon } from "../index.ts";
 import type { ReactNode, SVGProps } from "react";
 
 /**

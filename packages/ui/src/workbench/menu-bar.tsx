@@ -1,12 +1,4 @@
-import {
-  Button,
-  Menu,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-  Popover,
-  Submenu,
-} from "@membrillo/ui";
+import { Button, Menu, MenuItem, MenuSeparator, MenuTrigger, Popover, Submenu } from "../index.ts";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   shortcutOf,
@@ -16,7 +8,7 @@ import {
   useCommands,
   useRunCommand,
 } from "./keyboard.tsx";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 /**
  * A menu entry: a command by id, a separator, a submenu, or `commands`: a

@@ -14,7 +14,7 @@
  * `selected` chooses one for it.
  */
 import { useAnchoredSelection } from "./explorer-anchor.ts";
-import { Badge, Button, Dialog, Modal } from "@membrillo/ui";
+import { Badge, Button, Dialog, Modal } from "../index.ts";
 import {
   Button as AriaButton,
   type Key,
@@ -42,7 +42,7 @@ import {
   type RowHandlers,
   type RowParts,
 } from "./explorer-drawings.tsx";
-import * as css from "./explorer.css.ts";
+import * as css from "@membrillo/design/styles/workbench-explorer";
 import { FolderIcon } from "./icons.tsx";
 import {
   back,

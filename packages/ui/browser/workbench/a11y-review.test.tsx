@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
-import { ExplorerEdge } from "../src/explorer-edge.tsx";
+import { ExplorerEdge } from "../../src/workbench/explorer-edge.tsx";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {

@@ -1,12 +1,12 @@
 /** Review of #1003: proofs of the findings. */
-import { createCommands, type Commands } from "milundo-commands";
-import { Button } from "@membrillo/ui";
+import { createRegistry, type TestRegistry } from "../../tests/workbench/registry.ts";
+import { Button } from "../../src/index.ts";
 import { type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandsProvider } from "../src/index.ts";
+import { CommandsProvider } from "../../src/workbench/index.ts";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 function mount(controls: ReactNode) {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const ran = { space: 0, left: 0 };
   registry.register({
     id: "play",

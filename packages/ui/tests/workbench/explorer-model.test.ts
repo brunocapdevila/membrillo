@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createExplorerModel } from "../src/explorer-model.ts";
-import type { ExplorerSession, Place, Resource } from "../src/explorer.ts";
+import { createExplorerModel } from "../../src/workbench/explorer-model.ts";
+import type { ExplorerSession, Place, Resource } from "../../src/workbench/explorer.ts";
 
 const root: Place = { kind: "folder", location: "assets", folder: "" };
 const child: Place = { ...root, folder: "Sounds" };

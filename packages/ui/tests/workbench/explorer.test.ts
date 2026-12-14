@@ -20,7 +20,7 @@ import {
   tidy,
   titleOf,
   treeOf,
-} from "../src/explorer.ts";
+} from "../../src/workbench/explorer.ts";
 
 const resource = (key: string, folder = "", location = "library"): Resource => ({
   key,

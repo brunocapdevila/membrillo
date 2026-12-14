@@ -1,9 +1,9 @@
-import { Button } from "@membrillo/ui";
+import { Button } from "../index.ts";
 import { useRef, type ReactNode } from "react";
 import { PanelBoundary, type PanelError } from "./panel-boundary.tsx";
 import { createStore, useStore, type Store } from "./store.ts";
 import { Window } from "./window.tsx";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 import {
   closeWindow,
   focusWindow,

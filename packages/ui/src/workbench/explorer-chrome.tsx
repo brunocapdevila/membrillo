@@ -9,7 +9,7 @@ import {
   SearchField,
   Toggle,
   ToggleGroup,
-} from "@membrillo/ui";
+} from "../index.ts";
 import { DropZone } from "react-aria-components";
 import { PlacesIcon, LocationIcon, GridIcon, ListIcon, TreeIcon } from "./icons.tsx";
 import {
@@ -29,7 +29,7 @@ import {
 } from "./explorer.ts";
 import type { ExplorerViewDefinition } from "./explorer-model.ts";
 import { ExplorerEdge, sideKey, usePanelWidth } from "./explorer-edge.tsx";
-import * as css from "./explorer.css.ts";
+import * as css from "@membrillo/design/styles/workbench-explorer";
 const dragType = "application/x-milundo-resource";
 const nameOf = (entry: Entry) => (entry.kind === "folder" ? entry.name : entry.resource.name);
 interface ChromeProps<R extends Resource> {

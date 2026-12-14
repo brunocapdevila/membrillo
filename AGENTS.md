@@ -19,6 +19,10 @@ Read this before building an interface with membrillo or changing it.
   (`accentHue`, `neutralHue`, `accentChroma`…) over setting colours one by one: the palette stays consistent and AA.
 - Labels belong on the field (`label`, `description`, `errorMessage`), not in separate text: that is what screen
   readers announce.
+- An editor's shell is `@membrillo/ui/workbench` (`Workbench`, `DockView`, `MenuBar`, `CommandPalette`…). Its menus,
+  palette and shortcuts read the app's command registry, handed to `CommandsProvider`: membrillo has none, the app
+  brings any object of the shape `CommandRegistry` (`packages/ui/src/workbench/commands.ts`). The dock's layout is
+  the app's too: keep it, pass it in, save what `onLayoutChange` gives.
 
 ## Changing membrillo
 
@@ -26,7 +30,8 @@ Read this before building an interface with membrillo or changing it.
   is its recipe in design; ui keeps no styles of its own (a `.css.ts` in ui would compile a second theme contract).
 - A new component: its recipe in `packages/design/src/styles/<name>.css.ts` (and its entry in design's
   `vite.config.ts` pack list comes from that folder), the component in its family's folder of `packages/ui/src` (`actions`, `inputs`, `collections`, `navigation`,
-  `layout`, `overlays`, `feedback`, `icons`; `look` the helpers every component shares), exported from
+  `layout`, `overlays`, `feedback`, `icons`; `look` the helpers every component shares; `workbench` the editor shell,
+  `@membrillo/ui/workbench`, its styles design's `styles/workbench*.css.ts`), exported from
   `packages/ui/src/index.ts`, and shown in `apps/showcase`.
 - Text on every surface and fill holds WCAG AA (4.5:1); `packages/design/tests` checks the presets.
 - Before a pull request: `vp check`, `vp test run`, `vp run build`. See the change in `vp run showcase`.

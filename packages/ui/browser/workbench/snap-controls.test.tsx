@@ -2,7 +2,7 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
-import { SnapControls, type SnapControlsProps } from "../src/snap-controls.tsx";
+import { SnapControls, type SnapControlsProps } from "../../src/workbench/snap-controls.tsx";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { type DockNode, type Layout, resizeSplit, type Split } from "../src/dock.ts";
+import { type DockNode, type Layout, resizeSplit, type Split } from "../../src/workbench/dock.ts";
 
 const tabs = (id: string, basis?: number, collapsed?: boolean): DockNode =>
   ({

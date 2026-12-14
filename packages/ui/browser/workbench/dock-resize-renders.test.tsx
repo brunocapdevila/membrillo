@@ -1,9 +1,9 @@
-import { I18nProvider } from "@membrillo/ui";
+import { I18nProvider } from "../../src/index.ts";
 import { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { DockView, split, tabs, type Layout, type PanelSpec } from "../src/index.ts";
+import { DockView, split, tabs, type Layout, type PanelSpec } from "../../src/workbench/index.ts";
 
 /**
  * A side panel resized draws the split, not what is in it: no group's tabs, no panel. Every

@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { ErrorsIndicator, type ShownError } from "../src/errors-indicator.tsx";
+import { ErrorsIndicator, type ShownError } from "../../src/workbench/errors-indicator.tsx";
 
 async function until(check: () => boolean, what: string, timeout = 3000) {
   const start = performance.now();

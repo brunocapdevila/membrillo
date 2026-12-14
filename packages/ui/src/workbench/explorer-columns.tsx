@@ -11,7 +11,7 @@ import {
 import { crumbsOf, entriesAt, type Entry, type Place, type Resource } from "./explorer.ts";
 import { useExplorer } from "./explorer-context.ts";
 import { ExplorerEdge } from "./explorer-edge.tsx";
-import * as css from "./explorer.css.ts";
+import * as css from "@membrillo/design/styles/workbench-explorer";
 import { FolderIcon } from "./icons.tsx";
 
 const keyOf = (entry: Entry) =>

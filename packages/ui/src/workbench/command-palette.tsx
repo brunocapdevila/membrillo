@@ -1,4 +1,4 @@
-import { dismissPopovers, Menu, MenuItem, Modal } from "@membrillo/ui";
+import { dismissPopovers, Menu, MenuItem, Modal } from "../index.ts";
 import { groupedInput, inputGroup } from "@membrillo/design/styles/field";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFilter } from "react-aria";
@@ -11,7 +11,7 @@ import {
   useCommands,
   useRunCommand,
 } from "./keyboard.tsx";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 /** The most frames the palette waits for a departing popover to hand focus back. */
 const settleFrames = 12;

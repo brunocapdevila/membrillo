@@ -1,5 +1,5 @@
 /** Review of #1360: NumberField's `presets`, proofs of the findings (@membrillo/ui has no browser suite). */
-import { NumberField } from "@membrillo/ui";
+import { NumberField } from "../../src/index.ts";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";

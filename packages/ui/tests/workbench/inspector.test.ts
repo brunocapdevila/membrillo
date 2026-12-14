@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { mergeValue, mergeVector, sectionsOf, withAxis, type Property } from "../src/inspector.ts";
+import {
+  mergeValue,
+  mergeVector,
+  sectionsOf,
+  withAxis,
+  type Property,
+} from "../../src/workbench/inspector.ts";
 
 const river = { name: "River", visible: true, position: [1, 2, 3] };
 const rocks = { name: "Rocks", visible: true, position: [1, 5, 3] };

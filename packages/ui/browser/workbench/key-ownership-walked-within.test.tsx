@@ -2,13 +2,13 @@
  * A tree walked onto by the keyboard keeps its letters when focus then moves within it by
  * type-to-find or Home/End: still the keyboard walking, never the app's command.
  */
-import { createCommands, type Commands } from "milundo-commands";
-import { Tree, TreeItem } from "@membrillo/ui";
+import { createRegistry, type TestRegistry } from "../../tests/workbench/registry.ts";
+import { Tree, TreeItem } from "../../src/index.ts";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandsProvider } from "../src/index.ts";
+import { CommandsProvider } from "../../src/workbench/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -18,7 +18,7 @@ afterEach(() => {
 
 /** A tree of rows, one of them starting with E, and E bound to the app's Rotate. */
 function mount() {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const ran = { rotate: 0 };
   registry.register({
     id: "rotate",

@@ -3,13 +3,13 @@
  * (a tool's key after an entity picked in a scene's tree), its arrows still the tree's; walked onto
  * by the keyboard, the tree keeps its letters for type-to-find.
  */
-import { createCommands, type Commands } from "milundo-commands";
-import { Tree, TreeItem } from "@membrillo/ui";
+import { createRegistry, type TestRegistry } from "../../tests/workbench/registry.ts";
+import { Tree, TreeItem } from "../../src/index.ts";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandsProvider } from "../src/index.ts";
+import { CommandsProvider } from "../../src/workbench/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -19,7 +19,7 @@ afterEach(() => {
 
 /** A tree of rows, one of them starting with E, and E bound to the app's Rotate. */
 function mount() {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const ran = { rotate: 0, closed: 0 };
   registry.register({
     id: "rotate",

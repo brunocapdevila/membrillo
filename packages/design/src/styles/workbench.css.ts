@@ -1,13 +1,13 @@
 import { globalStyle, createVar, style } from "@vanilla-extract/css";
-import { focusRing, focusRingReach, forcedFocus } from "@membrillo/design/styles/focus";
-import { menuItem } from "@membrillo/design/styles/menu";
-import { forcedSelected } from "@membrillo/design/styles/states";
+import { focusRing, focusRingReach, forcedFocus } from "./focus.ts";
+import { menuItem } from "./menu.css.ts";
+import { forcedSelected } from "./states.ts";
 import {
   nestedRadius,
   structure as structures,
   structureVars as structure,
   vars,
-} from "@membrillo/design/theme";
+} from "../theme/index.ts";
 
 /** Where the appearance's structure is tiles: the selector a rule for tiles alone starts from. */
 const tiles = structures.tiles;

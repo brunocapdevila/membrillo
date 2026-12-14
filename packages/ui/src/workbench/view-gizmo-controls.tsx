@@ -1,6 +1,6 @@
-import { Button, Tooltip, TooltipTrigger } from "@membrillo/ui";
+import { Button, Tooltip, TooltipTrigger } from "../index.ts";
 import type { ReactNode } from "react";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 export interface ViewGizmoControlsProps {
   /** A view in depth: false for a flat one, seen orthographic, with no floor to show (both buttons off). */

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { createStore, useStore } from "./store.ts";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 /** Internal channel: the host stays mounted while its panel is inactive. */
 export function createDockHeaderChannel() {

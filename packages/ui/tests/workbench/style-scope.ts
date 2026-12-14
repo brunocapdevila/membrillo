@@ -1,2 +1,2 @@
 import { setFileScope } from "@vanilla-extract/css/fileScope";
-setFileScope("@membrillo/workbench/tests");
+setFileScope("@membrillo/ui/tests/workbench");

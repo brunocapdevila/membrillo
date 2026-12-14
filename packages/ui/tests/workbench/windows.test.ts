@@ -15,7 +15,7 @@ import {
   snapRect,
   tileRects,
   toggleMaximized,
-} from "../src/windows.ts";
+} from "../../src/workbench/windows.ts";
 
 const area = { x: 0, y: 0, width: 1000, height: 800 };
 const at = (id: string) => ({ id, title: id, x: 10, y: 10, width: 300, height: 200 });

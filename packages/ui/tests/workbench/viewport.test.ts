@@ -10,7 +10,7 @@ import {
   toWorld,
   zoomAt,
   zoomStep,
-} from "../src/viewport.ts";
+} from "../../src/workbench/viewport.ts";
 
 describe("a viewport's view", () => {
   it("maps world to screen and back", () => {

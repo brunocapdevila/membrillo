@@ -1,4 +1,4 @@
-import { I18nProvider, Tree, TreeItem } from "@membrillo/ui";
+import { I18nProvider, Tree, TreeItem } from "../../src/index.ts";
 import { memo, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";

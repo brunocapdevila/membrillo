@@ -15,7 +15,7 @@ import {
   type ExplorerModel,
   type ExplorerPlace,
   type Resource,
-} from "../src/index.ts";
+} from "../../src/workbench/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {

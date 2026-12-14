@@ -14,9 +14,9 @@ import {
   Popover,
   Tooltip,
   TooltipTrigger,
-} from "@membrillo/ui";
+} from "../index.ts";
 import { useRef } from "react";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 export type SnapKind = "move" | "rotate" | "scale";
 

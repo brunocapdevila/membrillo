@@ -3,9 +3,9 @@ import "./style-scope.ts";
 import { act, createElement as h, StrictMode, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vite-plus/test";
-import { DockView } from "../src/dock-view.tsx";
-import { tabs, type Layout } from "../src/dock.ts";
-import { createWindowStore, open, WindowLayer } from "../src/window-layer.tsx";
+import { DockView } from "../../src/workbench/dock-view.tsx";
+import { tabs, type Layout } from "../../src/workbench/dock.ts";
+import { createWindowStore, open, WindowLayer } from "../../src/workbench/window-layer.tsx";
 
 let root: Root;
 let container: HTMLDivElement;

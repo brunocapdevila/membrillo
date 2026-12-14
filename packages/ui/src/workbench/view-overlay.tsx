@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 export interface ViewOverlayProps {
   /** Marks, at points of the surface it covers. */

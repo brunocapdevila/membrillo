@@ -3,7 +3,7 @@
  * clicked, then Space, which the app binds (play, say). Clicked, Space is the app's and the
  * control is not pressed again; walked onto by the keyboard, the control keeps it.
  */
-import { createCommands, type Commands } from "milundo-commands";
+import { createRegistry, type TestRegistry } from "../../tests/workbench/registry.ts";
 import {
   Button,
   Checkbox,
@@ -20,13 +20,13 @@ import {
   Tabs,
   TextField,
   Toggle,
-} from "@membrillo/ui";
+} from "../../src/index.ts";
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandsProvider, createKeyRouter, useKeyClaim } from "../src/index.ts";
+import { CommandsProvider, createKeyRouter, useKeyClaim } from "../../src/workbench/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -50,7 +50,7 @@ const frames = (count = 2) =>
 
 /** The app: Space bound to play, and the controls under its provider. */
 function mount(controls: ReactNode) {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const played = { count: 0, nudged: 0 };
   registry.register({
     id: "nudge",
@@ -242,7 +242,7 @@ it("Space held after a click: the repeats and the release are the app's, the but
 
 /** An app with no binding of its own for Space: a menu's trigger and its items. */
 function mountMenu() {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -299,7 +299,7 @@ it("a menu closed from the keyboard gives focus back to its trigger: Space is th
 
 /** An app whose Space is a claim, with its press and its release (a tap plays, a hold pans). */
 function mountClaim() {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const heard: string[] = [];
   function Claims() {
     useKeyClaim({
@@ -372,7 +372,7 @@ it("a claimed Space: a control walked onto keeps it, a field typed in keeps it, 
 it("one router for the page: a provider given the app's router runs its commands and claims through it, once", async () => {
   const keys = createKeyRouter();
   const detach = keys.attach(window);
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const heard: string[] = [];
   registry.register({
     id: "home",

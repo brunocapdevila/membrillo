@@ -38,7 +38,7 @@ import {
   type Layout,
   type Split,
   type TabGroup,
-} from "../src/dock.ts";
+} from "../../src/workbench/dock.ts";
 
 /** Explorer on the left; the editor over the console on the right. */
 const ide = (): Layout => ({

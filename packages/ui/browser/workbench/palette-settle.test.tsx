@@ -1,12 +1,12 @@
 /** The command palette opened over a popover: it waits for focus to settle, never long. */
-import { createCommands } from "milundo-commands";
-import { Popover } from "@membrillo/ui";
+import { createRegistry } from "../../tests/workbench/registry.ts";
+import { Popover } from "../../src/index.ts";
 import { type ReactNode, useRef } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandPalette, CommandsProvider } from "../src/index.ts";
+import { CommandPalette, CommandsProvider } from "../../src/workbench/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -22,7 +22,7 @@ async function until(check: () => boolean, what: string, timeout = 3000) {
   }
 }
 function mount(children: ReactNode) {
-  const registry = createCommands({ platform: "mac" });
+  const registry = createRegistry({ platform: "mac" });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

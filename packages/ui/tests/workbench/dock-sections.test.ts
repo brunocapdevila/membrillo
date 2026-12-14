@@ -8,8 +8,8 @@ import "./style-scope.ts";
 import { act, createElement as h, StrictMode, type ReactNode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, expect, it } from "vite-plus/test";
-import { DockView, type DockViewProps, type PanelSpec } from "../src/dock-view.tsx";
-import { groupOf, split, tabs, type Layout } from "../src/dock.ts";
+import { DockView, type DockViewProps, type PanelSpec } from "../../src/workbench/dock-view.tsx";
+import { groupOf, split, tabs, type Layout } from "../../src/workbench/dock.ts";
 
 let root: Root;
 let container: HTMLDivElement;

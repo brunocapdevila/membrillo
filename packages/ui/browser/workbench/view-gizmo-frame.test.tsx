@@ -2,7 +2,10 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
-import { ViewGizmoControls, type ViewGizmoControlsProps } from "../src/view-gizmo-controls.tsx";
+import {
+  ViewGizmoControls,
+  type ViewGizmoControlsProps,
+} from "../../src/workbench/view-gizmo-controls.tsx";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {

@@ -46,7 +46,6 @@ export {
 } from "./dock-sidebar.ts";
 export { DockPanelHeader } from "./dock-header.tsx";
 export { DockView, focusedPanel, type DockViewProps, type PanelSpec } from "./dock-view.tsx";
-export { AppBoundary } from "./app-boundary.tsx";
 export {
   ErrorsIndicator,
   type ErrorsIndicatorProps,

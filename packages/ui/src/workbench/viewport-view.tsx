@@ -1,4 +1,4 @@
-import { Button } from "@membrillo/ui";
+import { Button } from "../index.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   fitRect,
@@ -10,7 +10,7 @@ import {
   type Point,
   type View,
 } from "./viewport.ts";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 import type { Rect } from "./windows.ts";
 
 export interface ViewportProps {

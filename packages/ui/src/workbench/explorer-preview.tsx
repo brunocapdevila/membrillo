@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, useSyncExternalStore } from "react"
 import { useExplorer } from "./explorer-context.ts";
 import { ExplorerEdge, usePanelWidth } from "./explorer-edge.tsx";
 import type { Resource } from "./explorer.ts";
-import * as css from "./explorer.css.ts";
+import * as css from "@membrillo/design/styles/workbench-explorer";
 
 const previewKey = "panels:preview";
 /** Neither the preview nor what it is beside goes under this, whatever the edge is dragged to. */

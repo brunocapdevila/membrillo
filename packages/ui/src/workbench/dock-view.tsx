@@ -8,7 +8,7 @@ import {
   Popover,
   Tooltip,
   TooltipTrigger,
-} from "@membrillo/ui";
+} from "../index.ts";
 import {
   Fragment,
   memo,
@@ -62,7 +62,7 @@ import { createStore, useStore, type Store } from "./store.ts";
 import { MaximizeIcon, RestoreIcon } from "./icons.tsx";
 import { type PanelError, PanelBoundary } from "./panel-boundary.tsx";
 import { Window } from "./window.tsx";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 import type { Rect } from "./windows.ts";
 
 export interface PanelSpec {

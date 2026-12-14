@@ -3,7 +3,7 @@ import "./style-scope.ts";
 import { act, createElement as h, StrictMode, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, expect, it } from "vite-plus/test";
-import { PanelBody, PanelFrame, PanelHelp } from "../src/panel-frame.tsx";
+import { PanelBody, PanelFrame, PanelHelp } from "../../src/workbench/panel-frame.tsx";
 
 let root: Root;
 let container: HTMLDivElement;

@@ -7,7 +7,7 @@ import {
   Select,
   TextField,
   VectorField,
-} from "@membrillo/ui";
+} from "../index.ts";
 import type { ReactNode } from "react";
 import {
   mergeValue,
@@ -17,7 +17,7 @@ import {
   type Property,
   type Values,
 } from "./inspector.ts";
-import * as css from "./workbench.css.ts";
+import * as css from "@membrillo/design/styles/workbench";
 
 export interface InspectorProps {
   schema: Property[];

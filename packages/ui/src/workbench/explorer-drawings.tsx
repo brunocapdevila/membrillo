@@ -28,7 +28,7 @@ import {
   type TreeFolder,
   type ExplorerLocation,
 } from "./explorer.ts";
-import * as css from "./explorer.css.ts";
+import * as css from "@membrillo/design/styles/workbench-explorer";
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const nameOf = (entry: Entry) => (entry.kind === "folder" ? entry.name : entry.resource.name);
 const ownDoubleClick = (event: { stopPropagation(): void }) => event.stopPropagation();

@@ -4,9 +4,9 @@
  * shows, what to try and what to see; the frame holds the panel's bar (its
  * own controls) over its body.
  */
-import { Button, DialogBody, DialogTrigger, Popover } from "@membrillo/ui";
+import { Button, DialogBody, DialogTrigger, Popover } from "../index.ts";
 import { Fragment, type ReactNode } from "react";
-import * as css from "./panel-frame.css.ts";
+import * as css from "@membrillo/design/styles/workbench-panel-frame";
 
 export interface PanelHelpText {
   /** What the panel shows. */

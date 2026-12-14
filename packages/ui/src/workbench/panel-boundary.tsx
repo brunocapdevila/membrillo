@@ -4,9 +4,9 @@
  * an app hears what stopped through `onError` (its own reporting), React writes it to the console
  * as well.
  */
-import { Button } from "@membrillo/ui";
+import { Button } from "../index.ts";
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import * as css from "./panel-boundary.css.ts";
+import * as css from "@membrillo/design/styles/workbench-panel-boundary";
 
 /** What an app is told when one of its panels stops. */
 export type PanelError = (panel: string, error: unknown, info: ErrorInfo) => void;

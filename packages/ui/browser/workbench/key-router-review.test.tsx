@@ -1,12 +1,17 @@
 /** Review of #1004: proofs for its findings. */
-import { createCommands, type Commands } from "milundo-commands";
-import { Button, Menu, MenuItem, MenuTrigger, Option, Popover, Select } from "@membrillo/ui";
+import { createRegistry, type TestRegistry } from "../../tests/workbench/registry.ts";
+import { Button, Menu, MenuItem, MenuTrigger, Option, Popover, Select } from "../../src/index.ts";
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { CommandsProvider, createKeyRouter, type KeyClaim, useKeyClaim } from "../src/index.ts";
+import {
+  CommandsProvider,
+  createKeyRouter,
+  type KeyClaim,
+  useKeyClaim,
+} from "../../src/workbench/index.ts";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -32,7 +37,7 @@ const walkTo = async (element: HTMLElement) => {
 };
 
 function mount(children: ReactNode) {
-  const registry: Commands = createCommands({ platform: "mac" });
+  const registry: TestRegistry = createRegistry({ platform: "mac" });
   const played = { count: 0 };
   registry.register({
     id: "play",

@@ -3,7 +3,8 @@
  * `CommandsProvider` and its hooks over a `milundo-commands` registry: keys,
  * `typing`, commands registered from views, runs and their failures.
  */
-import { type Command, type Commands, createCommands, typingKey } from "milundo-commands";
+import { type TestRegistry, createRegistry } from "./registry.ts";
+import { type Command, typingKey } from "../../src/workbench/commands.ts";
 import { act, createElement as h, type ReactNode, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -13,7 +14,7 @@ import {
   useCommand,
   useCommandList,
   useRunCommand,
-} from "../src/keyboard.tsx";
+} from "../../src/workbench/keyboard.tsx";
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,7 +30,7 @@ afterEach(async () => {
 });
 
 /** `children` under a provider of `registry`, in StrictMode. */
-async function render(registry: Commands, children: ReactNode, onError = vi.fn()) {
+async function render(registry: TestRegistry, children: ReactNode, onError = vi.fn()) {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -59,7 +60,7 @@ const Registers = ({ command }: { command: Command }) => {
 
 describe("CommandsProvider", () => {
   it("reads `typing` from the focused element before each press, a removed field too", async () => {
-    const registry = createCommands({ platform: "mac" });
+    const registry = createRegistry({ platform: "mac" });
     const deleted = vi.fn();
     registry.register({ id: "delete", title: "Delete", keybinding: "Backspace", run: deleted });
     await render(registry, null);
@@ -77,7 +78,7 @@ describe("CommandsProvider", () => {
   });
 
   it("leaves a select its plain keys, while every chord still runs, ⌘Z too", async () => {
-    const registry = createCommands({ platform: "mac" });
+    const registry = createRegistry({ platform: "mac" });
     const deleted = vi.fn();
     const saved = vi.fn();
     const undone = vi.fn();
@@ -104,7 +105,7 @@ describe("CommandsProvider", () => {
   });
 
   it("tells `onError` of a key's command that fails, once", async () => {
-    const registry = createCommands({ platform: "mac" });
+    const registry = createRegistry({ platform: "mac" });
     registry.register({
       id: "fails",
       title: "Fails",
@@ -121,7 +122,7 @@ describe("CommandsProvider", () => {
   });
 
   it("lets a view's command replace one of its id, the one before answering after", async () => {
-    const registry = createCommands({ platform: "mac" });
+    const registry = createRegistry({ platform: "mac" });
     const first = { id: "go", title: "First", run: vi.fn() };
     const second = { id: "go", title: "Second", run: vi.fn() };
     const { onError, rerender } = await render(registry, [
@@ -135,7 +136,7 @@ describe("CommandsProvider", () => {
   });
 
   it("registers a list, telling `onError` of one that does not parse and keeping the others", async () => {
-    const registry = createCommands({ platform: "mac" });
+    const registry = createRegistry({ platform: "mac" });
     const List = ({ list }: { list: Command[] }) => {
       useCommandList(list);
       return null;
@@ -151,7 +152,7 @@ describe("CommandsProvider", () => {
   });
 
   it("runs from a view: quietly nothing when unavailable, a failure to `onError`", async () => {
-    const registry = createCommands({ platform: "mac" });
+    const registry = createRegistry({ platform: "mac" });
     let open = false;
     const quiet = vi.fn();
     registry.register({ id: "quiet", title: "Quiet", enabled: () => open, run: quiet });

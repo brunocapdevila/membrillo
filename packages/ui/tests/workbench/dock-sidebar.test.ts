@@ -13,7 +13,7 @@ import {
   tabs,
   type Layout,
   type Split,
-} from "../src/dock.ts";
+} from "../../src/workbench/dock.ts";
 import {
   sidebarGroup,
   sidebarPanelIsOpen,
@@ -21,7 +21,7 @@ import {
   showSidebarPanel,
   toggleSidebarPanel,
   type DockSidebar,
-} from "../src/dock-sidebar.ts";
+} from "../../src/workbench/dock-sidebar.ts";
 
 const sidebar: DockSidebar = { id: "side", panels: ["library", "profile"], width: 260 };
 const initial = (): Layout => ({
