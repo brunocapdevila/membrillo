@@ -1,6 +1,6 @@
 import { style } from "@vanilla-extract/css";
-import "membrillo-design/base";
-import { createGlobalDesignSystem, vars } from "membrillo-design/theme";
+import "@membrillo/design/base";
+import { createGlobalDesignSystem, vars } from "@membrillo/design/theme";
 
 createGlobalDesignSystem();
 

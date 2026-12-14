@@ -1,5 +1,5 @@
-import { Tree, TreeItem } from "membrillo-ui";
-import { Inspector, Viewport, createStore, useStore, type Property } from "membrillo-workbench";
+import { Tree, TreeItem } from "@membrillo/ui";
+import { Inspector, Viewport, createStore, useStore, type Property } from "@membrillo/workbench";
 import * as css from "./workbench-demo.css.ts";
 
 /**

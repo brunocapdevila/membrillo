@@ -1,10 +1,10 @@
-import { Button } from "membrillo-ui";
+import { Button } from "@membrillo/ui";
 import {
   ResourceExplorer,
   type ExplorerView,
   type Resource,
   type ShelfState,
-} from "membrillo-workbench";
+} from "@membrillo/workbench";
 import { useState } from "react";
 import * as css from "./workbench-demo.css.ts";
 

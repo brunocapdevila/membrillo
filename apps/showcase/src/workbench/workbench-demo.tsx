@@ -3,7 +3,7 @@ import {
   type AppearanceTheme,
   type ColorMode,
   createAppearance,
-} from "membrillo-design/appearance";
+} from "@membrillo/design/appearance";
 import {
   Button,
   HierarchyIcon,
@@ -19,7 +19,7 @@ import {
   Toggle,
   ToggleGroup,
   toasts,
-} from "membrillo-ui";
+} from "@membrillo/ui";
 import { type Command, createCommands } from "milundo-commands";
 import {
   AppearanceCommands,
@@ -59,7 +59,7 @@ import {
   useKeybindingLabel,
   WindowLayer,
   Workbench,
-} from "membrillo-workbench";
+} from "@membrillo/workbench";
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NodeGraph } from "./node-graph-demo.tsx";
