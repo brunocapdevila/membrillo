@@ -1,4 +1,4 @@
-import { colorMode, density } from "@membrillo/design/theme";
+import { colorMode, density, structure } from "@membrillo/design/theme";
 import {
   ComfortableDensityIcon,
   CompactDensityIcon,
@@ -110,21 +110,25 @@ const densities = {
 };
 type Mode = keyof typeof modes;
 type Density = keyof typeof densities;
+/** How regions part: rounded tiles on a ground, or flat panels between lines. */
+type Structure = keyof typeof structure;
 
 const appearanceKey = "membrillo-showcase-appearance";
 
-function loadAppearance(): { mode: Mode; density: Density } {
+function loadAppearance(): { mode: Mode; density: Density; structure: Structure } {
   try {
     const saved = JSON.parse(localStorage.getItem(appearanceKey) ?? "{}") as {
       mode?: Mode;
       density?: Density;
+      structure?: Structure;
     };
     return {
       mode: saved.mode && saved.mode in modes ? saved.mode : "system",
       density: saved.density && saved.density in densities ? saved.density : "regular",
+      structure: saved.structure && saved.structure in structure ? saved.structure : "tiles",
     };
   } catch {
-    return { mode: "system", density: "regular" };
+    return { mode: "system", density: "regular", structure: "tiles" };
   }
 }
 
@@ -148,7 +152,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.className = `${modes[appearance.mode]} ${densities[appearance.density]}`;
+    document.documentElement.className = `${modes[appearance.mode]} ${densities[appearance.density]} ${structure[appearance.structure]}`;
     localStorage.setItem(appearanceKey, JSON.stringify(appearance));
   }, [appearance]);
 
@@ -217,6 +221,19 @@ export function App() {
             <Toggle id="comfortable" iconOnly aria-label="Comfortable">
               <ComfortableDensityIcon />
             </Toggle>
+          </ToggleGroup>
+          <ToggleGroup
+            aria-label="Structure"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[appearance.structure]}
+            onSelectionChange={(keys) => {
+              const next = only(keys) as Structure | undefined;
+              if (next) setAppearance({ ...appearance, structure: next });
+            }}
+          >
+            <Toggle id="tiles">Tiles</Toggle>
+            <Toggle id="lines">Lines</Toggle>
           </ToggleGroup>
           <Toggle isSelected={editing} onChange={setEditing}>
             Customize
