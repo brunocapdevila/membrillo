@@ -46,3 +46,14 @@ globalStyle("[data-focus-visible]:has(input[data-landed-focus]) *", {
 });
 
 globalStyle("::selection", { background: vars.color.selection });
+
+/**
+ * A line icon's stroke is a width on the screen, not on its grid: an icon drawn at 32 pixels
+ * keeps the line of one at 12, where scaling with the drawing made the large ones heavy.
+ */
+globalStyle(
+  'svg[fill="none"][stroke="currentColor"][aria-hidden] :is(path, circle, rect, line, polyline, ellipse)',
+  {
+    vectorEffect: "non-scaling-stroke",
+  },
+);

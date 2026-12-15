@@ -219,6 +219,9 @@ export {
   SearchIcon,
 } from "./icons/panel-icons.tsx";
 export { FixIcon, InfoIcon, ProblemIcon, WarningIcon } from "./icons/status-icons.tsx";
+export { Icon, lucide, type IconProps } from "./icons/icon.tsx";
+export { type IconNode, type LucideName } from "./icons/lucide-nodes.ts";
+export { iconStroke } from "./icons/stroke.ts";
 export {
   ComfortableDensityIcon,
   CompactDensityIcon,
