@@ -43,7 +43,7 @@ jobs:
               continue
             fi
             (cd "$dir" && vp pm pack --pack-destination ../../staged)
-            tarball="staged/$(echo "${name#@}" | tr / -)-$version.tgz"
+            tarball="./staged/$(echo "${name#@}" | tr / -)-$version.tgz"
             npx -y npm@12 stage publish "$tarball" --provenance --access public
             echo "$name@$version staged: approve it with npm stage approve, or on npmjs.com" >> "$GITHUB_STEP_SUMMARY"
           done
