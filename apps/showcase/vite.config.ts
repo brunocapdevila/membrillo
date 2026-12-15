@@ -6,8 +6,15 @@
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
+import { exampleCode } from "./example-code.ts";
 
 export default defineConfig({
   base: process.env.SHOWCASE_BASE ?? "/",
-  plugins: [react(), vanillaExtractPlugin()],
+  // The components' pages show each example's code; the foundations' and the workbench's are
+  // drawn by the showcase's own helpers, no code a reader would copy.
+  plugins: [
+    exampleCode(/[/\\]pages[/\\]components(-more)?\.tsx$/),
+    react(),
+    vanillaExtractPlugin(),
+  ],
 });

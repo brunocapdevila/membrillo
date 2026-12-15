@@ -19,6 +19,9 @@
     "@types/react-dom": "catalog:",
     "@vanilla-extract/vite-plugin": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "magic-string": "^1.4.5",
+    "oxc-parser": "^0.162.0",
+    "shiki": "^4.6.1",
     "vite-plus": "catalog:"
   }
 }
