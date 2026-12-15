@@ -41,12 +41,12 @@ export const structure = styleVariants({
     vars: {
       [gap]: vars.space["1"],
       [radius]: vars.radius.lg,
-      [canvas]: `light-dark(color-mix(in oklch, ${vars.color.surface["0"]}, black 8%), color-mix(in oklch, ${vars.color.surface["0"]}, black 38%))`,
+      [canvas]: vars.color.role.canvas,
       [rule]: "transparent",
       [between]: canvas,
       // A squircle looks smaller than a circle's corner of the same radius: a step up the ramp.
       [squircle]: vars.radius.xl,
-      [header]: vars.color.surface["1"],
+      [header]: vars.color.role.panel,
       [status]: "transparent",
       [statusText]: vars.color.fgMuted,
     },

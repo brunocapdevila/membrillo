@@ -19,7 +19,7 @@ export const bar = style({
   minHeight: vars.size.control.lg,
   paddingBlock: vars.space["1"],
   paddingInline: vars.space["2"],
-  background: vars.color.surface["1"],
+  background: vars.color.role.panel,
   borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
 });
 

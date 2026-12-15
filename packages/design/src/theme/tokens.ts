@@ -1,4 +1,4 @@
-import { lightnessFor } from "./contrast.ts";
+import { lightnessFor, mix, sidesOf } from "./contrast.ts";
 import { elevations, layeredShadow } from "./shadows.ts";
 import { lightDark, lightnessOf, oklch, ramp, rampColor, type Ramp } from "./palette.ts";
 
@@ -20,8 +20,13 @@ export interface Seeds {
   infoHue: number;
   /** Chroma of the danger, warning, success and info ramps. */
   intentChroma: number;
-  /** Lightness between two nested surfaces, 0 to 1. */
+  /** Lightness between two nested surfaces, 0 to 1: the numbered surfaces', until each is a role. */
   surfaceStep: number;
+  /**
+   * How far apart the four surface roles stand: 1 is the look as designed, under it softer, over
+   * it firmer. Whatever it is, the roles stay in their order and text reads on each.
+   */
+  contrast: number;
   /** Opacity of floating surfaces' glass, 0 to 1: 1 is the opaque overlay. */
   glassOpacity: number;
 }
@@ -37,6 +42,7 @@ export const stockSeeds: Seeds = {
   infoHue: 230,
   intentChroma: 0.16,
   surfaceStep: 0.022,
+  contrast: 1,
   glassOpacity: 1,
 };
 
@@ -101,14 +107,77 @@ function surfacesFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
   };
 }
 
+export const roleNames = ["canvas", "well", "panel", "raised"] as const;
+export type Role = (typeof roleNames)[number];
+
+/** The seed kept where the roles still part and text still reads on each. */
+const contrastWithin = (contrast: number) => Math.min(1.5, Math.max(0.6, contrast));
+
+/**
+ * Each role's lightness, in light mode and in dark, at a contrast. Light counts down from the
+ * raised surface, dark up from the canvas; dark is its own ladder (its canvas off black, its
+ * panels a mid-dark grey), not light's mirrored.
+ */
+export function roleLightness(
+  contrast: number,
+): Record<Role, readonly [light: number, dark: number]> {
+  const by = contrastWithin(contrast);
+  return {
+    canvas: [0.995 - 0.095 * by, 0.17],
+    well: [0.995 - 0.06 * by, 0.17 + 0.035 * by],
+    panel: [0.995 - 0.03 * by, 0.17 + 0.075 * by],
+    raised: [0.995, 0.17 + 0.12 * by],
+  };
+}
+
+/**
+ * What a region is, not a step of a ladder: the `canvas` under an app's tiles, a `panel` (a tile,
+ * a header), a `well` sunk into it (a lane's bed, a field's inside) and what is `raised` on it (a
+ * card, a clip, a pad). Sunk is darker and raised lighter in both modes, so depth reads the same
+ * way whichever the mode. A state (hovered, pressed) is not one of them: `color.state` over any.
+ */
+function rolesFrom({ neutralHue, neutralChroma, contrast }: Seeds): Record<Role, string> {
+  const lightness = roleLightness(contrast);
+  const role = (name: Role) =>
+    lightDark(
+      oklch(lightness[name][0], neutralChroma, neutralHue),
+      oklch(lightness[name][1], neutralChroma, neutralHue),
+    );
+  return {
+    canvas: role("canvas"),
+    well: role("well"),
+    panel: role("panel"),
+    raised: role("raised"),
+  };
+}
+
+/**
+ * The roles of a theme whose numbered surfaces are set outright (an editor theme's, the field
+ * guide's): its own colours, so it looks as it did. Its canvas, as tiles drew it: the first
+ * surface towards black.
+ */
+function rolesOfSurfaces(surface: Record<string, string>): Record<Role, string> {
+  const [light, dark] = sidesOf(surface["0"]!);
+  return {
+    canvas: lightDark(mix(light, "oklch(0 0 0)", 0.08), mix(dark, "oklch(0 0 0)", 0.38)),
+    well: surface["0"]!,
+    panel: surface["1"]!,
+    raised: surface["2"]!,
+  };
+}
+
 /**
  * Popovers, menus, tooltips, modals and toasts: opaque, and clear of every
  * surface they can float over. White in light mode; in dark mode a step above
- * the highest surface (5), so a menu over a raised panel still stands apart
+ * the highest surface (5) and the raised role, so a menu over a raised panel still stands apart
  * without its shadow (the glyph preset has none).
  */
-function overlayFrom({ neutralHue, neutralChroma, surfaceStep }: Seeds) {
-  const [, dark] = surfaceLightness(6, surfaceStep);
+function overlayFrom({ neutralHue, neutralChroma, surfaceStep, contrast }: Seeds) {
+  // Above the raised role too, whatever the two seeds.
+  const dark = Math.max(
+    surfaceLightness(6, surfaceStep)[1],
+    roleLightness(contrast).raised[1] + 0.03,
+  );
   return lightDark(oklch(1, 0, 0), oklch(dark, neutralChroma, neutralHue));
 }
 
@@ -165,6 +234,15 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       focusRing: palette.accent[500],
       selection: `color-mix(in oklch, ${palette.accent[500]} 30%, transparent)`,
       surface: surfacesFrom(seeds),
+      role: rolesFrom(seeds),
+      /**
+       * A state over any surface: a tint of the text's colour, so a hovered row is never the
+       * resting tone of the region beside it. Drawn over a role, never in place of one.
+       */
+      state: {
+        hover: `color-mix(in oklch, ${lightDark(neutral[950], neutral[50])} 6%, transparent)`,
+        pressed: `color-mix(in oklch, ${lightDark(neutral[950], neutral[50])} 11%, transparent)`,
+      },
       overlay: overlayFrom(seeds),
       /**
        * Floating surfaces (menus, popovers, tooltips, dialogs, toasts, a viewport's controls):
@@ -312,6 +390,9 @@ export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = litera
   // An overlay set outright is the glass's too, unless the glass is set as well.
   if (overrides.color?.overlay !== undefined && overrides.color.glass === undefined)
     tokens.color.glass = glassOf(tokens.color.overlay, allSeeds.glassOpacity);
+  // Surfaces set outright are the roles too, unless those are set as well: the theme keeps its look.
+  if (overrides.color?.surface !== undefined && overrides.color.role === undefined)
+    tokens.color.role = rolesOfSurfaces(tokens.color.surface);
   // So is a border set outright the glass's edge.
   if (overrides.color?.border !== undefined && overrides.color.glassEdge === undefined)
     tokens.color.glassEdge = tokens.color.border;
