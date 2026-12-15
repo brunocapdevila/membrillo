@@ -721,6 +721,8 @@ globalStyle(`${snapRow} > button[aria-pressed="true"]`, {
 // The inspector: property rows in foldouts.
 
 export const inspector = style({
+  // Its fields lay out by its width (field.css.ts: the label above the control when narrow).
+  containerType: "inline-size",
   display: "grid",
   alignContent: "start",
   gap: vars.space["1"],
@@ -736,6 +738,7 @@ export const inspectorRow = style({
   alignItems: "center",
   columnGap: vars.space["2"],
   minHeight: vars.size.control.sm,
+  "@container": { "(max-width: 16rem)": { gridTemplateColumns: "minmax(0, 1fr)" } },
 });
 
 export const inspectorLabel = style({

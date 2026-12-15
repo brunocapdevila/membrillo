@@ -25,6 +25,9 @@ export const field = recipe({
         gridTemplateColumns: "minmax(5rem, 38%) minmax(0, 1fr)",
         alignItems: "center",
         columnGap: vars.space["2"],
+        // In a narrow container (an inspector in a slim panel) the label goes above its control:
+        // beside it, it took the room the control's digits need.
+        "@container": { "(max-width: 16rem)": { gridTemplateColumns: "minmax(0, 1fr)" } },
       },
       // Toolbars need the label's natural width, without inspector-column alignment.
       compact: {
@@ -266,8 +269,9 @@ export const form = style({ display: "grid", gap: vars.space["3"], alignContent:
 /** A vector field: its label, then a number field an axis, side by side. */
 export const vectorAxes = style({
   display: "grid",
-  gridAutoFlow: "column",
-  gridAutoColumns: "minmax(0, 1fr)",
+  // Never narrower than an axis's letter and three digits: where they don't fit in a row, the
+  // last axes wrap below instead of cutting the numbers.
+  gridTemplateColumns: "repeat(auto-fit, minmax(3.75em, 1fr))",
   gap: vars.space["1"],
   minWidth: 0,
 });
@@ -278,6 +282,9 @@ export const axisField = style({
   alignItems: "center",
   columnGap: vars.space["1"],
 });
+
+// A dense box: the digits get the room a roomier field gives its padding.
+globalStyle(`${axisField} input`, { paddingInline: vars.space["1"] });
 
 // The axis letter: wide enough to grab, in its axis's colour.
 globalStyle(`${axisField} > label`, {
