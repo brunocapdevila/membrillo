@@ -1,7 +1,16 @@
 {
   "name": "@membrillo/design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
+  "keywords": [
+    "css",
+    "dark-mode",
+    "design-system",
+    "design-tokens",
+    "editor",
+    "themes",
+    "vanilla-extract"
+  ],
   "homepage": "https://github.com/brunocapdevila/membrillo/tree/main/packages/design#readme",
   "bugs": {
     "url": "https://github.com/brunocapdevila/membrillo/issues"

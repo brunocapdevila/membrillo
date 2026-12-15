@@ -1,5 +1,7 @@
 # @membrillo/ui
 
+> **Beta.** membrillo is young and its API still moves: a 0.x release may change or remove what you use. Pin the exact version you build on.
+
 membrillo's components for React: React Aria Components given @membrillo/design's look. Behaviour, keyboard and
 accessibility come from React Aria; the look comes from the recipes of `@membrillo/design/styles/*`, one per component,
 so a page ships the CSS of what it uses only.

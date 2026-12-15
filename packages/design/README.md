@@ -1,5 +1,7 @@
 # @membrillo/design
 
+> **Beta.** membrillo is young and its API still moves: a 0.x release may change or remove what you use. Pin the exact version you build on.
+
 The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.
 
 Import a recipe by its own file (`@membrillo/design/styles/button`), not the `./styles` barrel: with vanilla-extract every imported `.css.ts` ships its CSS. `./presets` is data only; `./presets/themes` builds every theme class at once, `./presets/lazy` loads only the one picked. An app's look, theme, mode and density are `./appearance`'s `createAppearance`.
