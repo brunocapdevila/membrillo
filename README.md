@@ -1,5 +1,7 @@
 # membrillo
 
+> **Beta.** membrillo is young and its API still moves: a 0.x release may change or remove what you use. Pin the exact version you build on.
+
 **A UI library for building tools and editors.** Inspectors, timelines, node editors, asset browsers, settings
 panels: the dense, keyboard-driven interfaces a creative tool is made of, themed in one place and accessible out of
 the box.

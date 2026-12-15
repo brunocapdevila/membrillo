@@ -1,7 +1,21 @@
 {
   "name": "@membrillo/ui",
-  "version": "0.1.0",
-  "description": "membrillo's React components and an editor's workbench: React Aria behaviour under @membrillo/design's recipes, behind membrillo's own API.",
+  "version": "0.1.1",
+  "description": "React UI kit for editors and creative tools: a dockable workbench, inspector, command palette and menus, and accessible components on React Aria.",
+  "keywords": [
+    "accessibility",
+    "command-palette",
+    "components",
+    "design-system",
+    "devtools",
+    "dock",
+    "editor",
+    "inspector",
+    "react",
+    "react-aria",
+    "ui",
+    "workbench"
+  ],
   "homepage": "https://github.com/brunocapdevila/membrillo/tree/main/packages/ui#readme",
   "bugs": {
     "url": "https://github.com/brunocapdevila/membrillo/issues"
@@ -66,12 +80,14 @@
     "react-aria-components": "^1.21.1"
   },
   "devDependencies": {
+    "@rolldown/plugin-babel": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vanilla-extract/css": "catalog:",
     "@vanilla-extract/vite-plugin": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/browser-playwright": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
     "happy-dom": "^20.14.6",
     "playwright": "catalog:",
     "react": "catalog:",

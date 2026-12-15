@@ -50,7 +50,7 @@ import {
   entriesAt,
   found,
   type ExplorerLocation,
-  type ExplorerView,
+  type ExplorerView as ViewName,
   type ExplorerSession,
   foldersTo,
   forward,
@@ -148,8 +148,8 @@ export interface ResourceExplorerProps<R extends Resource> {
   /** Restores selection, filter, expanded folders and scroll as well as the place and view. */
   resume?: ExplorerSession;
   onSessionChange?: (session: ExplorerSession) => void;
-  view?: ExplorerView;
-  onViewChange?: (view: ExplorerView) => void;
+  view?: ViewName;
+  onViewChange?: (view: ViewName) => void;
   /** What the foot's button says: "Open" by default. */
   openLabel?: string;
   /** Focus the filter when this explorer mounts (dialogs enable this by default). */
@@ -427,7 +427,7 @@ function ResourceExplorer<R extends Resource>({
   useEffect(() => {
     if (controlledView !== undefined) model.setView(controlledView);
   }, [model, controlledView]);
-  const setView = (next: ExplorerView) => {
+  const setView = (next: ViewName) => {
     // A tree can select descendants outside the current folder's direct children.
     // Reveal their folder in flat views without treating a layout change as a new choice.
     if (
