@@ -124,6 +124,17 @@ export const lead = style({
 
 export const example = style({ display: "grid", gap: vars.space["3"] });
 
+/** An example's code: Shiki's two themes as variables, the page's colour mode choosing. */
+export const code = style({
+  overflowX: "auto",
+  borderRadius: vars.radius.md,
+  background: vars.color.surface["1"],
+  border: `${vars.border.thin} solid ${vars.color.border}`,
+  fontSize: vars.font.size.sm,
+});
+globalStyle(`${code} pre`, { margin: 0, padding: vars.space["3"], background: "none !important" });
+globalStyle(`${code} span`, { color: "light-dark(var(--shiki-light), var(--shiki-dark))" });
+
 export const exampleHead = style({ display: "grid", gap: vars.space["1"] });
 
 export const exampleTitle = style({
