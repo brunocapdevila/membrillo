@@ -12,8 +12,10 @@ To release:
 2. Merge it. The Release workflow builds (`prepack` runs `vp pack`) and publishes as `latest`: while membrillo
    is 0.x, a minor bump may break, as semver says.
 
-Once, by the repository's owner: an npm account that owns the `@membrillo` scope, and an npm automation token
-that may publish it, saved as the repository's `NPM_TOKEN` secret (Settings → Secrets and variables → Actions).
-Without it the workflow publishes nothing and says so.
+Once per package, by its owner on npmjs.com: the package's Settings, Trusted Publisher, GitHub Actions, with
+owner `brunocapdevila`, repository `membrillo` and workflow `release.yml` (no environment). npm then takes
+this workflow's OIDC token instead of a secret, and each version carries provenance. A new package is published
+once by hand first (`vp pm pack`, then `npm publish <tarball> --access public`), as trusted publishing is set on a
+package that exists.
 
 Check a release before merging it: `vp pm publish -r --filter './packages/*' --no-git-checks --dry-run`.
