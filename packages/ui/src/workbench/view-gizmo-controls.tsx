@@ -1,7 +1,7 @@
 import { Button, Tooltip, TooltipTrigger } from "../index.ts";
 import type { ReactNode } from "react";
 import * as css from "@membrillo/design/styles/workbench";
-import { iconStroke } from "../icons/stroke.ts";
+import { Icon } from "../icons/icon.tsx";
 
 export interface ViewGizmoControlsProps {
   /** A view in depth: false for a flat one, seen orthographic, with no floor to show (both buttons off). */
@@ -51,19 +51,10 @@ export interface ViewGizmoControlsProps {
  * and where that is kept, is the host's.
  */
 /** The icons' stroke, as the floor's: a 20-unit box drawn at 16 pixels. */
-const Icon = ({ path }: { path: string }) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={iconStroke}
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d={path} />
-  </svg>
+const Drawn = ({ path }: { path: string }) => (
+  <Icon viewBox="0 0 20 20" size={16}>
+    <path d={path} vectorEffect="non-scaling-stroke" />
+  </Icon>
 );
 
 /** Perspective: a small near face and a big far one, their corners joined (a frustum). */
@@ -96,7 +87,7 @@ function ProjectionButton({
         isDisabled={!deep}
         onPress={() => onProjection(!orthographic)}
       >
-        <Icon path={ortho ? box : frustum} />
+        <Drawn path={ortho ? box : frustum} />
       </Button>
       <Tooltip>
         {deep ? `${now} · a press switches to ${next}, keeping orbit and framing` : flatTitle}
@@ -113,7 +104,7 @@ function FrameButton({
   return (
     <TooltipTrigger delay={300}>
       <Button size="sm" iconOnly aria-label="Frame" onPress={onFrame}>
-        <Icon path="M7 3H3V7M13 3H17V7M3 13V17H7M13 17H17V13" />
+        <Drawn path="M7 3H3V7M13 3H17V7M3 13V17H7M13 17H17V13" />
       </Button>
       <Tooltip>{title}</Tooltip>
     </TooltipTrigger>
@@ -144,7 +135,7 @@ export function FlyButton({
         onPress={() => onFly(!on)}
       >
         {/* A paper plane, drawn as the floor's and the projection's icons are. */}
-        <Icon path="M2.5 9.5 17.5 3l-4.5 14-3.5-6.5zM9.5 10.5l8-7.5" />
+        <Drawn path="M2.5 9.5 17.5 3l-4.5 14-3.5-6.5zM9.5 10.5l8-7.5" />
       </Button>
       <Tooltip>{title}</Tooltip>
     </TooltipTrigger>
@@ -186,7 +177,7 @@ export function ViewGizmoControls({
           isDisabled={!deep}
           onPress={() => onFloor(!floor)}
         >
-          <Icon path="m3 7 7-4 7 4v6l-7 4-7-4zM3 7l7 4 7-4M10 11v6M6.5 5l7 4v6M13.5 5l-7 4v6M3 10l7 4 7-4" />
+          <Drawn path="m3 7 7-4 7 4v6l-7 4-7-4zM3 7l7 4 7-4M10 11v6M6.5 5l7 4v6M13.5 5l-7 4v6M3 10l7 4 7-4" />
         </Button>
         <Tooltip>{floorTitle}</Tooltip>
       </TooltipTrigger>

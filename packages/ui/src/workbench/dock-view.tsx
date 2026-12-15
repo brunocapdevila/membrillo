@@ -64,7 +64,8 @@ import { type PanelError, PanelBoundary } from "./panel-boundary.tsx";
 import { Window } from "./window.tsx";
 import * as css from "@membrillo/design/styles/workbench";
 import type { Rect } from "./windows.ts";
-import { iconStroke } from "../icons/stroke.ts";
+import { Icon } from "../icons/icon.tsx";
+import { lucideNodes } from "../icons/lucide-nodes.ts";
 
 export interface PanelSpec {
   title: string;
@@ -443,14 +444,7 @@ function FoldButton({
       data-fold={group.id}
       onPress={() => context.change(toggleFoldedGroup(context.layout(), group.id))}
     >
-      <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden>
-        <path
-          d={group.folded ? "M3 1 6 4 3 7" : "M1 3 4 6 7 3"}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={iconStroke}
-        />
-      </svg>
+      <Icon nodes={lucideNodes[group.folded ? "chevron-right" : "chevron-down"]} size={12} />
     </Button>
   );
 }
@@ -695,9 +689,7 @@ function DrawnGroup({
                     onClick={() => close(panel)}
                   >
                     {/* Drawn, not the × glyph: a glyph sits on the text's baseline, below the label's middle. */}
-                    <svg viewBox="0 0 8 8" width="8" height="8">
-                      <path d="M1 1 7 7M7 1 1 7" stroke="currentColor" strokeWidth={iconStroke} />
-                    </svg>
+                    <Icon nodes={lucideNodes.x} size={12} />
                   </span>
                 )}
               </Tab>

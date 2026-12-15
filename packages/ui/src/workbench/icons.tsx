@@ -11,6 +11,9 @@ export const ListIcon = lucide("list");
 /** A row and its children, indented. */
 export const TreeIcon = lucide("list-tree");
 
+/** Columns side by side: a folder's children beside it. */
+export const ColumnsIcon = lucide("columns-3");
+
 /** A sidebar beside its content: the places. */
 export const PlacesIcon = lucide("panel-left");
 

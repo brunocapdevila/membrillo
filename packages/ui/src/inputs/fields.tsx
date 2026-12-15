@@ -62,7 +62,8 @@ import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "../overlays/popover.tsx";
 import { nearestPreset, presetStep, steppedValue } from "./number-keys.ts";
-import { iconStroke } from "../icons/stroke.ts";
+import { Icon } from "../icons/icon.tsx";
+import { lucideNodes } from "../icons/lucide-nodes.ts";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 
@@ -501,19 +502,7 @@ export function SearchField({
       <Group className={inputGroup}>
         <span className={searchIcon} aria-hidden>
           {/* A magnifier drawn at the font's size: the ⌕ glyph sat small and low. */}
-          <svg
-            viewBox="0 0 16 16"
-            width="1em"
-            height="1em"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={iconStroke}
-            strokeLinecap="round"
-            style={{ display: "block" }}
-          >
-            <circle cx="7" cy="7" r="4.5" />
-            <path d="m10.5 10.5 3 3" />
-          </svg>
+          <Icon nodes={lucideNodes.search} style={{ display: "block" }} />
         </span>
         <Input className={groupedInput} placeholder={placeholder} />
         <AriaButton className={searchClear}>×</AriaButton>
