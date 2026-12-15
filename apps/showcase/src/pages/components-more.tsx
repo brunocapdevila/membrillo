@@ -191,6 +191,7 @@ export function NumbersPage() {
       <Example title="Sliders" note="One value, or a range." layout="columns">
         <Slider label="Opacity" defaultValue={70} />
         <Slider label="Height band" defaultValue={[20, 65]} />
+        <Slider label="Small, for a dense row" size="sm" defaultValue={40} />
       </Example>
       <Example
         title="Knobs"
