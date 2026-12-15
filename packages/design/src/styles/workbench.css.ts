@@ -445,6 +445,13 @@ export const dockTab = style([
         background: vars.color.role.raised,
         boxShadow: "none",
       },
+      // A tile's only tab is its title, not a choice: no pill, its text on the tile's own margin,
+      // in line with what is under it.
+      [`${tiles} &:only-child, ${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
+        paddingInlineStart: vars.space["1"],
+        background: "transparent",
+        fontWeight: vars.font.weight.semibold,
+      },
     },
   },
 ]);

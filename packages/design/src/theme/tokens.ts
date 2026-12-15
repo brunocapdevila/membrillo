@@ -296,6 +296,11 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
     radius: { none: "0px", sm: "2px", md: "4px", lg: "8px", xl: "12px", full: "9999px" },
     border: { thin: "1px", thick: "2px" },
     /**
+     * How a line icon is drawn: its line's width on the screen (the same at every size), and
+     * its ends and corners (`round`, or `butt` and `miter` for a squarer hand).
+     */
+    icon: { stroke: "1px", cap: "round", join: "round" },
+    /**
      * `backdrop-filter`s: behind the glass of floating surfaces. None on a modal's scrim: a
      * filter there would be the modal's backdrop root, and its glass would frost only the scrim.
      */

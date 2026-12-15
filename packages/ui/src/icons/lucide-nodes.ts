@@ -79,6 +79,10 @@ export const lucideNodes = {
     ["path", { d: "M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" }],
     ["path", { d: "M12 17h.01" }],
   ],
+  "circle-stop": [
+    ["circle", { cx: "12", cy: "12", r: "10" }],
+    ["rect", { x: "9", y: "9", width: "6", height: "6", rx: "1" }],
+  ],
   "circle-x": [
     ["circle", { cx: "12", cy: "12", r: "10" }],
     ["path", { d: "m15 9-6 6" }],
@@ -100,6 +104,11 @@ export const lucideNodes = {
     ["path", { d: "M12 14v8" }],
     ["path", { d: "M17 13.4v7.9" }],
     ["path", { d: "M2 9v8a10 5 0 0 0 20 0V9" }],
+  ],
+  "eighth-notes": [
+    ["path", { d: "M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" }],
+    ["circle", { cx: "18", cy: "16", r: "3" }],
+    ["circle", { cx: "6", cy: "19", r: "3" }],
   ],
   ellipsis: [
     ["circle", { cx: "12", cy: "12", r: "1" }],
@@ -180,6 +189,14 @@ export const lucideNodes = {
     ["path", { d: "M21.946 12.013H2.054" }],
     ["path", { d: "M6 16h.01" }],
   ],
+  headphones: [
+    [
+      "path",
+      {
+        d: "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
+      },
+    ],
+  ],
   info: [
     ["circle", { cx: "12", cy: "12", r: "10" }],
     ["path", { d: "M12 16v-4" }],
@@ -223,6 +240,20 @@ export const lucideNodes = {
     ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1" }],
     ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1" }],
   ],
+  library: [
+    ["path", { d: "m16 6 4 14" }],
+    ["path", { d: "M12 6v14" }],
+    ["path", { d: "M8 8v12" }],
+    ["path", { d: "M4 4v16" }],
+  ],
+  "life-buoy": [
+    ["circle", { cx: "12", cy: "12", r: "10" }],
+    ["path", { d: "m4.93 4.93 4.24 4.24" }],
+    ["path", { d: "m14.83 9.17 4.24-4.24" }],
+    ["path", { d: "m14.83 14.83 4.24 4.24" }],
+    ["path", { d: "m9.17 14.83-4.24 4.24" }],
+    ["circle", { cx: "12", cy: "12", r: "4" }],
+  ],
   list: [
     ["path", { d: "M3 5h.01" }],
     ["path", { d: "M3 12h.01" }],
@@ -258,6 +289,31 @@ export const lucideNodes = {
     ["path", { d: "m3 21 7-7" }],
     ["path", { d: "M9 21H3v-6" }],
   ],
+  metronome: [
+    ["path", { d: "M12 11.4V9.1" }],
+    ["path", { d: "m12 17 6.59-6.59" }],
+    [
+      "path",
+      {
+        d: "m15.05 5.7-.218-.691a3 3 0 0 0-5.663 0L4.418 19.695A1 1 0 0 0 5.37 21h13.253a1 1 0 0 0 .951-1.31L18.45 16.2",
+      },
+    ],
+    ["circle", { cx: "20", cy: "9", r: "2" }],
+  ],
+  mic: [
+    ["path", { d: "M12 19v3" }],
+    ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2" }],
+    ["rect", { x: "9", y: "2", width: "6", height: "13", rx: "3" }],
+  ],
+  "midi-port": [
+    ["path", { d: "M12 18h.01" }],
+    ["path", { d: "M15 2.458V5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V2.458" }],
+    ["path", { d: "M16 16h.01" }],
+    ["path", { d: "M18 12h.01" }],
+    ["path", { d: "M6 12h.01" }],
+    ["path", { d: "M8 16h.01" }],
+    ["circle", { cx: "12", cy: "12", r: "10" }],
+  ],
   "minimize-2": [
     ["path", { d: "m14 10 7-7" }],
     ["path", { d: "M20 10h-6V4" }],
@@ -275,6 +331,14 @@ export const lucideNodes = {
       "path",
       {
         d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+      },
+    ],
+  ],
+  "mouse-pointer-2": [
+    [
+      "path",
+      {
+        d: "M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z",
       },
     ],
   ],
@@ -305,6 +369,10 @@ export const lucideNodes = {
   "panel-right": [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
     ["path", { d: "M15 3v18" }],
+  ],
+  pause: [
+    ["rect", { x: "14", y: "3", width: "5", height: "18", rx: "1" }],
+    ["rect", { x: "5", y: "3", width: "5", height: "18", rx: "1" }],
   ],
   pencil: [
     [
@@ -407,7 +475,22 @@ export const lucideNodes = {
     ["path", { d: "M5 10V3" }],
     ["path", { d: "M5 21v-7" }],
   ],
+  speaker: [
+    ["rect", { width: "16", height: "20", x: "4", y: "2", rx: "2" }],
+    ["path", { d: "M12 6h.01" }],
+    ["circle", { cx: "12", cy: "14", r: "4" }],
+    ["path", { d: "M12 14h.01" }],
+  ],
   square: [["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }]],
+  "square-play": [
+    ["rect", { x: "3", y: "3", width: "18", height: "18", rx: "2" }],
+    [
+      "path",
+      {
+        d: "M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z",
+      },
+    ],
+  ],
   "square-terminal": [
     ["path", { d: "m7 11 2-2-2-2" }],
     ["path", { d: "M11 13h4" }],

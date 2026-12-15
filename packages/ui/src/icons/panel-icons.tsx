@@ -12,7 +12,7 @@ export const HierarchyIcon = lucide("list-tree", "hierarchy");
 export const SearchIcon = lucide("search", "search");
 
 /** A library of assets: four tiles. */
-export const LibraryIcon = lucide("layout-grid", "library");
+export const LibraryIcon = lucide("library", "library");
 
 /** An inspector or settings: two sliders. */
 export const InspectorIcon = lucide("panel-right", "inspector");

@@ -1,5 +1,4 @@
 /**
- * An icon's line on its 16-unit grid: one weight for every icon, thin beside the text. A
- * presentation attribute, so a stylesheet's `stroke-width` still wins where a theme wants another.
+ * An icon's line where no stylesheet reaches it: the theme's (`icon.stroke`) draws over this.
  */
 export const iconStroke = 1;
