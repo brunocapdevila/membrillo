@@ -1,8 +1,7 @@
-# Stages on npm every package whose version in its package.json is not there yet, on each push to main: a
-# release is a pull request that bumps a version. Staged, not published: a version goes live only when the
-# owner approves it with their second factor (`npm stage approve`, or on npmjs.com). No token: npm trusts this
-# workflow (trusted publishing, set on each package's Settings page), GitHub vouching for the run with an OIDC
-# token, and the packages carry provenance.
+# Publishes to npm every package whose version in its package.json is not there yet, on each push to main:
+# a release is a pull request that bumps a version. No token: npm trusts this workflow (trusted publishing,
+# set on each package's Settings page on npmjs.com), GitHub vouching for the run with an OIDC token, and the
+# packages carry provenance.
 name: Release
 
 on:
@@ -30,20 +29,6 @@ jobs:
           cache: true
       - run: vp install
       - run: vp check && vp test run
-      # pnpm packs (its prepack builds, and it writes `workspace:` ranges as versions); npm 12 stages, the
-      # one client with `npm stage`. Design before ui, which depends on it.
-      - name: Stage what npm does not have yet
-        run: |
-          mkdir -p staged
-          for dir in packages/design packages/ui; do
-            name=$(node -p "require('./$dir/package.json').name")
-            version=$(node -p "require('./$dir/package.json').version")
-            if npm view "$name@$version" version >/dev/null 2>&1; then
-              echo "$name@$version is on npm: skipped"
-              continue
-            fi
-            (cd "$dir" && vp pm pack --pack-destination ../../staged)
-            tarball="./staged/$(echo "${name#@}" | tr / -)-$version.tgz"
-            npx -y npm@12 stage publish "$tarball" --provenance --access public
-            echo "$name@$version staged: approve it with npm stage approve, or on npmjs.com" >> "$GITHUB_STEP_SUMMARY"
-          done
+      - name: Publish what npm does not have yet
+        run: vp pm publish -r --filter './packages/*' --no-git-checks --provenance --report-summary
+      - run: cat pnpm-publish-summary.json
