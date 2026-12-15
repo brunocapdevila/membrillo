@@ -17,6 +17,7 @@ import {
 } from "../index.ts";
 import { useRef } from "react";
 import * as css from "@membrillo/design/styles/workbench";
+import { iconStroke } from "../icons/stroke.ts";
 
 export type SnapKind = "move" | "rotate" | "scale";
 
@@ -46,7 +47,7 @@ const MagnetIcon = () => (
     viewBox="0 0 20 20"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.5"
+    strokeWidth={iconStroke}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"

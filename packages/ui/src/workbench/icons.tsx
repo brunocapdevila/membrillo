@@ -1,5 +1,6 @@
 import { ChevronIcon } from "../index.ts";
 import type { ReactNode, SVGProps } from "react";
+import { iconStroke } from "../icons/stroke.ts";
 
 /**
  * The workbench's icons: drawn in the text's colour at the font's size, so
@@ -14,7 +15,7 @@ function Icon({ children, ...props }: { children: ReactNode } & SVGProps<SVGSVGE
       height="1em"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.3"
+      strokeWidth={iconStroke}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

@@ -62,6 +62,7 @@ import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "../overlays/popover.tsx";
 import { nearestPreset, presetStep, steppedValue } from "./number-keys.ts";
+import { iconStroke } from "../icons/stroke.ts";
 
 type Layout = NonNullable<NonNullable<FieldVariants>["layout"]>;
 
@@ -506,7 +507,7 @@ export function SearchField({
             height="1em"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth={iconStroke}
             strokeLinecap="round"
             style={{ display: "block" }}
           >

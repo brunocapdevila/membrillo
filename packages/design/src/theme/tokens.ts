@@ -242,6 +242,8 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       state: {
         hover: `color-mix(in oklch, ${lightDark(neutral[950], neutral[50])} 6%, transparent)`,
         pressed: `color-mix(in oklch, ${lightDark(neutral[950], neutral[50])} 11%, transparent)`,
+        /** Held down on a control that is already a fill. */
+        held: `color-mix(in oklch, ${lightDark(neutral[950], neutral[50])} 16%, transparent)`,
       },
       overlay: overlayFrom(seeds),
       /**

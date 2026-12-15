@@ -82,13 +82,14 @@ export const input = style([
     font: "inherit",
     fontSize: vars.font.size.control,
     color: vars.color.fg,
-    background: vars.color.surface["0"],
-    border: `${vars.border.thin} solid ${vars.color.border}`,
+    // A quiet fill and no line at rest: the line is kept for focus and for an invalid value.
+    background: vars.color.state.hover,
+    border: `${vars.border.thin} solid transparent`,
     borderRadius: vars.radius.md,
     outline: "none",
     selectors: {
       "&::placeholder": { color: vars.color.fgSubtle },
-      "&[data-hovered]": { borderColor: vars.color.borderStrong },
+      "&[data-hovered]": { background: vars.color.state.pressed },
       "&[data-focused], &:focus-visible": focusedBorder,
       "&[data-invalid]": { borderColor: vars.color.intent.danger.solid },
       [disabled]: { opacity: vars.opacity.disabled },
@@ -134,11 +135,10 @@ export const groupButton = style({
   color: vars.color.fgMuted,
   background: "transparent",
   border: "none",
-  borderLeft: `${vars.border.thin} solid ${vars.color.border}`,
   outline: "none",
   selectors: {
-    "&[data-hovered]": { background: vars.color.surface["3"], color: vars.color.fg },
-    "&[data-pressed]": { background: vars.color.surface["4"] },
+    "&[data-hovered]": { background: vars.color.state.hover, color: vars.color.fg },
+    "&[data-pressed]": { background: vars.color.state.pressed },
     [disabled]: { opacity: vars.opacity.disabled },
   },
 });

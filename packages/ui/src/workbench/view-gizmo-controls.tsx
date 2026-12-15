@@ -1,6 +1,7 @@
 import { Button, Tooltip, TooltipTrigger } from "../index.ts";
 import type { ReactNode } from "react";
 import * as css from "@membrillo/design/styles/workbench";
+import { iconStroke } from "../icons/stroke.ts";
 
 export interface ViewGizmoControlsProps {
   /** A view in depth: false for a flat one, seen orthographic, with no floor to show (both buttons off). */
@@ -57,7 +58,7 @@ const Icon = ({ path }: { path: string }) => (
     viewBox="0 0 20 20"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.25"
+    strokeWidth={iconStroke}
     strokeLinejoin="round"
     aria-hidden="true"
   >

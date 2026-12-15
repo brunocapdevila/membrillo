@@ -49,12 +49,12 @@ export const button = recipe({
       primary: solid(intent.accent),
       danger: solid(intent.danger),
       secondary: {
-        background: vars.color.surface["2"],
-        borderColor: vars.color.border,
+        // A quiet fill and no line: a tint over whatever it is on.
+        background: vars.color.state.hover,
         color: vars.color.fg,
         selectors: {
-          [hovered]: { background: vars.color.surface["3"], borderColor: vars.color.borderStrong },
-          [pressed]: { background: vars.color.surface["4"] },
+          [hovered]: { background: vars.color.state.pressed },
+          [pressed]: { background: vars.color.state.held },
           [selected]: {
             background: intent.accent.surface,
             borderColor: intent.accent.border,
@@ -66,8 +66,8 @@ export const button = recipe({
         background: "transparent",
         color: vars.color.fg,
         selectors: {
-          [hovered]: { background: vars.color.surface["3"] },
-          [pressed]: { background: vars.color.surface["4"] },
+          [hovered]: { background: vars.color.state.hover },
+          [pressed]: { background: vars.color.state.pressed },
           [selected]: { background: intent.accent.surface, color: intent.accent.text },
         },
       },

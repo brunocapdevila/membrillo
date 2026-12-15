@@ -3,6 +3,7 @@
  * drawings on a 16-unit grid, the size of the text around them (`1em`), in its colour.
  */
 import type { SVGProps } from "react";
+import { iconStroke } from "./stroke.ts";
 
 const base = {
   viewBox: "0 0 16 16",
@@ -10,7 +11,7 @@ const base = {
   height: "1em",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.5,
+  strokeWidth: iconStroke,
   strokeLinecap: "round",
   strokeLinejoin: "round",
   "aria-hidden": true,

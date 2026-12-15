@@ -5,6 +5,7 @@
  * gives the tone its colour (danger, warning, muted, accent).
  */
 import type { SVGProps } from "react";
+import { iconStroke } from "./stroke.ts";
 
 const base = {
   viewBox: "0 0 16 16",
@@ -12,7 +13,7 @@ const base = {
   height: "1em",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.5,
+  strokeWidth: iconStroke,
   strokeLinecap: "round",
   strokeLinejoin: "round",
   "aria-hidden": true,

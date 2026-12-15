@@ -67,6 +67,7 @@ import {
 } from "react-aria-components";
 import { withClass } from "../look/class-names.ts";
 import { revealWithin } from "./reveal.ts";
+import { iconStroke } from "../icons/stroke.ts";
 
 type TabStyle = "line" | "box";
 const TabStyleContext = createContext<TabStyle>("line");
@@ -210,7 +211,7 @@ export function ChevronIcon({ style }: { style?: CSSProperties }) {
       height="0.75em"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth={iconStroke}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

@@ -3,6 +3,7 @@ import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "
 import { useMove } from "react-aria";
 import * as css from "@membrillo/design/styles/workbench";
 import { constrain, resizeRect, snapRect, type Edges, type Rect } from "./windows.ts";
+import { iconStroke } from "../icons/stroke.ts";
 
 export interface WindowProps {
   title: ReactNode;
@@ -169,7 +170,7 @@ export function Window({
           {onClose && (
             <Button intent="ghost" size="xs" iconOnly aria-label="Close" onPress={onClose}>
               <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden>
-                <path d="M1 1 7 7M7 1 1 7" stroke="currentColor" strokeWidth="1.25" />
+                <path d="M1 1 7 7M7 1 1 7" stroke="currentColor" strokeWidth={iconStroke} />
               </svg>
             </Button>
           )}
