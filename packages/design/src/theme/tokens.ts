@@ -47,7 +47,7 @@ export const stockSeeds: Seeds = {
   successHue: 150,
   infoHue: 230,
   intentChroma: 0.16,
-  darkChroma: 0.85,
+  darkChroma: 0.7,
   surfaceStep: 0.022,
   contrast: 1,
   glassOpacity: 1,

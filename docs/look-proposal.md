@@ -143,7 +143,7 @@ The ramps are OKLCH, from seeds, with fills solved for contrast: sound. Missing,
   read at other steps.
 - **Wide gamut.** Colours computed for Display P3 where the screen has it, sRGB as the fallback.
 
-Dark's chroma, as built (0.7.0): a seed, `darkChroma` (0.85 in stock), the share of their chroma the
+Dark's chroma, as built (0.7.0): a seed, `darkChroma` (0.7 in stock), the share of their chroma the
 accent's and the intents' fills, text and borders keep in dark mode. Light is untouched, and so are the
 ramps in `color.palette`, which belong to neither mode.
 
