@@ -300,11 +300,11 @@ export const tile = style({
   userSelect: "none",
   ...selectable,
 });
-/** A tile's badges, on its picture's top start corner: its actions have the other. */
+/** A tile's badges, on its picture's bottom end corner: its star and actions have the top. */
 export const tileBadges = style({
   position: "absolute",
-  top: `calc(${vars.space["0.5"]} + 3px)`,
-  insetInlineStart: `calc(${vars.space["0.5"]} + 3px)`,
+  bottom: `calc(${vars.space["0.5"]} + 1.6em)`,
+  insetInlineEnd: `calc(${vars.space["0.5"]} + 3px)`,
   display: "flex",
   gap: "2px",
   pointerEvents: "none",
@@ -338,20 +338,20 @@ export const tileFoot = style({
   lineHeight: 1.3,
 });
 /**
- * What a tile offers (its star, its actions): on its picture's top corner, out of sight until
+ * What a tile offers (its star, its actions): on its picture's top corners (the star at the start, the actions at the end), no ground under them, out of sight until
  * the tile is pointed at, chosen or holds the focus, so its name keeps the tile's width. A star
  * that is on stays, and a menu that is open; where nothing hovers (a touch screen) they are
  * always there.
  */
 export const tileQuiet = style({
   position: "absolute",
-  top: `calc(${vars.space["0.5"]} + 2px)`,
-  insetInlineEnd: `calc(${vars.space["0.5"]} + 2px)`,
-  display: "inline-flex",
+  top: `calc(${vars.space["0.5"]} + 1px)`,
+  insetInline: `calc(${vars.space["0.5"]} + 1px)`,
+  display: "flex",
   alignItems: "center",
-  borderRadius: vars.radius.sm,
-  // Its own ground over the picture, whatever is drawn there.
-  background: `color-mix(in oklch, ${vars.color.role.panel} 88%, transparent)`,
+  justifyContent: "flex-end",
+  // A strip over the picture's top that takes no pointer: only its marks do.
+  pointerEvents: "none",
   opacity: 0,
   selectors: {
     [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: { opacity: 1 },
@@ -360,6 +360,7 @@ export const tileQuiet = style({
   },
   "@media": { "(hover: none)": { opacity: 1 } },
 });
+globalStyle(`${tileQuiet} > *`, { pointerEvents: "auto" });
 
 export const name = style({
   flex: 1,
@@ -724,3 +725,6 @@ globalStyle(
   `${tiles} ${sideEdge}:is(:hover, [data-dragging], :focus-visible), ${tiles} ${previewEdge}:is(:hover, [data-dragging], :focus-visible)`,
   { background: vars.color.focusRing },
 );
+
+// A tile's star at its picture's top start corner: the actions have the end.
+globalStyle(`${tileQuiet} > ${star}`, { marginInlineEnd: "auto" });
