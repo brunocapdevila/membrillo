@@ -21,6 +21,11 @@ describe("nudgedValue", () => {
     expect(nudgedValue(0.1, up, 0.2)).toBe(0.3);
   });
 
+  it("goes ten nudges by Page Up and Page Down", () => {
+    expect(nudgedValue(0.055, { key: "PageUp", shiftKey: false }, 0.01)).toBe(0.155);
+    expect(nudgedValue(0.055, { key: "PageDown", shiftKey: false }, 0.01)).toBe(-0.045);
+  });
+
   it("is held to its range, and never -0", () => {
     expect(nudgedValue(0.995, up, 0.01, { maxValue: 1 })).toBe(1);
     expect(nudgedValue(0.005, down, 0.01, { minValue: 0 })).toBe(0);

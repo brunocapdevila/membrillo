@@ -61,7 +61,15 @@ import { useControlledState } from "../look/controlled-state.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "../overlays/popover.tsx";
-import { decimalsOf, nearestPreset, nudgedValue, presetStep, steppedValue } from "./number-keys.ts";
+import {
+  decimalsOf,
+  nearestPreset,
+  nudgeDecimals,
+  nudgedValue,
+  ownDecimals,
+  presetStep,
+  steppedValue,
+} from "./number-keys.ts";
 import { Icon } from "../icons/icon.tsx";
 import { lucideNodes } from "../icons/lucide-nodes.ts";
 
@@ -169,6 +177,9 @@ export function NumberField({
   const setCurrent = (next: number) => setOwn(preset ? nearestPreset(next, preset) : next);
   /** How far a step goes where it is no grid; the presets' own steps go before it. */
   const nudge = preset === undefined && nudgeBy !== undefined && nudgeBy > 0 ? nudgeBy : undefined;
+  const shownDecimals =
+    formatOptions?.maximumFractionDigits ??
+    Math.min(100, Math.max(ownDecimals, decimalsOf(nudge ?? 1)));
   const lowest = preset ? Math.min(...preset) : minValue;
   const highest = preset ? Math.max(...preset) : maxValue;
   /** Where its own − and + go: the next preset, or a nudge away; null at the end. */
@@ -187,7 +198,7 @@ export function NumberField({
   /** Whether something was typed since the last step: what Shift's arrows commit first. */
   const typed = useRef(false);
   const perPixel = scrubStep ?? nudge ?? step ?? 1;
-  const decimals = Math.max(0, -Math.floor(Math.log10(perPixel)));
+  const coarse = Math.max(0, -Math.floor(Math.log10(perPixel)));
   /** Scrubbed by the pointer since it went down: the click its release makes is not the label's. */
   const scrubbed = useRef(false);
   const { moveProps } = useMove({
@@ -201,6 +212,8 @@ export function NumberField({
       start.current.dragged += deltaX * rate;
       const raw = start.current.value + start.current.dragged * perPixel;
       const clamped = Math.min(maxValue ?? Infinity, Math.max(minValue ?? -Infinity, raw));
+      // A nudge has no grid: the value it started at keeps its decimals.
+      const decimals = nudge === undefined ? coarse : nudgeDecimals(start.current.value, perPixel);
       // `|| 0`: dragged back across zero, a negative zero would show as "-0".
       setCurrent(Number(clamped.toFixed(decimals + (altKey ? 1 : 0))) || 0);
     },
@@ -210,8 +223,8 @@ export function NumberField({
       {...props}
       formatOptions={{
         ...plainNumber,
-        // A nudge finer than the four decimals shown would move nothing in sight.
-        ...(nudge !== undefined && { maximumFractionDigits: Math.max(4, decimalsOf(nudge)) }),
+        // All it keeps, shown: what is left out of sight would be lost when the field is left.
+        ...(nudge !== undefined && { maximumFractionDigits: shownDecimals }),
         ...formatOptions,
       }}
       value={current}
@@ -226,7 +239,11 @@ export function NumberField({
           event.preventDefault();
         }
       }}
-      onChange={setCurrent}
+      onChange={(next) => {
+        // Left with nothing new typed, it commits what it shows: the value as it is, rounded.
+        const same = nudge !== undefined && Number(current.toFixed(shownDecimals)) === next;
+        if (!same) setCurrent(next);
+      }}
       minValue={lowest}
       maxValue={highest}
       // A wheel goes by `step`, which a preset puts back and a nudge has none of.

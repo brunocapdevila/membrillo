@@ -49,11 +49,21 @@ export function steppedValue(
 }
 
 /** The decimals a nudged value keeps of its own, beyond its nudge's: a 32-bit float's noise is past them. */
-const ownDecimals = 6;
+export const ownDecimals = 6;
+
+/** The decimals a field at `value` shows and keeps, nudged by `nudge`: its own, or its nudge's when finer. */
+export const nudgeDecimals = (value: number, nudge: number) =>
+  Math.min(
+    100,
+    Math.max(
+      decimalsOf(nudge),
+      Number.isFinite(value) ? Math.min(decimalsOf(value), ownDecimals) : 0,
+    ),
+  );
 
 /**
- * The value an arrow key moves a field at `value` to, `nudge` away (ten times as far with Shift),
- * or null for a key it leaves to the field. Not put on a grid: 0.055 nudged by 0.01 is 0.065.
+ * The value an arrow key moves a field at `value` to, `nudge` away (ten times as far with Shift, or
+ * by Page Up and Page Down), or null for a key it leaves to the field. Not put on a grid: 0.055 nudged by 0.01 is 0.065.
  * Held to its range; from 0 with no number.
  */
 export function nudgedValue(
@@ -62,14 +72,15 @@ export function nudgedValue(
   nudge: number,
   range: Omit<NumberRange, "step"> = {},
 ): number | null {
-  const direction = key.key === "ArrowUp" ? 1 : key.key === "ArrowDown" ? -1 : 0;
+  const up = key.key === "ArrowUp" || key.key === "PageUp";
+  const direction = up ? 1 : key.key === "ArrowDown" || key.key === "PageDown" ? -1 : 0;
+  const times = key.shiftKey || key.key.startsWith("Page") ? 10 : 1;
   if (direction === 0 || !(nudge > 0) || !Number.isFinite(nudge)) return null;
   const from = Number.isNaN(value) ? 0 : value;
-  const moved = from + direction * nudge * (key.shiftKey ? 10 : 1);
-  const decimals = Math.max(decimalsOf(nudge), Math.min(decimalsOf(from), ownDecimals));
+  const moved = from + direction * nudge * times;
   const held = Math.min(
     range.maxValue ?? Infinity,
-    Math.max(range.minValue ?? -Infinity, Number(moved.toFixed(Math.min(decimals, 100)))),
+    Math.max(range.minValue ?? -Infinity, Number(moved.toFixed(nudgeDecimals(from, nudge)))),
   );
   return held || 0;
 }
