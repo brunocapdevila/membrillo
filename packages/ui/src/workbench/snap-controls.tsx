@@ -36,7 +36,7 @@ export interface SnapControlsProps {
 }
 
 /** A horseshoe magnet, as snapping is drawn in most editors. */
-const MagnetIcon = () => <Icon nodes={lucideNodes.magnet} size={16} />;
+const MagnetIcon = () => <Icon nodes={lucideNodes.magnet} size={16} data-icon="magnet" />;
 
 const kinds = ["move", "rotate", "scale"] as const;
 
