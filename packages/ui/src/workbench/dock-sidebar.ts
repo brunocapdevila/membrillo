@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   addPanel,
   freshId,
@@ -29,6 +30,11 @@ export interface DockSidebar {
   width?: number;
   /** Accessible name of the rail. */
   label?: string;
+  /**
+   * Items of the app's own at the rail's end, under its panels' (`IconRailItem`s: settings, help):
+   * there whatever is docked, so the rail shows even with no panel in it.
+   */
+  railEnd?: ReactNode;
 }
 
 /** Use the same declaration for the initial layout and the persistent rail. */

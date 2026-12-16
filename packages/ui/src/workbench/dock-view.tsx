@@ -6,8 +6,6 @@ import {
   MenuSeparator,
   MenuTrigger,
   Popover,
-  Tooltip,
-  TooltipTrigger,
 } from "../index.ts";
 import {
   Fragment,
@@ -65,6 +63,7 @@ import { Window } from "./window.tsx";
 import * as css from "@membrillo/design/styles/workbench";
 import type { Rect } from "./windows.ts";
 import { Icon } from "../icons/icon.tsx";
+import { IconRail, IconRailItem, IconRailSpacer } from "../navigation/icon-rail.tsx";
 import { lucideNodes } from "../icons/lucide-nodes.ts";
 
 export interface PanelSpec {
@@ -962,22 +961,16 @@ const RailButton = memo(function RailButton({
         {title}
       </Button>
     );
-  // An icon is a tile, its title a tooltip; the panel shown is the tile filled.
+  // An icon is the rail's item, its title a tooltip; the panel shown is the item filled.
   return (
-    <TooltipTrigger delay={500}>
-      <Button
-        intent="ghost"
-        size="lg"
-        iconOnly
-        className={css.panelRailIcon}
-        aria-label={name}
-        aria-expanded={expanded}
-        onPress={toggle}
-      >
-        {icon}
-      </Button>
-      <Tooltip placement={sidebar.side === "right" ? "left" : "right"}>{title}</Tooltip>
-    </TooltipTrigger>
+    <IconRailItem
+      label={name}
+      tooltip={title}
+      icon={icon}
+      className={css.panelRailIcon}
+      expanded={expanded}
+      onPress={toggle}
+    />
   );
 });
 
@@ -998,13 +991,15 @@ function SidebarRail({
   const panels = sidebarPanels(layout, sidebar).filter(
     (id) => context.panels[id] && !elsewhere(id),
   );
-  if (!panels.length) return null;
+  if (!panels.length && !sidebar.railEnd) return null;
+  const side = sidebar.side ?? "left";
   return (
-    <nav
+    <IconRail
       className={css.panelRail}
       aria-label={sidebar.label ?? "Side panels"}
+      side={side}
       data-sidebar={sidebar.id}
-      data-side={sidebar.side ?? "left"}
+      data-side={side}
     >
       {panels.map((id) => (
         <RailButton
@@ -1015,7 +1010,13 @@ function SidebarRail({
           context={context}
         />
       ))}
-    </nav>
+      {sidebar.railEnd && (
+        <>
+          <IconRailSpacer />
+          {sidebar.railEnd}
+        </>
+      )}
+    </IconRail>
   );
 }
 

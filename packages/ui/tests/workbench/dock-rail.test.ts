@@ -6,6 +6,7 @@ import { afterEach, beforeAll, expect, it } from "vite-plus/test";
 import { sidebarGroup, type DockSidebar } from "../../src/workbench/dock-sidebar.ts";
 import { DockView, type PanelSpec } from "../../src/workbench/dock-view.tsx";
 import { split, tabs, type Layout } from "../../src/workbench/dock.ts";
+import { IconRailItem } from "../../src/navigation/icon-rail.tsx";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -49,7 +50,7 @@ it("leaves a sidebar's panels to its rail: its group's header says railed, bare 
   expect(header("left").dataset.railed).toBe("bare");
   expect(header("left").querySelector("[data-railed-title]")).toBeNull();
   // The rail lists them; the other groups keep their strips.
-  expect(container.querySelectorAll("nav button").length).toBe(2);
+  expect(container.querySelectorAll("[data-sidebar] button").length).toBe(2);
   expect(header("centre").dataset.railed).toBeUndefined();
 });
 
@@ -78,7 +79,7 @@ it("keeps the header's row for the active panel's actions; a panel dropped into 
   };
   await render(dock(foreign, { ...panels, other: panel("Other") }));
   // The dropped panel is the rail's third entry; the strip stays, its tab the way out.
-  const rail = [...container.querySelectorAll("nav button")].map((b) =>
+  const rail = [...container.querySelectorAll("[data-sidebar] button")].map((b) =>
     b.getAttribute("aria-label"),
   );
   expect(rail).toEqual(["Collapse Library", "Show Profile", "Show Editor"]);
@@ -109,7 +110,7 @@ it("leaves a panel another sidebar declares on that sidebar's rail only", async 
     }),
   );
   const rail = (id: string) =>
-    [...container.querySelectorAll(`nav[data-sidebar="${id}"] button`)].map((b) =>
+    [...container.querySelectorAll(`[role="toolbar"][data-sidebar="${id}"] button`)].map((b) =>
       b.getAttribute("aria-label"),
     );
   expect(rail("left")).toEqual(["Show Library", "Collapse Profile"]);
@@ -141,7 +142,7 @@ it("draws a panel's icon as a tile, its title the button's name, the one shown e
       editor: panel("Editor"),
     }),
   );
-  const [library, profile] = container.querySelectorAll<HTMLButtonElement>("nav button");
+  const [library, profile] = container.querySelectorAll<HTMLButtonElement>("[data-sidebar] button");
   expect(library!.querySelector("[data-icon=library]")).not.toBeNull();
   expect(library!.textContent).toBe("");
   expect(library!.getAttribute("aria-label")).toBe("Collapse Library");
@@ -149,6 +150,40 @@ it("draws a panel's icon as a tile, its title the button's name, the one shown e
   // Without an icon, the title down the rail.
   expect(profile!.textContent).toBe("Profile");
   expect(profile!.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("puts a sidebar's own items at its rail's end, after its panels', and keeps the rail with no panel in it", async () => {
+  const settings = h(IconRailItem, { label: "Settings", icon: h("svg", null) });
+  const withEnd: DockSidebar = { ...left, railEnd: settings };
+  const names = () =>
+    [...container.querySelectorAll("[data-sidebar] button")].map((b) =>
+      b.getAttribute("aria-label"),
+    );
+  const panels = { library: panel("Library"), profile: panel("Profile"), editor: panel("Editor") };
+  await render(
+    h(DockView, {
+      layout: {
+        root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
+        floating: [],
+      },
+      onLayoutChange: () => {},
+      panels,
+      sidebars: [withEnd],
+    }),
+  );
+  expect(names()).toEqual(["Collapse Library", "Show Profile", "Settings"]);
+  await act(async () => root.unmount());
+  container.remove();
+  const none: DockSidebar = { id: "left", panels: [], railEnd: settings };
+  await render(
+    h(DockView, {
+      layout: { root: tabs("centre", ["editor"]), floating: [] },
+      onLayoutChange: () => {},
+      panels,
+      sidebars: [none],
+    }),
+  );
+  expect(names()).toEqual(["Settings"]);
 });
 
 it("gives each group of the dock a maximise at its header's end, a restore once maximised", async () => {

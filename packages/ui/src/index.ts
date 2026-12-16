@@ -1,4 +1,12 @@
 export { Button, type ButtonProps } from "./actions/button.tsx";
+export {
+  IconRail,
+  IconRailItem,
+  IconRailSeparator,
+  IconRailSpacer,
+  type IconRailItemProps,
+  type IconRailProps,
+} from "./navigation/icon-rail.tsx";
 export { ContextMenu, type ContextMenuProps } from "./actions/context-menu.tsx";
 export {
   Menu,
