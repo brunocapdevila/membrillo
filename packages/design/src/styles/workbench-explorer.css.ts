@@ -300,11 +300,14 @@ export const tile = style({
   userSelect: "none",
   ...selectable,
 });
-/** A tile's badges, on its picture's bottom end corner: its star and actions have the top. */
+/** A tile's badges, on the middle of its picture's top: its star and actions have the corners. */
 export const tileBadges = style({
   position: "absolute",
-  bottom: `calc(${vars.space["0.5"]} + 1.6em)`,
-  insetInlineEnd: `calc(${vars.space["0.5"]} + 3px)`,
+  // From the top, where the picture always is (a tile may draw lines under its name), and in
+  // the middle: the star and the actions have the corners.
+  top: `calc(${vars.space["0.5"]} + 3px)`,
+  left: "50%",
+  transform: "translateX(-50%)",
   display: "flex",
   gap: "2px",
   pointerEvents: "none",
@@ -352,13 +355,16 @@ export const tileQuiet = style({
   justifyContent: "flex-end",
   // A strip over the picture's top that takes no pointer: only its marks do.
   pointerEvents: "none",
-  opacity: 0,
+  // Hidden, not only clear: a mark out of sight takes no press.
+  visibility: "hidden",
   selectors: {
-    [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: { opacity: 1 },
-    '&:has([aria-pressed="true"]), &:has([aria-expanded="true"])': { opacity: 1 },
+    [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: {
+      visibility: "visible",
+    },
+    '&:has([aria-pressed="true"]), &:has([aria-expanded="true"])': { visibility: "visible" },
     "&:empty": { display: "none" },
   },
-  "@media": { "(hover: none)": { opacity: 1 } },
+  "@media": { "(hover: none)": { visibility: "visible" } },
 });
 globalStyle(`${tileQuiet} > *`, { pointerEvents: "auto" });
 
