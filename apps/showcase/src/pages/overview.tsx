@@ -147,6 +147,7 @@ function EditorDemo() {
             <Foldout title="Physics">
               <Switch defaultSelected>Floats</Switch>
               <NumberField layout="inline" label="Mass" defaultValue={240} />
+              <NumberField layout="inline" label="Fog" defaultValue={0.055} nudge={0.01} steppers />
             </Foldout>
           </div>
         </Pane>

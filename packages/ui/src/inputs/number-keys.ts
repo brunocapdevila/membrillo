@@ -18,7 +18,7 @@ export interface NumberRange {
 }
 
 /** The decimals `step` is written with: 0.25 two, 5 none. */
-const decimalsOf = (step: number) => {
+export const decimalsOf = (step: number) => {
   const [, fraction = ""] = String(step).split(".");
   const exponent = /e-(\d+)$/.exec(String(step));
   return exponent ? Number(exponent[1]) + fraction.replace(/e.*$/, "").length : fraction.length;
@@ -46,6 +46,32 @@ export function steppedValue(
     Math.max(range.minValue ?? -Infinity, snapped),
   );
   return Number(clamped.toFixed(decimalsOf(step))) || 0;
+}
+
+/** The decimals a nudged value keeps of its own, beyond its nudge's: a 32-bit float's noise is past them. */
+const ownDecimals = 6;
+
+/**
+ * The value an arrow key moves a field at `value` to, `nudge` away (ten times as far with Shift),
+ * or null for a key it leaves to the field. Not put on a grid: 0.055 nudged by 0.01 is 0.065.
+ * Held to its range; from 0 with no number.
+ */
+export function nudgedValue(
+  value: number,
+  key: NumberKey,
+  nudge: number,
+  range: Omit<NumberRange, "step"> = {},
+): number | null {
+  const direction = key.key === "ArrowUp" ? 1 : key.key === "ArrowDown" ? -1 : 0;
+  if (direction === 0 || !(nudge > 0) || !Number.isFinite(nudge)) return null;
+  const from = Number.isNaN(value) ? 0 : value;
+  const moved = from + direction * nudge * (key.shiftKey ? 10 : 1);
+  const decimals = Math.max(decimalsOf(nudge), Math.min(decimalsOf(from), ownDecimals));
+  const held = Math.min(
+    range.maxValue ?? Infinity,
+    Math.max(range.minValue ?? -Infinity, Number(moved.toFixed(Math.min(decimals, 100)))),
+  );
+  return held || 0;
 }
 
 /**

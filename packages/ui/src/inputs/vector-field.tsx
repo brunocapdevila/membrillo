@@ -25,6 +25,8 @@ export type VectorFieldProps = VectorFieldLabel & {
   /** The axes' names; X, Y, Z and W by default. */
   axes?: string[];
   step?: number;
+  /** How far an arrow key moves an axis, with no grid (`NumberField`'s `nudge`). */
+  nudge?: number;
   scrubStep?: number;
   minValue?: number;
   maxValue?: number;
