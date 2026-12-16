@@ -1,7 +1,8 @@
 import { assignVars, createGlobalTheme, createTheme, globalStyle } from "@vanilla-extract/css";
 import { vars } from "./contract.css.ts";
 import { themeRefs } from "./theme-refs.css.ts";
-import { resolveTokens, type DesignSystemInput } from "./tokens.ts";
+import { contrastLevel } from "./modes.css.ts";
+import { contrastLevelTokens, resolveTokens, type DesignSystemInput } from "./tokens.ts";
 
 /**
  * Making a design system: call these from a `.css.ts` file. Whatever the input
@@ -49,6 +50,40 @@ function nativeColours(selector: string) {
   });
 }
 
+/**
+ * A person's contrast over the theme's own: with a level's class on the theme's element or
+ * above it, the roles, the overlay and the hint are the level's. With none chosen, a system
+ * asking for less contrast has soft (asking for more is the appearance's: it wears the
+ * high-contrast theme).
+ */
+function contrastLevels(selector: string, input: DesignSystemInput) {
+  const under = (level: "soft" | "strong") => {
+    const tokens = contrastLevelTokens(input, level, themeRefs);
+    if (!tokens) return null;
+    return {
+      ...assignVars(vars.color.role, tokens.role),
+      [vars.color.overlay]: tokens.overlay,
+      [vars.color.glass]: tokens.glass,
+      [vars.color.fgSubtle]: tokens.hint,
+      [vars.color.text.hint]: tokens.hint,
+    };
+  };
+  for (const level of ["soft", "strong"] as const) {
+    const set = under(level);
+    if (!set) return;
+    // Weighing what the theme's own rule weighs, and written after it: it wins over its theme,
+    // and never over another theme's rule by weight (one with surfaces of its own has no level).
+    const chosen = `:where(.${contrastLevel[level]})`;
+    globalStyle(`${selector}${chosen}, ${chosen} ${selector}`, { vars: set });
+  }
+  const anyLevel = Object.values(contrastLevel)
+    .map((name) => `.${name}`)
+    .join(", ");
+  globalStyle(`${selector}:where(:not(${anyLevel}, :is(${anyLevel}) *))`, {
+    "@media": { "(prefers-contrast: less)": { vars: under("soft")! } },
+  });
+}
+
 /** A design system as a class: apply it to any element to theme what is inside. */
 export function createDesignSystem(input: DesignSystemInput = {}, debugId?: string): string {
   const tokens = resolveTokens(input, themeRefs);
@@ -56,6 +91,7 @@ export function createDesignSystem(input: DesignSystemInput = {}, debugId?: stri
   reduceMotion(`.${className}`);
   touchTargets(`.${className}`, tokens.size.control);
   nativeColours(`.${className}`);
+  contrastLevels(`.${className}`, input);
   return className;
 }
 
@@ -74,4 +110,5 @@ export function createGlobalDesignSystem(
   reduceMotion(selector);
   touchTargets(selector, tokens.size.control);
   nativeColours(selector);
+  contrastLevels(selector, input);
 }

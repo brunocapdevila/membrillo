@@ -13,6 +13,11 @@ Read this before building an interface with membrillo or changing it.
 - Style your own layout with the theme's variables (`vars` from `@membrillo/design/theme`), never raw colours or
   pixel sizes: `vars.color.fg`, `vars.color.role.panel`, `vars.space["4"]`, `vars.radius.md`. Then theme, mode and
   density changes reach your code too.
+- Text is a level, by what it is in a row: `color.text.primary` (read first: a name, a value), `secondary` (qualifies
+  it: a unit, a kit's name), `hint` (read on demand: a placeholder, help; not on the canvas). One primary a row.
+  `fg`, `fgMuted` and `fgSubtle` are the same three under their older names.
+- A person sets a contrast over the theme's (View ▸ Contrast: soft, normal, strong; `Appearance.contrast`): it moves
+  the roles and the hint, nothing else. Never read a role's lightness; draw on the role.
 - A region's background is a role, by what the region is: `color.role.canvas` (behind everything), `well` (sunk:
   a lane, a list's ground), `panel` (a tile, a sidebar), `raised` (a card, a chip on a panel). Hovered and pressed
   are tints over any of them (`color.state.hover`, `color.state.pressed`), never another surface. The numbered

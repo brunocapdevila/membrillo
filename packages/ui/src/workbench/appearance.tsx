@@ -1,6 +1,8 @@
 import {
   type AppearanceStore,
   colorModes,
+  contrasts,
+  contrastTitles,
   densities,
   densityTitles,
   modeTitles,
@@ -27,6 +29,7 @@ export function appearanceMenus(store: AppearanceStore): MenuEntry[] {
     { label: "Theme", items: store.themes.map((id) => ({ command: `view.theme.${id}` })) },
     { label: "Mode", items: colorModes.map((id) => ({ command: `view.mode.${id}` })) },
     { label: "Density", items: densities.map((id) => ({ command: `view.density.${id}` })) },
+    { label: "Contrast", items: contrasts.map((id) => ({ command: `view.contrast.${id}` })) },
     { label: "Structure", items: structures.map((id) => ({ command: `view.structure.${id}` })) },
   ];
 }
@@ -62,6 +65,14 @@ export function AppearanceCommands({ store }: { store: AppearanceStore }) {
         category: "Density",
         run: () => store.set({ density }),
         preview: () => store.preview({ density }),
+      })),
+      ...contrasts.map((contrast) => ({
+        id: `view.contrast.${contrast}`,
+        // Normal is what none chosen shows, unless the system asks for less.
+        title: tick(chosen.contrast === contrast, contrastTitles[contrast]),
+        category: "Contrast",
+        run: () => store.set({ contrast }),
+        preview: () => store.preview({ contrast }),
       })),
       ...structures.map((structure) => ({
         id: `view.structure.${structure}`,

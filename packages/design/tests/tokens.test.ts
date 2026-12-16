@@ -110,3 +110,22 @@ describe("a design system", () => {
     expect(chromas(stockTokens.color.shadow)).toEqual([0.015, 0.012]);
   });
 });
+
+describe("text levels under their two names", () => {
+  it("keeps each name's own value when a theme sets both", () => {
+    const { fgSubtle, text } = resolveTokens({
+      color: { fgSubtle: "red", text: { hint: "blue" } },
+    }).color;
+    expect([fgSubtle, text.hint]).toEqual(["red", "blue"]);
+  });
+
+  it("carries one name's value to the other when a theme sets one", () => {
+    expect(resolveTokens({ color: { fgSubtle: "red" } }).color.text.hint).toBe("red");
+    expect(resolveTokens({ color: { text: { hint: "blue" } } }).color.fgSubtle).toBe("blue");
+    expect(resolveTokens({ color: { fg: "black" } }).color.text.primary).toBe("black");
+  });
+
+  it("solves a hint for a neutral hue turned back", () => {
+    expect(() => resolveTokens({ seeds: { neutralHue: -30 } })).not.toThrow();
+  });
+});

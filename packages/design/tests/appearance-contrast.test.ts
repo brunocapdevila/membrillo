@@ -12,6 +12,7 @@ vi.mock("../src/presets/lazy.ts", () => ({
 vi.mock("../src/theme/modes.css.ts", () => ({
   colorMode: { system: "m-system", light: "m-light", dark: "m-dark" },
   density: { compact: "d-c", regular: "d-r", comfortable: "d-k" },
+  contrastLevel: { soft: "c-s", normal: "c-n", strong: "c-g" },
   structure: { tiles: "s-t", lines: "s-l" },
 }));
 
@@ -66,5 +67,20 @@ describe("a structure", () => {
     expect([root.classList.contains("s-t"), root.classList.contains("s-l")]).toEqual([false, true]);
     detach();
     expect(root.classList.contains("s-l")).toBe(false);
+  });
+});
+
+describe("a contrast level", () => {
+  it("is worn by the root as its class, one at a time, none until one is chosen", () => {
+    const root = document.createElement("div");
+    const store = createAppearance({ root, defaults: { theme: "workbench" } });
+    const detach = store.attach();
+    expect([...root.classList].some((name) => name.startsWith("c-"))).toBe(false);
+    store.set({ contrast: "strong" });
+    expect(root.classList.contains("c-g")).toBe(true);
+    store.set({ contrast: "soft" });
+    expect([root.classList.contains("c-g"), root.classList.contains("c-s")]).toEqual([false, true]);
+    detach();
+    expect(root.classList.contains("c-s")).toBe(false);
   });
 });

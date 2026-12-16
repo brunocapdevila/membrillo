@@ -18,6 +18,12 @@ export const density = styleVariants({
   comfortable: { vars: { [densityScale]: "1.25" } },
 });
 
+/**
+ * How far apart a person asks things to stand, on a root: names only. What each one sets is the
+ * theme's (`createDesignSystem` writes it under the theme's class), since the roles are its own.
+ */
+export const contrastLevel = styleVariants({ soft: {}, normal: {}, strong: {} });
+
 const gap = createVar();
 const radius = createVar();
 const canvas = createVar();
