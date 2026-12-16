@@ -284,8 +284,8 @@ const selectable = {
 export const grid = style({
   display: "grid",
   // Packed: a library holds many, and a tile says little more than a picture and a name.
-  gridTemplateColumns: "repeat(auto-fill, minmax(5.75rem, 1fr))",
-  gap: vars.space["0.5"],
+  gridTemplateColumns: "repeat(auto-fill, minmax(4.5rem, 1fr))",
+  gap: 0,
 });
 export const tile = style({
   // Light, an item as every view of the explorer lists it (a long list tires the eye less).
@@ -293,9 +293,9 @@ export const tile = style({
   position: "relative",
   display: "flex",
   flexDirection: "column",
-  gap: vars.space["1"],
+  gap: vars.space["0.5"],
   minWidth: 0,
-  padding: vars.space["1"],
+  padding: vars.space["0.5"],
   borderRadius: vars.radius.md,
   userSelect: "none",
   ...selectable,
@@ -321,11 +321,11 @@ export const picture = style({
   display: "grid",
   placeItems: "center",
   width: "100%",
-  aspectRatio: "4 / 3",
+  aspectRatio: "3 / 2",
   borderRadius: vars.radius.sm,
   background: vars.color.role.raised,
   color: vars.color.fgMuted,
-  fontSize: "1.5rem",
+  fontSize: "1.25rem",
   objectFit: "cover",
 });
 export const tileFoot = style({
@@ -334,7 +334,8 @@ export const tileFoot = style({
   alignItems: "center",
   gap: "2px",
   minWidth: 0,
-  fontSize: vars.font.size.sm,
+  fontSize: vars.font.size.xs,
+  lineHeight: 1.3,
 });
 /**
  * What a tile offers (its star, its actions): over its name's end, out of sight until the tile
