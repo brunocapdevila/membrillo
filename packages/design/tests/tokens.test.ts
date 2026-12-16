@@ -13,7 +13,8 @@ describe("a design system", () => {
 
   it("regenerates the colours of a changed seed, and only those", () => {
     const tokens = resolveTokens({ seeds: { accentHue: 20 } });
-    expect(tokens.color.palette.accent[500]).toMatch(/ 20\)$/);
+    // Within the ramp's lean of its seed (a few degrees along the ramp).
+    expect(Number(/ ([\d.]+)\)$/.exec(tokens.color.palette.accent[500])?.[1])).toBeCloseTo(20, 0);
     expect(tokens.color.intent.accent).not.toEqual(stockTokens.color.intent.accent);
     expect(tokens.color.palette.neutral).toEqual(stockTokens.color.palette.neutral);
     expect(tokens.color.surface).toEqual(stockTokens.color.surface);

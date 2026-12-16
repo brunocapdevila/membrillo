@@ -127,11 +127,14 @@ How far apart things stand is one number of a theme, as its hues are: a `contras
 
 The ramps are OKLCH, from seeds, with fills solved for contrast: sound. Missing, and added here:
 
-- **Chroma by the gamut.** One chroma curve serves every hue, peaking at mid lightness; a yellow is most
-  vivid light and a blue dark. A ramp's chroma becomes a share of what the screen can show at that hue and
-  lightness, so no step clips and none is duller than it could be.
-- **A hue that drifts.** A ramp keeps one hue from light to dark, and a fixed hue seems to change as it
-  darkens (a blue turning purple). A few degrees of drift along the ramp, warmer lights and cooler darks.
+- **Chroma by the gamut.** One chroma curve served every hue, peaking at mid lightness; a yellow is most
+  vivid light and a blue dark. As built (0.6.0, `rampColor`): the curve's peak sits between the middle and
+  where the screen shows the hue most vivid (a yellow's at 0.78, a blue's at 0.47), and a step's chroma is
+  never more than the screen shows there, so none clips. Not a plain share of the gamut: that makes a
+  yellow's 50 and 100 steps too loud to be grounds.
+- **A hue that drifts.** A ramp kept one hue from light to dark. As built (`rampHue`): up to 6 degrees
+  towards yellow in the lights and away from it in the darks (a red's tints orange, its shades crimson),
+  none at a yellow or its opposite.
 - **Vivid reads brighter.** A saturated colour looks lighter than a grey of its lightness. Where colours sit
   side by side as equals (clips, badges), their lightness is corrected for it, so none shouts.
 - **A palette of categories.** Track colours are generated, not written in a studio: n hues equally loud,
@@ -139,6 +142,9 @@ The ramps are OKLCH, from seeds, with fills solved for contrast: sound. Missing,
 - **Dark by its own rules.** Less chroma on dark surfaces, accents retuned for a dark ground, not light's ramp
   read at other steps.
 - **Wide gamut.** Colours computed for Display P3 where the screen has it, sRGB as the fallback.
+
+Not built: dark's own chroma and accents beyond what the roles and the hint already do, and Display P3
+(every colour twice, behind a media query: its own change).
 
 Tests: no step of a ramp outside its gamut; categories a minimum apart, for normal and colour-blind vision;
 categories within a band of perceived lightness.
