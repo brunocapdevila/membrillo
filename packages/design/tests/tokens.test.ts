@@ -158,4 +158,13 @@ describe("dark's chroma", () => {
     expect(parts(grey.accent.text, "dark").chroma).toBe(0);
     expect(parts(grey.accent.solid, "light").chroma).toBeGreaterThan(0.1);
   });
+
+  it("is kept to a share: over 1 is 1, under 0 is 0, undefined is stock's", () => {
+    const of = (darkChroma: number | undefined) =>
+      resolveTokens({ seeds: { darkChroma } as never }).color.intent.accent.solid;
+    expect(of(1.2)).toBe(of(1));
+    expect(of(-0.5)).toBe(of(0));
+    expect(of(undefined)).toBe(stockTokens.color.intent.accent.solid);
+    expect(of(Number.NaN)).toBe(stockTokens.color.intent.accent.solid);
+  });
 });

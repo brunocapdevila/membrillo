@@ -88,7 +88,12 @@ const storageKey = "membrillo-design-system-edits";
 export function loadEdits(): Edits {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved) return { ...startFrom("stock"), ...(JSON.parse(saved) as Partial<Edits>) };
+    if (saved) {
+      const stock = startFrom("stock");
+      const edits = JSON.parse(saved) as Partial<Edits>;
+      // Its seeds over stock's: a seed newer than what was saved has stock's value.
+      return { ...stock, ...edits, seeds: { ...stock.seeds, ...edits.seeds } };
+    }
   } catch {
     // No storage, or something unreadable in it: start from stock.
   }

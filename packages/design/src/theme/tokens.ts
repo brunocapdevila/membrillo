@@ -246,11 +246,15 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
   };
   const chroma = (intent: Intent) =>
     intent === "accent" ? seeds.accentChroma : seeds.intentChroma;
+  // A share, whatever is written: over 1 would leave the screen, under 0 is no colour, and a
+  // seed left undefined (or not a number) is stock's.
+  const asked = Number.isFinite(seeds.darkChroma) ? seeds.darkChroma : stockSeeds.darkChroma;
+  const dark = Math.min(1, Math.max(0, asked));
   const palette = { neutral } as Record<"neutral" | Intent, Ramp>;
   const intent = {} as Record<Intent, ReturnType<typeof intentFrom>>;
   for (const name of intentNames) {
     palette[name] = ramp(hues[name], chroma(name));
-    intent[name] = intentFrom(palette[name], hues[name], chroma(name), seeds.darkChroma);
+    intent[name] = intentFrom(palette[name], hues[name], chroma(name), dark);
   }
   const scale = refs.densityScale;
   const raised = (level: keyof typeof elevations) =>
