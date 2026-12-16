@@ -130,3 +130,32 @@ describe("text levels under their two names", () => {
     expect(() => resolveTokens({ seeds: { neutralHue: -30 } })).not.toThrow();
   });
 });
+
+describe("dark's chroma", () => {
+  const parts = (color: string, mode: "light" | "dark") => {
+    const [light, dark] = /light-dark\((oklch\([^)]*\)), (oklch\([^)]*\))\)/.exec(color)!.slice(1);
+    const [, lightness, chroma] = /oklch\(([\d.]+) ([\d.]+)/.exec(
+      mode === "light" ? light! : dark!,
+    )!;
+    return { lightness: Number(lightness), chroma: Number(chroma) };
+  };
+
+  it("is a share of light's on fills, text and borders, and leaves light alone", () => {
+    const full = resolveTokens({ seeds: { darkChroma: 1 } }).color.intent;
+    const stock = stockTokens.color.intent;
+    for (const name of ["accent", "danger", "warning", "success", "info"] as const)
+      for (const part of ["solid", "solidHover", "solidActive", "text", "border"] as const) {
+        expect(parts(stock[name][part], "light")).toEqual(parts(full[name][part], "light"));
+        expect(parts(stock[name][part], "dark").chroma, `${name} ${part}`).toBeLessThan(
+          parts(full[name][part], "dark").chroma,
+        );
+      }
+  });
+
+  it("at 0 leaves dark's intents grey, and its fills still read", () => {
+    const grey = resolveTokens({ seeds: { darkChroma: 0 } }).color.intent;
+    expect(parts(grey.accent.solid, "dark").chroma).toBe(0);
+    expect(parts(grey.accent.text, "dark").chroma).toBe(0);
+    expect(parts(grey.accent.solid, "light").chroma).toBeGreaterThan(0.1);
+  });
+});

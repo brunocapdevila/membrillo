@@ -171,6 +171,7 @@ export function ThemeEditor({
         {seed("neutralHue", "Neutral hue", 360, 1)}
         {seed("neutralChroma", "Neutral tint", 0.05, 0.001)}
         {seed("intentChroma", "Intent chroma", 0.3, 0.005)}
+        {seed("darkChroma", "Dark chroma", 1, 0.01)}
         {seed("surfaceStep", "Surface step", 0.06, 0.001)}
         {seed("contrast", "Contrast", 1.5, 0.05)}
       </Foldout>

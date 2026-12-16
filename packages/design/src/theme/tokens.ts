@@ -20,6 +20,12 @@ export interface Seeds {
   infoHue: number;
   /** Chroma of the danger, warning, success and info ramps. */
   intentChroma: number;
+  /**
+   * How much of their chroma the accent and the intents keep in dark mode, 0 to 1: a colour on
+   * a dark ground glows, and reads as loud as a more vivid one on white. 1 is light's ramps
+   * read as they are.
+   */
+  darkChroma: number;
   /** Lightness between two nested surfaces, 0 to 1: the numbered surfaces', until each is a role. */
   surfaceStep: number;
   /**
@@ -41,6 +47,7 @@ export const stockSeeds: Seeds = {
   successHue: 150,
   infoHue: 230,
   intentChroma: 0.16,
+  darkChroma: 0.85,
   surfaceStep: 0.022,
   contrast: 1,
   glassOpacity: 1,
@@ -61,23 +68,24 @@ export type Intent = (typeof intentNames)[number];
  * dark mode the surface is a faint tint, not the ramp's darkest (and most
  * saturated) step.
  */
-const intentFrom = (r: Ramp, hue: number, chroma: number) => {
+const intentFrom = (r: Ramp, hue: number, chroma: number, darkChroma: number) => {
   const onSolid = oklch(0.99, 0, 0);
   const along = (lightness: number) => rampColor(hue, chroma, lightness);
+  // Dark's own ramp: the same hue with `darkChroma` of its chroma, for what is drawn on dark.
+  const alongDark = (lightness: number) => rampColor(hue, chroma, lightness, darkChroma);
   // The fill keeps its text at AA in both modes: the ramp's 600 step (light) and 500 (dark),
   // darkened along the ramp only as far as that takes. Hovered and pressed, a little darker still.
-  const [light, dark] = ([600, 500] as const).map((step) =>
-    lightnessFor(onSolid, lightnessOf[step], along, 4.5),
-  ) as [number, number];
-  const fill = (darker: number) => lightDark(along(light - darker), along(dark - darker));
+  const light = lightnessFor(onSolid, lightnessOf[600], along, 4.5);
+  const dark = lightnessFor(onSolid, lightnessOf[500], alongDark, 4.5);
+  const fill = (darker: number) => lightDark(along(light - darker), alongDark(dark - darker));
   return {
     solid: fill(0),
     solidHover: fill(0.04),
     solidActive: fill(0.08),
     onSolid,
-    text: lightDark(r[700], r[300]),
+    text: lightDark(r[700], alongDark(lightnessOf[300])),
     surface: lightDark(r[50], oklch(0.25, chroma * 0.25, hue)),
-    border: lightDark(r[200], r[800]),
+    border: lightDark(r[200], alongDark(lightnessOf[800])),
   };
 };
 
@@ -242,7 +250,7 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
   const intent = {} as Record<Intent, ReturnType<typeof intentFrom>>;
   for (const name of intentNames) {
     palette[name] = ramp(hues[name], chroma(name));
-    intent[name] = intentFrom(palette[name], hues[name], chroma(name));
+    intent[name] = intentFrom(palette[name], hues[name], chroma(name), seeds.darkChroma);
   }
   const scale = refs.densityScale;
   const raised = (level: keyof typeof elevations) =>

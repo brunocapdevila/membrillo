@@ -89,14 +89,16 @@ function fadeAt(hue: number, lightness: number): number {
 /**
  * A ramp's colour at any lightness, not only at its steps: its hue leaning as `rampHue` says,
  * its chroma faded as `fadeAt` says and never more than an sRGB screen shows there, so no step
- * is clipped by the browser to another colour.
+ * is clipped by the browser to another colour. `share` keeps that much of the result: a quieter
+ * ramp of the same shape (dark mode's), where a smaller seed would change nothing at a step the
+ * screen already limits.
  */
-export function rampColor(hue: number, chroma: number, lightness: number): string {
+export function rampColor(hue: number, chroma: number, lightness: number, share = 1): string {
   // The hue and lightness as written (rounded), so what is written is what was measured; and a
   // hair inside the edge, where the search for it ends.
   const at = round(rampHue(hue, lightness), 2);
   const most = Math.max(0, Math.floor((maxChroma(round(lightness, 4), at) - 0.001) * 1e4) / 1e4);
-  return oklch(lightness, Math.min(chroma * fadeAt(hue, lightness), most), at);
+  return oklch(lightness, Math.min(chroma * fadeAt(hue, lightness), most) * share, at);
 }
 
 /** A value that follows the colour scheme: `light` in light mode, `dark` in dark. */
