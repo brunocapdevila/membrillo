@@ -283,8 +283,9 @@ const selectable = {
 
 export const grid = style({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))",
-  gap: vars.space["2"],
+  // Packed: a library holds many, and a tile says little more than a picture and a name.
+  gridTemplateColumns: "repeat(auto-fill, minmax(5.75rem, 1fr))",
+  gap: vars.space["0.5"],
 });
 export const tile = style({
   // Light, an item as every view of the explorer lists it (a long list tires the eye less).
@@ -320,11 +321,11 @@ export const picture = style({
   display: "grid",
   placeItems: "center",
   width: "100%",
-  aspectRatio: "3 / 2",
+  aspectRatio: "4 / 3",
   borderRadius: vars.radius.sm,
   background: vars.color.role.raised,
   color: vars.color.fgMuted,
-  fontSize: "2rem",
+  fontSize: "1.5rem",
   objectFit: "cover",
 });
 export const tileFoot = style({
@@ -333,6 +334,28 @@ export const tileFoot = style({
   alignItems: "center",
   gap: "2px",
   minWidth: 0,
+  fontSize: vars.font.size.sm,
+});
+/**
+ * What a tile offers (its star, its actions): over its name's end, out of sight until the tile
+ * is pointed at, chosen or holds the focus, so the name has the tile's width. A star that is on
+ * stays, and a menu that is open; where nothing hovers (a touch screen) they are always there.
+ */
+export const tileQuiet = style({
+  position: "absolute",
+  insetInlineEnd: 0,
+  insetBlock: 0,
+  display: "inline-flex",
+  alignItems: "center",
+  borderRadius: vars.radius.sm,
+  background: vars.color.role.panel,
+  opacity: 0,
+  selectors: {
+    [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: { opacity: 1 },
+    '&:has([aria-pressed="true"]), &:has([aria-expanded="true"])': { opacity: 1 },
+    "&:empty": { display: "none" },
+  },
+  "@media": { "(hover: none)": { position: "static", opacity: 1, background: "none" } },
 });
 export const name = style({
   flex: 1,

@@ -527,8 +527,10 @@ function gridTile<R extends Resource>({
         <span className={css.name} title={resource.name}>
           {resource.name}
         </span>
-        {star(resource, starred, false)}
-        {ownButtons(actionsOf?.(resource, selection))}
+        <span className={css.tileQuiet}>
+          {star(resource, starred, false)}
+          {ownButtons(actionsOf?.(resource, selection))}
+        </span>
       </div>
       {resource.description && <span className={css.description}>{resource.description}</span>}
       {detailOf?.(resource)}
