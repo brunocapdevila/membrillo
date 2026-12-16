@@ -1,6 +1,6 @@
 {
   "name": "@membrillo/design",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
   "keywords": [
     "css",
@@ -40,6 +40,7 @@
     "./theme/stock": "./src/theme/stock.css.ts",
     "./theme/tokens": "./src/theme/tokens.ts",
     "./theme/palette": "./src/theme/palette.ts",
+    "./theme/categories": "./src/theme/categories.ts",
     "./theme/contrast": "./src/theme/contrast.ts",
     "./styles": "./src/styles/index.ts",
     "./styles/focus": "./src/styles/focus.ts",
@@ -71,6 +72,10 @@
       "./theme/palette": {
         "types": "./dist/theme/palette.d.mts",
         "import": "./dist/theme/palette.mjs"
+      },
+      "./theme/categories": {
+        "types": "./dist/theme/categories.d.mts",
+        "import": "./dist/theme/categories.mjs"
       },
       "./theme/contrast": {
         "types": "./dist/theme/contrast.d.mts",

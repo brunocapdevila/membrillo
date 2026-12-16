@@ -19,6 +19,7 @@ export default defineConfig({
       "theme/stock": "src/theme/stock.css.ts",
       "theme/tokens": "src/theme/tokens.ts",
       "theme/palette": "src/theme/palette.ts",
+      "theme/categories": "src/theme/categories.ts",
       "theme/contrast": "src/theme/contrast.ts",
       "styles/index": "src/styles/index.ts",
       "styles/focus": "src/styles/focus.ts",
