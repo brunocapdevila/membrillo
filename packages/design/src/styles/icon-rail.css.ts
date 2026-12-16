@@ -44,12 +44,10 @@ export const iconRailItem = style([
   {
     fontSize: vars.size.icon.md,
     selectors: {
+      // On is a selection: the accent's wash and text, as a selected row's.
       '&:is([aria-pressed="true"], [aria-expanded="true"])': {
-        color: vars.color.fg,
-        background: vars.color.state.hover,
-      },
-      '&:is([aria-pressed="true"], [aria-expanded="true"])[data-hovered]': {
-        background: vars.color.state.pressed,
+        color: vars.color.intent.accent.text,
+        background: vars.color.intent.accent.surface,
       },
     },
   },

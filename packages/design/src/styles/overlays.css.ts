@@ -15,14 +15,14 @@ export const tooltip = style({
   fontFamily: vars.font.family.ui,
   paddingBlock: vars.space["1"],
   paddingInline: vars.space["2"],
-  color: vars.color.fg,
-  background: vars.color.glass,
-  backdropFilter: vars.backdrop.glass,
-  WebkitBackdropFilter: vars.backdrop.glass,
-  border: `${vars.border.thin} solid ${vars.color.glassEdge}`,
+  // A label, not a surface to work in: the text's colour as its ground, so it stands off
+  // whatever it is over, in either mode, with no line round it.
+  color: vars.color.role.raised,
+  background: vars.color.fg,
   borderRadius: vars.radius.md,
   boxShadow: vars.shadow.low,
   fontSize: vars.font.size.xs,
+  fontWeight: vars.font.weight.medium,
   selectors: {
     "&[data-entering]": { animation: `${fade} ${vars.motion.duration.fast}` },
     "&[data-exiting]": { animation: `${fade} ${vars.motion.duration.fast} reverse` },

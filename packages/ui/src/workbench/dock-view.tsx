@@ -993,6 +993,17 @@ function SidebarRail({
   );
   if (!panels.length && !sidebar.railEnd) return null;
   const side = sidebar.side ?? "left";
+  const atEnd = (id: string) => sidebar.endPanels?.includes(id) ?? false;
+  const button = (id: string) => (
+    <RailButton
+      key={id}
+      id={id}
+      expanded={sidebarPanelIsOpen(layout, sidebar, id)}
+      sidebar={sidebar}
+      context={context}
+    />
+  );
+  const last = (sidebar.endPanels ?? []).filter((id) => panels.includes(id));
   return (
     <IconRail
       className={css.panelRail}
@@ -1001,21 +1012,10 @@ function SidebarRail({
       data-sidebar={sidebar.id}
       data-side={side}
     >
-      {panels.map((id) => (
-        <RailButton
-          key={id}
-          id={id}
-          expanded={sidebarPanelIsOpen(layout, sidebar, id)}
-          sidebar={sidebar}
-          context={context}
-        />
-      ))}
-      {sidebar.railEnd && (
-        <>
-          <IconRailSpacer />
-          {sidebar.railEnd}
-        </>
-      )}
+      {panels.filter((id) => !atEnd(id)).map(button)}
+      {(last.length > 0 || sidebar.railEnd) && <IconRailSpacer />}
+      {last.map(button)}
+      {sidebar.railEnd}
     </IconRail>
   );
 }

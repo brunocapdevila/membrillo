@@ -31,6 +31,11 @@ export interface DockSidebar {
   /** Accessible name of the rail. */
   label?: string;
   /**
+   * Those of its panels whose items stand at the rail's end, apart from the others (help, an
+   * account): in this order, above `railEnd`.
+   */
+  endPanels?: readonly string[];
+  /**
    * Items of the app's own at the rail's end, under its panels' (`IconRailItem`s: settings, help):
    * there whatever is docked, so the rail shows even with no panel in it.
    */

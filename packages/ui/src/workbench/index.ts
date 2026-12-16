@@ -83,6 +83,7 @@ export {
   type MenuEntry,
   type MenuSpec,
 } from "./menu-bar.tsx";
+export { CommandRailItem } from "./command-rail-item.tsx";
 export { StatusBar, Workbench, type WorkbenchProps } from "./shell.tsx";
 export {
   firstKeybinding,
