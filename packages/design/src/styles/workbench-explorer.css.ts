@@ -483,18 +483,31 @@ export const treeLine = style({
   background: "none",
 });
 /**
- * A level of indent: as wide as a twisty and placed as one, so its hairline runs down from the
- * twisty of the folder the row is inside.
+ * A level of indent: as wide as a row's picture and placed as one, so its hairline runs down
+ * from the folder the row is inside.
  */
 export const treeGuide = style({
   alignSelf: "stretch",
   flexShrink: 0,
-  width: "1rem",
+  width: "1.25rem",
   // The stronger line: a hairline of the border's own tone is lost on a panel.
   backgroundImage: `linear-gradient(${vars.color.borderStrong}, ${vars.color.borderStrong})`,
   backgroundSize: "1px 100%",
   backgroundPosition: "center",
   backgroundRepeat: "no-repeat",
+});
+/** A folder's picture as the button that folds it: no chevron beside it, a column won. */
+export const treeFolderToggle = style({
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  border: "none",
+  padding: 0,
+  borderRadius: vars.radius.sm,
+  background: "none",
+  color: "inherit",
+  cursor: "pointer",
+  selectors: { "&:hover": { background: vars.color.state.hover } },
 });
 /** A folder's name: as light as what it holds (its icon says it is a folder). */
 export const treeFolderName = style({ fontWeight: vars.font.weight.extralight });

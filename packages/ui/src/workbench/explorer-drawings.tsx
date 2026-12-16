@@ -196,7 +196,6 @@ function treeLine<R extends Resource>({
   return (
     <div className={css.treeLine}>
       {treeGuides(level ?? 1)}
-      <span className={css.twisty} />
       {keyboardDrag(resource)}
       {picture({ kind: "resource", resource }, css.treeThumb, false, true)}
       <span className={css.rowName} title={resource.description}>
@@ -287,14 +286,14 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
                 {treeGuides(level)}
                 <AriaButton
                   slot="chevron"
-                  className={css.twisty}
+                  className={css.treeFolderToggle}
                   // A quick second click folds back: it does not go into the folder.
                   onDoubleClick={ownDoubleClick}
                   aria-label={isExpanded ? `Fold ${folder.name}` : `Unfold ${folder.name}`}
                 >
-                  <FoldChevron open={isExpanded} />
+                  {/* The folder is its own twisty: open or closed, drawn so. */}
+                  {picture(entry, css.treeThumb, isExpanded, true)}
                 </AriaButton>
-                {picture(entry, css.treeThumb, isExpanded, true)}
                 {keyboardDrag()}
                 <span className={`${css.name} ${css.treeFolderName}`}>{folder.name}</span>
               </div>
