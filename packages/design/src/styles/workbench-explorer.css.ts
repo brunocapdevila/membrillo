@@ -300,11 +300,11 @@ export const tile = style({
   userSelect: "none",
   ...selectable,
 });
-/** A tile's badges, on its picture's top right corner. */
+/** A tile's badges, on its picture's top start corner: its actions have the other. */
 export const tileBadges = style({
   position: "absolute",
-  top: `calc(${vars.space["1"]} + 4px)`,
-  right: `calc(${vars.space["1"]} + 4px)`,
+  top: `calc(${vars.space["0.5"]} + 3px)`,
+  insetInlineStart: `calc(${vars.space["0.5"]} + 3px)`,
   display: "flex",
   gap: "2px",
   pointerEvents: "none",
@@ -338,26 +338,29 @@ export const tileFoot = style({
   lineHeight: 1.3,
 });
 /**
- * What a tile offers (its star, its actions): over its name's end, out of sight until the tile
- * is pointed at, chosen or holds the focus, so the name has the tile's width. A star that is on
- * stays, and a menu that is open; where nothing hovers (a touch screen) they are always there.
+ * What a tile offers (its star, its actions): on its picture's top corner, out of sight until
+ * the tile is pointed at, chosen or holds the focus, so its name keeps the tile's width. A star
+ * that is on stays, and a menu that is open; where nothing hovers (a touch screen) they are
+ * always there.
  */
 export const tileQuiet = style({
   position: "absolute",
-  insetInlineEnd: 0,
-  insetBlock: 0,
+  top: `calc(${vars.space["0.5"]} + 2px)`,
+  insetInlineEnd: `calc(${vars.space["0.5"]} + 2px)`,
   display: "inline-flex",
   alignItems: "center",
   borderRadius: vars.radius.sm,
-  background: vars.color.role.panel,
+  // Its own ground over the picture, whatever is drawn there.
+  background: `color-mix(in oklch, ${vars.color.role.panel} 88%, transparent)`,
   opacity: 0,
   selectors: {
     [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: { opacity: 1 },
     '&:has([aria-pressed="true"]), &:has([aria-expanded="true"])': { opacity: 1 },
     "&:empty": { display: "none" },
   },
-  "@media": { "(hover: none)": { position: "static", opacity: 1, background: "none" } },
+  "@media": { "(hover: none)": { opacity: 1 } },
 });
+
 export const name = style({
   flex: 1,
   minWidth: 0,
@@ -473,7 +476,8 @@ export const treeRow = style({
 export const treeLine = style({
   position: "relative",
   ...row,
-  minHeight: vars.size.row,
+  // Closer than a list's rows: a tree is read down its names, many at once.
+  minHeight: `calc(${vars.size.row} - 6px)`,
   gap: vars.space["1"],
   background: "none",
 });
@@ -485,7 +489,8 @@ export const treeGuide = style({
   alignSelf: "stretch",
   flexShrink: 0,
   width: "1rem",
-  backgroundImage: `linear-gradient(${vars.color.border}, ${vars.color.border})`,
+  // The stronger line: a hairline of the border's own tone is lost on a panel.
+  backgroundImage: `linear-gradient(${vars.color.borderStrong}, ${vars.color.borderStrong})`,
   backgroundSize: "1px 100%",
   backgroundPosition: "center",
   backgroundRepeat: "no-repeat",

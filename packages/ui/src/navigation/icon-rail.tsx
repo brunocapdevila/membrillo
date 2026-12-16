@@ -27,7 +27,7 @@ type Side = "left" | "right" | "top" | "bottom";
 /** What a rail tells its items: where their tooltips open, and how soon. */
 const RailContext = createContext<{ tooltip: Side; delay: number }>({
   tooltip: "right",
-  delay: 150,
+  delay: 500,
 });
 
 export interface IconRailProps extends Omit<ToolbarProps, "className" | "orientation"> {
@@ -38,7 +38,7 @@ export interface IconRailProps extends Omit<ToolbarProps, "className" | "orienta
    * a horizontal one, unless given.
    */
   side?: Side;
-  /** How long the pointer rests on an item before its tooltip, in milliseconds: 150 unless given. */
+  /** How long the pointer rests on an item before its tooltip, in milliseconds: 500 unless given. */
   tooltipDelay?: number;
   className?: string;
   children?: ReactNode;
@@ -49,7 +49,7 @@ const away: Record<Side, Side> = { left: "right", right: "left", top: "bottom", 
 export function IconRail({
   orientation = "vertical",
   side = orientation === "vertical" ? "left" : "top",
-  tooltipDelay = 150,
+  tooltipDelay = 500,
   className,
   children,
   ...props

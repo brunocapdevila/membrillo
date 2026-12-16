@@ -522,14 +522,15 @@ function gridTile<R extends Resource>({
     <>
       {picture({ kind: "resource", resource }, css.picture)}
       {badges(resource, true)}
+      {/* On the picture, where there is room: the name keeps the tile's width. */}
+      <span className={css.tileQuiet}>
+        {star(resource, starred, false)}
+        {ownButtons(actionsOf?.(resource, selection))}
+      </span>
       <div className={css.tileFoot}>
         {keyboardDrag(resource)}
         <span className={css.name} title={resource.name}>
           {resource.name}
-        </span>
-        <span className={css.tileQuiet}>
-          {star(resource, starred, false)}
-          {ownButtons(actionsOf?.(resource, selection))}
         </span>
       </div>
       {resource.description && <span className={css.description}>{resource.description}</span>}
