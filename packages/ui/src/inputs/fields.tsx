@@ -61,7 +61,15 @@ import { useControlledState } from "../look/controlled-state.ts";
 import { ChoiceFilter } from "./choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "../overlays/popover.tsx";
-import { nearestPreset, presetStep, steppedValue } from "./number-keys.ts";
+import {
+  decimalsOf,
+  nearestPreset,
+  nudgeDecimals,
+  nudgedValue,
+  ownDecimals,
+  presetStep,
+  steppedValue,
+} from "./number-keys.ts";
 import { Icon } from "../icons/icon.tsx";
 import { lucideNodes } from "../icons/lucide-nodes.ts";
 
@@ -114,7 +122,13 @@ export type NumberFieldProps = AriaNumberFieldProps &
   FieldParts & {
     /** Increment and decrement buttons inside the box; off, as in most editors. */
     steppers?: boolean;
-    /** Value per pixel dragged on the label; `step`, or 1, by default. */
+    /**
+     * How far its arrow keys, its − and + move it (ten times as far with Shift), and its label a
+     * pixel. Unlike `step`, no grid: a value between two nudges is shown, typed and kept as it is.
+     * Its wheel is off. In place of `step`; `presets` go before it.
+     */
+    nudge?: number;
+    /** Value per pixel dragged on the label; `step` or `nudge`, or 1, by default. */
     scrubStep?: number;
     /** Shown while it has no value: "—" for values that differ across a selection. */
     placeholder?: string;
@@ -151,6 +165,7 @@ export function NumberField({
   minValue,
   maxValue,
   step,
+  nudge: nudgeBy,
   className,
   formatOptions,
   presets,
@@ -160,17 +175,30 @@ export function NumberField({
   const preset = presets !== undefined && presets.length > 0 ? presets : undefined;
   /** What it is set to, on a preset when it has them. */
   const setCurrent = (next: number) => setOwn(preset ? nearestPreset(next, preset) : next);
+  /** How far a step goes where it is no grid; the presets' own steps go before it. */
+  const nudge = preset === undefined && nudgeBy !== undefined && nudgeBy > 0 ? nudgeBy : undefined;
+  const shownDecimals =
+    formatOptions?.maximumFractionDigits ??
+    Math.min(100, Math.max(ownDecimals, decimalsOf(nudge ?? 1)));
   const lowest = preset ? Math.min(...preset) : minValue;
   const highest = preset ? Math.max(...preset) : maxValue;
-  const below = preset ? presetStep(current, -1, preset) : null;
-  const above = preset ? presetStep(current, 1, preset) : null;
+  /** Where its own − and + go: the next preset, or a nudge away; null at the end. */
+  const toward = (direction: 1 | -1) => {
+    if (preset) return presetStep(current, direction, preset);
+    if (nudge === undefined) return null;
+    const key = { key: direction > 0 ? "ArrowUp" : "ArrowDown", shiftKey: false };
+    const next = nudgedValue(current, key, nudge, { minValue, maxValue });
+    return next === current ? null : next;
+  };
+  const below = toward(-1);
+  const above = toward(1);
   const start = useRef({ value: 0, dragged: 0 });
   /** The field's own state, as React Aria keeps it: what is typed, committed with Shift's arrows. */
   const fieldState = useRef<NumberFieldState | null>(null);
   /** Whether something was typed since the last step: what Shift's arrows commit first. */
   const typed = useRef(false);
-  const perPixel = scrubStep ?? step ?? 1;
-  const decimals = Math.max(0, -Math.floor(Math.log10(perPixel)));
+  const perPixel = scrubStep ?? nudge ?? step ?? 1;
+  const coarse = Math.max(0, -Math.floor(Math.log10(perPixel)));
   /** Scrubbed by the pointer since it went down: the click its release makes is not the label's. */
   const scrubbed = useRef(false);
   const { moveProps } = useMove({
@@ -184,6 +212,8 @@ export function NumberField({
       start.current.dragged += deltaX * rate;
       const raw = start.current.value + start.current.dragged * perPixel;
       const clamped = Math.min(maxValue ?? Infinity, Math.max(minValue ?? -Infinity, raw));
+      // A nudge has no grid: the value it started at keeps its decimals.
+      const decimals = nudge === undefined ? coarse : nudgeDecimals(start.current.value, perPixel);
       // `|| 0`: dragged back across zero, a negative zero would show as "-0".
       setCurrent(Number(clamped.toFixed(decimals + (altKey ? 1 : 0))) || 0);
     },
@@ -191,7 +221,12 @@ export function NumberField({
   return (
     <AriaNumberField
       {...props}
-      formatOptions={{ ...plainNumber, ...formatOptions }}
+      formatOptions={{
+        ...plainNumber,
+        // All it keeps, shown: what is left out of sight would be lost when the field is left.
+        ...(nudge !== undefined && { maximumFractionDigits: shownDecimals }),
+        ...formatOptions,
+      }}
       value={current}
       onDoubleClick={(event) => {
         props.onDoubleClick?.(event);
@@ -204,12 +239,16 @@ export function NumberField({
           event.preventDefault();
         }
       }}
-      onChange={setCurrent}
+      onChange={(next) => {
+        // Left with nothing new typed, it commits what it shows: the value as it is, rounded.
+        const same = nudge !== undefined && Number(current.toFixed(shownDecimals)) === next;
+        if (!same) setCurrent(next);
+      }}
       minValue={lowest}
       maxValue={highest}
-      // A wheel goes by `step`, which a preset puts back: presets are stepped by − and +.
-      isWheelDisabled={preset ? true : props.isWheelDisabled}
-      step={step}
+      // A wheel goes by `step`, which a preset puts back and a nudge has none of.
+      isWheelDisabled={preset || nudge !== undefined ? true : props.isWheelDisabled}
+      step={nudge === undefined ? step : undefined}
       className={withClass(field({ layout }), className)}
     >
       <FieldState into={fieldState} />
@@ -254,6 +293,21 @@ export function NumberField({
             setTimeout(() => next !== null && setCurrent(next), 0);
             return;
           }
+          if (nudge !== undefined) {
+            // From what was typed, else the value itself: what is shown of it is rounded.
+            const from = typed.current ? state.numberValue : current;
+            const next = nudgedValue(from, event, nudge, range);
+            if (next === null) return;
+            event.preventDefault();
+            event.stopPropagation();
+            // At once, so a key held counts every press; what is typed is committed first, and the
+            // commit's value let in, or it would put the box back.
+            if (!typed.current) return setCurrent(next);
+            state.commit();
+            typed.current = false;
+            setTimeout(() => setCurrent(next), 0);
+            return;
+          }
           if (steppedValue(0, event, range) === null) return;
           event.preventDefault();
           event.stopPropagation();
@@ -274,8 +328,8 @@ export function NumberField({
           onInput={() => (typed.current = true)}
           onBlur={() => (typed.current = false)}
         />
-        {steppers && preset && (
-          // Its own buttons, not the field's slots (those go by `step`): to the next preset.
+        {steppers && (preset || nudge !== undefined) && (
+          // Its own buttons, not the field's slots (those go by `step`): to the next preset, or a nudge on.
           <ButtonContext.Provider value={noSlots}>
             <AriaButton
               className={groupButton}
@@ -295,7 +349,7 @@ export function NumberField({
             </AriaButton>
           </ButtonContext.Provider>
         )}
-        {steppers && !preset && (
+        {steppers && !preset && nudge === undefined && (
           <>
             <AriaButton slot="decrement" className={groupButton}>
               −

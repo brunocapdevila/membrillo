@@ -18,7 +18,7 @@ export interface NumberRange {
 }
 
 /** The decimals `step` is written with: 0.25 two, 5 none. */
-const decimalsOf = (step: number) => {
+export const decimalsOf = (step: number) => {
   const [, fraction = ""] = String(step).split(".");
   const exponent = /e-(\d+)$/.exec(String(step));
   return exponent ? Number(exponent[1]) + fraction.replace(/e.*$/, "").length : fraction.length;
@@ -46,6 +46,43 @@ export function steppedValue(
     Math.max(range.minValue ?? -Infinity, snapped),
   );
   return Number(clamped.toFixed(decimalsOf(step))) || 0;
+}
+
+/** The decimals a nudged value keeps of its own, beyond its nudge's: a 32-bit float's noise is past them. */
+export const ownDecimals = 6;
+
+/** The decimals a field at `value` shows and keeps, nudged by `nudge`: its own, or its nudge's when finer. */
+export const nudgeDecimals = (value: number, nudge: number) =>
+  Math.min(
+    100,
+    Math.max(
+      decimalsOf(nudge),
+      Number.isFinite(value) ? Math.min(decimalsOf(value), ownDecimals) : 0,
+    ),
+  );
+
+/**
+ * The value an arrow key moves a field at `value` to, `nudge` away (ten times as far with Shift, or
+ * by Page Up and Page Down), or null for a key it leaves to the field. Not put on a grid: 0.055 nudged by 0.01 is 0.065.
+ * Held to its range; from 0 with no number.
+ */
+export function nudgedValue(
+  value: number,
+  key: NumberKey,
+  nudge: number,
+  range: Omit<NumberRange, "step"> = {},
+): number | null {
+  const up = key.key === "ArrowUp" || key.key === "PageUp";
+  const direction = up ? 1 : key.key === "ArrowDown" || key.key === "PageDown" ? -1 : 0;
+  const times = key.shiftKey || key.key.startsWith("Page") ? 10 : 1;
+  if (direction === 0 || !(nudge > 0) || !Number.isFinite(nudge)) return null;
+  const from = Number.isNaN(value) ? 0 : value;
+  const moved = from + direction * nudge * times;
+  const held = Math.min(
+    range.maxValue ?? Infinity,
+    Math.max(range.minValue ?? -Infinity, Number(moved.toFixed(nudgeDecimals(from, nudge)))),
+  );
+  return held || 0;
 }
 
 /**
