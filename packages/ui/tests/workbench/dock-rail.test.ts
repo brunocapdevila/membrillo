@@ -174,6 +174,21 @@ it("puts a sidebar's own items at its rail's end, after its panels', and keeps t
   expect(names()).toEqual(["Collapse Library", "Show Profile", "Settings"]);
   await act(async () => root.unmount());
   container.remove();
+  // A panel named in `endPanels` stands at the end, before the sidebar's own items.
+  await render(
+    h(DockView, {
+      layout: {
+        root: split("s", "row", [sidebarGroup(left), tabs("centre", ["editor"])]),
+        floating: [],
+      },
+      onLayoutChange: () => {},
+      panels,
+      sidebars: [{ ...withEnd, endPanels: ["library"] }],
+    }),
+  );
+  expect(names()).toEqual(["Show Profile", "Collapse Library", "Settings"]);
+  await act(async () => root.unmount());
+  container.remove();
   const none: DockSidebar = { id: "left", panels: [], railEnd: settings };
   await render(
     h(DockView, {
