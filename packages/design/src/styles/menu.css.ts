@@ -66,6 +66,21 @@ export const menuTrailing = style({
   paddingLeft: vars.space["4"],
   opacity: vars.opacity.muted,
   fontSize: vars.font.size.xs,
+  // A `kbd` is monospace by default: the menu's own face, its keys in the cells below.
+  fontFamily: "inherit",
+  display: "inline-flex",
+  alignItems: "center",
+});
+
+/**
+ * One key of a shortcut, in a cell a glyph wide: the keys of every item's shortcut stand in the
+ * same columns from the menu's end, whatever each one's own width (⌘, S, a comma).
+ */
+export const menuKey = style({
+  display: "inline-block",
+  minWidth: "1em",
+  textAlign: "center",
+  lineHeight: 1,
 });
 
 /** The check or radio dot column of a selectable item. */

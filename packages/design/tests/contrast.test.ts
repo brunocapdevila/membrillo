@@ -12,7 +12,12 @@ import {
 } from "../src/theme/contrast.ts";
 import { rampColor } from "../src/theme/palette.ts";
 import { presets } from "../src/presets/presets.ts";
-import { resolveTokens, type DesignSystemInput, type Intent } from "../src/theme/tokens.ts";
+import {
+  resolveTokens,
+  roleNames,
+  type DesignSystemInput,
+  type Intent,
+} from "../src/theme/tokens.ts";
 
 const intents: Intent[] = ["accent", "danger", "warning", "success", "info"];
 
@@ -124,6 +129,47 @@ describe("contrast", () => {
       it("keeps subtle text at 3:1, for large text and hints, on every surface", () => {
         expect(worstOnSurfaces(tokens, tokens.color.fgSubtle)).toBeGreaterThanOrEqual(3);
       });
+
+      it("keeps body, muted and subtle text at their ratios on every role", () => {
+        // A theme whose surfaces are set outright has the canvas tiles always drew under them, a
+        // blend towards black no text level was ever promised on: its three own surfaces are.
+        const roles = roleNames.filter((name) => !input.color?.surface || name !== "canvas");
+        for (const role of roles.map((name) => tokens.color.role[name]))
+          for (const side of [0, 1] as const) {
+            const on = (text: string) => contrastRatio(sidesOf(text)[side], sidesOf(role)[side]);
+            expect(on(tokens.color.fg)).toBeGreaterThanOrEqual(7);
+            expect(on(tokens.color.fgMuted)).toBeGreaterThanOrEqual(4.5);
+            expect(on(tokens.color.fgSubtle)).toBeGreaterThanOrEqual(3);
+          }
+      });
+
+      it("keeps an overlay above the raised surface", () => {
+        for (const side of [0, 1] as const)
+          expect(luminance(sidesOf(tokens.color.overlay)[side])).toBeGreaterThan(
+            luminance(sidesOf(tokens.color.role.raised)[side]),
+          );
+      });
+
+      // A theme whose surfaces are set outright keeps its own colours as roles: no order promised.
+      if (!input.color?.surface)
+        for (const contrast of [0, 0.6, 1, 1.5, 3])
+          it(`parts the four roles in their order, sunk the darker in both modes, at contrast ${contrast}`, () => {
+            const { role, fg, fgMuted } = resolveTokens({
+              ...input,
+              seeds: { ...input.seeds, contrast },
+            }).color;
+            for (const side of [0, 1] as const) {
+              const tones = roleNames.map((name) => sidesOf(role[name])[side]);
+              for (let i = 1; i < tones.length; i++) {
+                expect(luminance(tones[i]!)).toBeGreaterThan(luminance(tones[i - 1]!));
+                expect(contrastRatio(tones[i]!, tones[i - 1]!)).toBeGreaterThanOrEqual(1.03);
+              }
+              for (const tone of tones) {
+                expect(contrastRatio(sidesOf(fg)[side], tone)).toBeGreaterThanOrEqual(7);
+                expect(contrastRatio(sidesOf(fgMuted)[side], tone)).toBeGreaterThanOrEqual(4.5);
+              }
+            }
+          });
 
       it("keeps overlays opaque, and clear of every surface they float over", () => {
         const [light, dark] = sidesOf(tokens.color.overlay);

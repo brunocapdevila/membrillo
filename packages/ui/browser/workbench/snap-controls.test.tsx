@@ -39,7 +39,7 @@ it("the magnet turns all on from none, and all off once any is on", () => {
   const toggled: string[] = [];
   const magnet = mount({ move: off, rotate: off, scale: off }, toggled);
   expect(magnet.getAttribute("aria-pressed")).toBe("false");
-  expect(magnet.querySelector("path")?.getAttribute("d")).toContain("a6 6 0 0 1-12 0z");
+  expect(magnet.querySelector("svg")?.getAttribute("data-icon")).toBe("magnet");
   magnet.click();
   expect(toggled).toEqual(["move", "rotate", "scale"]);
   cleanup?.();

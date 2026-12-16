@@ -27,7 +27,7 @@ export const browserColumnRow = style({
   cursor: "default",
   userSelect: "none",
   selectors: {
-    "&:hover": { background: vars.color.surface["2"] },
+    "&:hover": { background: vars.color.state.hover },
     '&[data-selected="true"]': { background: vars.color.intent.accent.surface },
     // The ring is the keyboard's: a click shows what it chose by the row's fill alone.
     '&[data-focus-visible="true"]': { ...focusRing, outlineOffset: "-2px" },
@@ -185,7 +185,7 @@ export const side = style({
   overflow: "auto",
   padding: vars.space["2"],
   borderRight: `${vars.border.thin} solid ${vars.color.border}`,
-  background: vars.color.surface["1"],
+  background: vars.color.role.panel,
   "@media": { "(max-width: 40rem)": { display: "none" } },
 });
 /** The sidebar's line, in its cell: its right edge, dragged. */
@@ -240,7 +240,7 @@ export const place = style({
   fontWeight: vars.font.weight.extralight,
   selectors: {
     ...focused,
-    "&:hover": { background: vars.color.surface["2"] },
+    "&:hover": { background: vars.color.state.hover },
     '&[aria-current="true"]': { background: vars.color.intent.accent.surface },
   },
 });
@@ -271,7 +271,7 @@ export const empty = style({
 const selectable = {
   selectors: {
     ...focused,
-    "&:hover": { background: vars.color.surface["2"] },
+    "&:hover": { background: vars.color.state.hover },
     '&[aria-selected="true"]': { background: vars.color.intent.accent.surface },
     '&[data-drop-target="true"]': {
       background: vars.color.intent.accent.surface,
@@ -322,7 +322,7 @@ export const picture = style({
   width: "100%",
   aspectRatio: "3 / 2",
   borderRadius: vars.radius.sm,
-  background: vars.color.surface["2"],
+  background: vars.color.role.raised,
   color: vars.color.fgMuted,
   fontSize: "2rem",
   objectFit: "cover",
@@ -651,7 +651,7 @@ globalStyle(`${body}[data-view="columns"] > ${main}`, {
 // Library) the group is already the tile, and a dialog's explorer stays as it is.
 const tiles = `${structures.tiles} ${explorerFill}:not(${group} ${explorerFill})`;
 const panel = {
-  background: vars.color.surface["1"],
+  background: vars.color.role.panel,
   borderRadius: structure.radius,
   border: 0,
   "@media": {

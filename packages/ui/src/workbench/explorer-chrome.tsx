@@ -11,7 +11,7 @@ import {
   ToggleGroup,
 } from "../index.ts";
 import { DropZone } from "react-aria-components";
-import { PlacesIcon, LocationIcon, GridIcon, ListIcon, TreeIcon } from "./icons.tsx";
+import { ColumnsIcon, PlacesIcon, LocationIcon, GridIcon, ListIcon, TreeIcon } from "./icons.tsx";
 import {
   back,
   forward,
@@ -364,13 +364,7 @@ function viewIcon(id: string) {
   if (id === "grid") return <GridIcon />;
   if (id === "list") return <ListIcon />;
   if (id === "tree") return <TreeIcon />;
-  if (id === "columns")
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden>
-        <rect x="2" y="2.5" width="12" height="11" rx="1" />
-        <path d="M6 2.5v11M10 2.5v11" />
-      </svg>
-    );
+  if (id === "columns") return <ColumnsIcon />;
   return undefined;
 }
 export function renderExplorerChrome<R extends Resource>(props: ChromeProps<R>) {

@@ -67,6 +67,8 @@ import {
 } from "react-aria-components";
 import { withClass } from "../look/class-names.ts";
 import { revealWithin } from "./reveal.ts";
+import { Icon } from "../icons/icon.tsx";
+import { lucideNodes } from "../icons/lucide-nodes.ts";
 
 type TabStyle = "line" | "box";
 const TabStyleContext = createContext<TabStyle>("line");
@@ -202,22 +204,7 @@ export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
  * the row opens (the › glyph, off its box's centre, shifted as it turned).
  */
 export function ChevronIcon({ style }: { style?: CSSProperties }) {
-  return (
-    <svg
-      style={style}
-      viewBox="0 0 16 16"
-      width="0.75em"
-      height="0.75em"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M6 3.5 10.5 8 6 12.5" />
-    </svg>
-  );
+  return <Icon nodes={lucideNodes["chevron-right"]} size="0.8em" style={style} />;
 }
 
 /**

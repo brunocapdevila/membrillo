@@ -17,6 +17,8 @@ import {
 } from "../index.ts";
 import { useRef } from "react";
 import * as css from "@membrillo/design/styles/workbench";
+import { Icon } from "../icons/icon.tsx";
+import { lucideNodes } from "../icons/lucide-nodes.ts";
 
 export type SnapKind = "move" | "rotate" | "scale";
 
@@ -33,27 +35,8 @@ export interface SnapControlsProps {
   inverting: string;
 }
 
-/**
- * A horseshoe magnet, in a 20 × 20 box: a thick U drawn in outline, its two poles marked off
- * across its tips, as snapping is drawn in most editors.
- */
-const magnet = "M4 3h4v7a2 2 0 0 0 4 0V3h4v7a6 6 0 0 1-12 0zM4 6.5h4M12 6.5h4";
-
-const MagnetIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d={magnet} />
-  </svg>
-);
+/** A horseshoe magnet, as snapping is drawn in most editors. */
+const MagnetIcon = () => <Icon nodes={lucideNodes.magnet} size={16} data-icon="magnet" />;
 
 const kinds = ["move", "rotate", "scale"] as const;
 

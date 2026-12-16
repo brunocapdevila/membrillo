@@ -151,6 +151,7 @@ export const contrast: DesignSystemInput = {
     focusRing: lightDark("oklch(0.45 0.2 255)", "oklch(0.8 0.15 90)"),
   },
   border: { thin: "2px", thick: "3px" },
+  icon: { stroke: "1.75px" },
   shadow: { low: "none", medium: "none", high: "none", inset: "none" },
   // A long list's rows (`extralight`) rise with the rest of the text.
   font: { weight: { extralight: "300", regular: "500", medium: "600" } },

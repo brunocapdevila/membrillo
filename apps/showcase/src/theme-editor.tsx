@@ -172,6 +172,7 @@ export function ThemeEditor({
         {seed("neutralChroma", "Neutral tint", 0.05, 0.001)}
         {seed("intentChroma", "Intent chroma", 0.3, 0.005)}
         {seed("surfaceStep", "Surface step", 0.06, 0.001)}
+        {seed("contrast", "Contrast", 1.5, 0.05)}
       </Foldout>
       <Foldout title="Status hues">
         {seed("dangerHue", "Danger", 360, 1)}

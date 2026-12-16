@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import * as css from "@membrillo/design/styles/workbench";
+import { iconStroke } from "../icons/stroke.ts";
 
 export interface ViewOverlayProps {
   /** Marks, at points of the surface it covers. */
@@ -50,7 +51,7 @@ export function CursorMark({ x, y, name, color }: CursorMarkProps) {
           d="M1.5 1.5v13l3.6-3.3 2.4 5.3 2.2-1-2.4-5.2h4.9z"
           fill={color}
           stroke="#fff"
-          strokeWidth="1.2"
+          strokeWidth={iconStroke}
           strokeLinejoin="round"
         />
       </svg>

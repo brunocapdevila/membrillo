@@ -66,6 +66,16 @@ describe("a design system", () => {
     }
   });
 
+  it("takes any colour as a surface set outright: its roles are its own, the canvas mixed by the browser", () => {
+    for (const ground of ["#f5f5f5", "light-dark(#fff, #111)", "var(--my-ground)"]) {
+      const { role } = resolveTokens({ color: { surface: { "0": ground } } }).color;
+      expect(role.well).toBe(ground);
+      expect(role.canvas).toBe(
+        `light-dark(color-mix(in oklch, ${ground}, black 8%), color-mix(in oklch, ${ground}, black 38%))`,
+      );
+    }
+  });
+
   it("makes glass the overlay, opaque in stock and at the glassOpacity seed otherwise", () => {
     expect(stockTokens.color.glass).toBe(stockTokens.color.overlay);
     const glass = resolveTokens({ seeds: { glassOpacity: 0.8, neutralHue: 60 } }).color.glass;

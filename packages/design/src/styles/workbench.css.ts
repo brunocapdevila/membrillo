@@ -131,7 +131,7 @@ export const window = style({
 const windowInner = nestedRadius(vars.radius.lg, "0px", vars.border.thin);
 
 /** A window's bars over its glass: a wash of their surface, so its glass still shows. */
-const windowWash = `color-mix(in oklch, ${vars.color.surface["2"]} 40%, transparent)`;
+const windowWash = `color-mix(in oklch, ${vars.color.role.raised} 40%, transparent)`;
 
 export const titleBar = style({
   display: "flex",
@@ -273,7 +273,7 @@ export const group = style({
   flex: "1 1 auto",
   minWidth: 0,
   minHeight: 0,
-  background: vars.color.surface["1"],
+  background: vars.color.role.panel,
   // A tile's corners; what it holds kept inside them. A squircle where the browser draws one.
   borderRadius: structure.radius,
   overflow: "hidden",
@@ -402,6 +402,9 @@ export const area = style({
   minHeight: 0,
 });
 
+/** A state's tint over the header's own tone, as one opaque fill. */
+const over = (tint: string) => `linear-gradient(${tint}, ${tint}), ${structure.header}`;
+
 export const dockTab = style([
   // A selection drawn as a background, kept under forced colours.
   forcedSelected("&[data-selected]"),
@@ -420,8 +423,8 @@ export const dockTab = style([
     selectors: {
       // Without a close button after its label, the label's own room on its end too.
       "&:not([data-closable])": { paddingInlineEnd: vars.space["3"] },
-      "&[data-hovered]": { color: vars.color.fg, background: vars.color.surface["3"] },
-      "&[data-selected]": { color: vars.color.fg, background: vars.color.surface["1"] },
+      "&[data-hovered]": { color: vars.color.fg, background: vars.color.state.hover },
+      "&[data-selected]": { color: vars.color.fg, background: vars.color.role.panel },
       [`${window} &[data-selected]`]: { background: "transparent" },
       // The focused group's tab: a bar along its top, drawn inside it. A transparent top border
       // instead would cut the corner of the end border it meets, where borders are thick.
@@ -440,10 +443,24 @@ export const dockTab = style([
         // Its close button floats over its end (below), so a pill is as wide as its label.
         position: "relative",
       },
-      [`${tiles} &[data-selected]`]: { background: vars.color.surface["2"] },
+      // A pill's fill is opaque (a tint over the header's own tone): its close button, floating
+      // over its end, takes it as its backing.
+      [`${tiles} &[data-hovered]`]: { background: over(vars.color.state.hover) },
+      [`${tiles} &[data-selected]`]: { background: over(vars.color.state.pressed) },
       [`${tiles} ${group}[data-focus-within] &[data-selected]`]: {
-        background: vars.color.surface["3"],
+        background: vars.color.role.raised,
         boxShadow: "none",
+      },
+      // A tile's only tab is its title, not a choice: no pill, its text on the tile's own margin,
+      // in line with what is under it; muted until its group has focus.
+      [`${tiles} &:only-child, ${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
+        paddingInlineStart: vars.space["1"],
+        background: structure.header,
+        fontWeight: vars.font.weight.semibold,
+      },
+      [`${tiles} &[data-selected]:only-child`]: { color: vars.color.fgMuted },
+      [`${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
+        color: vars.color.fg,
       },
     },
   },
@@ -472,7 +489,8 @@ export const tabClose = style({
       background: "inherit",
     },
     [`${tiles} ${dockTab}:not(:hover, [data-focus-visible]) &`]: { visibility: "hidden" },
-    "&:hover": { background: vars.color.surface["4"], color: vars.color.fg },
+    "&:hover": { background: vars.color.state.hover, color: vars.color.fg },
+    [`${tiles} &:hover`]: { background: over(vars.color.state.pressed) },
   },
 });
 
@@ -480,7 +498,7 @@ export const tabClose = style({
 // edge to edge with the group's, apart by the gap, their corners rounded a step smaller; a well one
 // step under the group's surface, not the canvas, between them.
 const nestedRoot = `${tiles} ${group} ${dockRoot}:not([data-sections])`;
-globalStyle(nestedRoot, { background: vars.color.surface["0"] });
+globalStyle(nestedRoot, { background: vars.color.role.well });
 // The well shows through its gaps, at rest and lit alike (its line lights down the middle).
 globalStyle(`${nestedRoot} ${gutter}`, { background: "transparent" });
 globalStyle(`${nestedRoot} ${group}`, { borderRadius: vars.radius.md });
@@ -601,7 +619,7 @@ export const viewport = style([
     overflow: "hidden",
     outline: "none",
     touchAction: "none",
-    background: vars.color.surface["0"],
+    background: vars.color.role.well,
     // Minor lines, then every fifth one stronger.
     backgroundImage: [
       `linear-gradient(${vars.color.border} 1px, transparent 1px)`,
@@ -682,6 +700,10 @@ export const viewGizmoControls = style({
   alignItems: "center",
   gap: "4px",
 });
+// Over a view, whatever is drawn in it: a button there has its own opaque ground, not a tint.
+globalStyle(`${viewGizmoControls} button:not([data-selected], [aria-pressed="true"])`, {
+  background: `linear-gradient(${vars.color.state.hover}, ${vars.color.state.hover}), ${vars.color.role.raised}`,
+});
 
 /** Snapping (`SnapControls`): its magnet and the chevron opening its panel, side by side. */
 export const snapGroup = style({ display: "inline-flex", alignItems: "center" });
@@ -713,7 +735,7 @@ export const snapKind = style({ fontSize: vars.font.size.sm, color: vars.color.f
 export const snapStep = style({ width: "6.5rem" });
 // Its buttons flat until pointed at, pressed in the accent.
 globalStyle(`${snapRow} > button`, { background: "transparent", borderColor: "transparent" });
-globalStyle(`${snapRow} > button:hover`, { background: vars.color.surface["2"] });
+globalStyle(`${snapRow} > button:hover`, { background: vars.color.state.hover });
 globalStyle(`${snapRow} > button[aria-pressed="true"]`, {
   background: vars.color.intent.accent.surface,
 });
@@ -787,10 +809,10 @@ export const panelRailIcon = style([
       [`${tiles} ${panelRail} &`]: { borderRadius: vars.radius.md },
       [`${panelRail} &[aria-expanded="true"]`]: {
         color: vars.color.fg,
-        background: vars.color.surface["3"],
+        background: vars.color.state.hover,
       },
       [`${panelRail} &[aria-expanded="true"][data-hovered]`]: {
-        background: vars.color.surface["4"],
+        background: vars.color.state.pressed,
       },
     },
   },
@@ -804,7 +826,7 @@ export const panelRailButton = style({
   borderRadius: 0,
   selectors: {
     '&[aria-expanded="true"]': {
-      background: vars.color.surface["2"],
+      background: vars.color.role.raised,
       boxShadow: `inset 2px 0 ${vars.color.intent.accent.solid}`,
     },
   },
