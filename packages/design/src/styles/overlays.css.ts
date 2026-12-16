@@ -1,4 +1,4 @@
-import { keyframes, style } from "@vanilla-extract/css";
+import { keyframes, style, globalStyle } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 
 const fade = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
@@ -28,6 +28,16 @@ export const tooltip = style({
     "&[data-exiting]": { animation: `${fade} ${vars.motion.duration.fast} reverse` },
   },
 });
+
+/**
+ * A tooltip's point: a triangle of its ground, drawn pointing down (as above its trigger) and
+ * turned to the side the tooltip opens from.
+ */
+export const tooltipArrow = style({ lineHeight: 0 });
+globalStyle(`${tooltipArrow} svg`, { display: "block", fill: vars.color.fg });
+globalStyle(`${tooltipArrow}[data-placement="bottom"] svg`, { transform: "rotate(180deg)" });
+globalStyle(`${tooltipArrow}[data-placement="right"] svg`, { transform: "rotate(90deg)" });
+globalStyle(`${tooltipArrow}[data-placement="left"] svg`, { transform: "rotate(-90deg)" });
 
 export const modalOverlay = style({
   position: "fixed",

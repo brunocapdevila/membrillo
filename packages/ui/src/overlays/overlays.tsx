@@ -10,6 +10,7 @@ import {
   toastRegion,
   toastTitle,
   tooltip,
+  tooltipArrow,
 } from "@membrillo/design/styles/overlays";
 import type { ReactNode } from "react";
 import {
@@ -18,6 +19,7 @@ import {
   Modal as AriaModal,
   ModalOverlay,
   Text,
+  OverlayArrow,
   Tooltip as AriaTooltip,
   UNSTABLE_Toast as AriaToast,
   UNSTABLE_ToastContent as AriaToastContent,
@@ -32,8 +34,22 @@ import { withClass } from "../look/class-names.ts";
 
 export { DialogTrigger, TooltipTrigger } from "react-aria-components";
 
-export function Tooltip({ className, offset = 6, ...props }: TooltipProps) {
-  return <AriaTooltip {...props} offset={offset} className={withClass(tooltip, className)} />;
+export function Tooltip({ className, offset = 8, children, ...props }: TooltipProps) {
+  return (
+    <AriaTooltip {...props} offset={offset} className={withClass(tooltip, className)}>
+      {(state) => (
+        <>
+          {/* A point towards what it names, on the side it opens from. */}
+          <OverlayArrow className={tooltipArrow}>
+            <svg width={8} height={8} viewBox="0 0 8 8" aria-hidden>
+              <path d="M0 0 4 4 8 0Z" />
+            </svg>
+          </OverlayArrow>
+          {typeof children === "function" ? children(state) : children}
+        </>
+      )}
+    </AriaTooltip>
+  );
 }
 
 /** A modal over a scrim: focus is trapped inside, Escape and the scrim dismiss it. */
