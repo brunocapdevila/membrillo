@@ -53,7 +53,7 @@ export interface ViewGizmoControlsProps {
 /** The icons' stroke, as the floor's: a 20-unit box drawn at 16 pixels. */
 const Drawn = ({ path }: { path: string }) => (
   <Icon viewBox="0 0 20 20" size={16}>
-    <path d={path} vectorEffect="non-scaling-stroke" />
+    <path d={path} />
   </Icon>
 );
 

@@ -402,6 +402,9 @@ export const area = style({
   minHeight: 0,
 });
 
+/** A state's tint over the header's own tone, as one opaque fill. */
+const over = (tint: string) => `linear-gradient(${tint}, ${tint}), ${structure.header}`;
+
 export const dockTab = style([
   // A selection drawn as a background, kept under forced colours.
   forcedSelected("&[data-selected]"),
@@ -440,17 +443,24 @@ export const dockTab = style([
         // Its close button floats over its end (below), so a pill is as wide as its label.
         position: "relative",
       },
-      [`${tiles} &[data-selected]`]: { background: vars.color.role.raised },
+      // A pill's fill is opaque (a tint over the header's own tone): its close button, floating
+      // over its end, takes it as its backing.
+      [`${tiles} &[data-hovered]`]: { background: over(vars.color.state.hover) },
+      [`${tiles} &[data-selected]`]: { background: over(vars.color.state.pressed) },
       [`${tiles} ${group}[data-focus-within] &[data-selected]`]: {
         background: vars.color.role.raised,
         boxShadow: "none",
       },
       // A tile's only tab is its title, not a choice: no pill, its text on the tile's own margin,
-      // in line with what is under it.
+      // in line with what is under it; muted until its group has focus.
       [`${tiles} &:only-child, ${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
         paddingInlineStart: vars.space["1"],
-        background: "transparent",
+        background: structure.header,
         fontWeight: vars.font.weight.semibold,
+      },
+      [`${tiles} &[data-selected]:only-child`]: { color: vars.color.fgMuted },
+      [`${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
+        color: vars.color.fg,
       },
     },
   },
@@ -480,6 +490,7 @@ export const tabClose = style({
     },
     [`${tiles} ${dockTab}:not(:hover, [data-focus-visible]) &`]: { visibility: "hidden" },
     "&:hover": { background: vars.color.state.hover, color: vars.color.fg },
+    [`${tiles} &:hover`]: { background: over(vars.color.state.pressed) },
   },
 });
 
@@ -688,6 +699,10 @@ export const viewGizmoControls = style({
   display: "flex",
   alignItems: "center",
   gap: "4px",
+});
+// Over a view, whatever is drawn in it: a button there has its own opaque ground, not a tint.
+globalStyle(`${viewGizmoControls} button:not([data-selected], [aria-pressed="true"])`, {
+  background: `linear-gradient(${vars.color.state.hover}, ${vars.color.state.hover}), ${vars.color.role.raised}`,
 });
 
 /** Snapping (`SnapControls`): its magnet and the chevron opening its panel, side by side. */

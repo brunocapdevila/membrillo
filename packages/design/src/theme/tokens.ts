@@ -1,4 +1,4 @@
-import { lightnessFor, mix, sidesOf } from "./contrast.ts";
+import { lightnessFor } from "./contrast.ts";
 import { elevations, layeredShadow } from "./shadows.ts";
 import { lightDark, lightnessOf, oklch, ramp, rampColor, type Ramp } from "./palette.ts";
 
@@ -157,9 +157,10 @@ function rolesFrom({ neutralHue, neutralChroma, contrast }: Seeds): Record<Role,
  * surface towards black.
  */
 function rolesOfSurfaces(surface: Record<string, string>): Record<Role, string> {
-  const [light, dark] = sidesOf(surface["0"]!);
+  // Mixed by the browser, not here: a surface set outright is any colour (a hex, a variable).
+  const towardsBlack = (share: number) => `color-mix(in oklch, ${surface["0"]}, black ${share}%)`;
   return {
-    canvas: lightDark(mix(light, "oklch(0 0 0)", 0.08), mix(dark, "oklch(0 0 0)", 0.38)),
+    canvas: `light-dark(${towardsBlack(8)}, ${towardsBlack(38)})`,
     well: surface["0"]!,
     panel: surface["1"]!,
     raised: surface["2"]!,

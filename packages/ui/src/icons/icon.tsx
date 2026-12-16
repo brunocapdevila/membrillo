@@ -22,8 +22,6 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "ref"> {
   absoluteStrokeWidth?: boolean;
 }
 
-const fixed = { vectorEffect: "non-scaling-stroke" } as const;
-
 /**
  * A dot (a question mark's, an "i"'s) is drawn as a line with no length, so it is as large as
  * the line is wide: at a thin line it all but goes. Drawn heavier than the line, it stays a dot.
@@ -62,6 +60,7 @@ export function Icon({
       aria-hidden
       focusable={false}
       className={className ? `${themed} ${className}` : themed}
+      data-fixed={absoluteStrokeWidth ? "" : undefined}
       style={{ ...asked, ...style }}
       {...props}
     >
@@ -69,7 +68,6 @@ export function Icon({
         createElement(tag, {
           key: index,
           ...attributes,
-          ...(absoluteStrokeWidth ? fixed : null),
           ...(isDot(tag, attributes) ? { className: themedDot, style: dot } : null),
         }),
       )}
