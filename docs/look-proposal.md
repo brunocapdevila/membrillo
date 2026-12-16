@@ -32,12 +32,12 @@ text may be, what blue means, what a control looks like.
 
 ## 1. Surfaces: four roles
 
-| Role     | What takes it                                             | Light | Dark  |
-| -------- | --------------------------------------------------------- | ----- | ----- |
-| `canvas` | The ground between tiles, the bars on it                  | 0.900 | 0.170 |
+| Role     | What takes it                                                       | Light | Dark  |
+| -------- | ------------------------------------------------------------------- | ----- | ----- |
+| `canvas` | The ground between tiles, the bars on it                            | 0.900 | 0.170 |
 | `well`   | Sunk into a panel: lane beds, a field's inside, a viewport's ground | 0.935 | 0.205 |
-| `panel`  | A tile, a track's head, a panel's header                  | 0.965 | 0.245 |
-| `raised` | On a panel: a clip, a card, a node, a pad                 | 0.995 | 0.290 |
+| `panel`  | A tile, a track's head, a panel's header                            | 0.965 | 0.245 |
+| `raised` | On a panel: a clip, a card, a node, a pad                           | 0.995 | 0.290 |
 
 (OKLCH lightness for the Workbench theme; first numbers, tuned on pictures.)
 
@@ -57,10 +57,10 @@ Tests: the minimum ratio between adjacent roles; every text level on every role;
 
 ## 2. Text: three levels
 
-| Level       | For                                        | On every role, at least |
-| ----------- | ------------------------------------------ | ----------------------- |
-| `primary`   | What is read first: a name, a value        | 7:1                     |
-| `secondary` | What qualifies it: a kit's name, a unit    | 4.5:1                   |
+| Level       | For                                         | On every role, at least |
+| ----------- | ------------------------------------------- | ----------------------- |
+| `primary`   | What is read first: a name, a value         | 7:1                     |
+| `secondary` | What qualifies it: a kit's name, a unit     | 4.5:1                   |
 | `hint`      | What is read on demand: a placeholder, help | 4.5:1 (today 3:1)       |
 
 - A level is a brightness and a weight together: primary is medium weight, the others regular. Size does not
@@ -84,28 +84,30 @@ With section 1's numbers the three levels hold on all four roles in both modes (
 
 Three shapes, each with one look:
 
-| Shape      | Look                                                     | Replaces                         |
-| ---------- | -------------------------------------------------------- | -------------------------------- |
-| **Field**  | A `well`, no border; the focus ring at 3:1               | Outlined fields                  |
+| Shape      | Look                                                      | Replaces                             |
+| ---------- | --------------------------------------------------------- | ------------------------------------ |
+| **Field**  | A `well`, no border; the focus ring at 3:1                | Outlined fields                      |
 | **Button** | Quiet: no fill at rest, the hover tint. Solid: the accent | Bordered toolbar buttons, bare icons |
-| **Choice** | A segmented `well`, the chosen segment `raised`           | Filled chips, pads               |
+| **Choice** | A segmented `well`, the chosen segment `raised`           | Filled chips, pads                   |
 
 A flat fill cannot reach WCAG 1.4.11's 3:1 for a control's edge. The default accepts that, as Material's
 filled fields do, and keeps 3:1 for focus and for a chosen state. The high-contrast theme, and a "strong"
 contrast setting if wanted, draw the edges.
 
-## 5. Icons: one thin stroke
+## 5. Icons: one frame, the theme's line
 
-Today each icon file sets its own stroke: 1.2, 1.25, 1.3, 1.4, 1.5, 1.8 and 2 are all in use, in membrillo
-and in the studios, so two icons side by side differ in weight.
+Each icon file set its own stroke (1.2, 1.25, 1.3, 1.4, 1.5, 1.8 and 2 were all in use) on a 16-unit grid that
+scaled with the icon, so two icons side by side differed in weight and a 32-pixel one drew a line twice a
+12-pixel one's. The drawings were written by hand, each to its own proportions.
 
-- One token, the icon stroke: **1.2** for a 16-pixel icon (today's commonest is 1.4–1.5), scaled with the
-  icon's size so a 20-pixel one is not thinner by eye.
-- Every icon reads it. An icon keeps a heavier stroke only for a mark that is a shape, not a line (a dot, a
-  filled bar), and says so.
-- Thin lines need the text levels of section 2: an icon at rest is `secondary`, so a 1.2 stroke still reads
-  at 4.5:1; on a hairline a `hint` grey would vanish.
-- Rounded caps and joins everywhere, so thin does not read as brittle.
+- One frame, `Icon`, by Lucide's conventions: `size`, `color`, `strokeWidth`, and a line that keeps its width
+  on the screen at every size (`absoluteStrokeWidth`, on unless turned off).
+- The drawings are Lucide's, copied (`packages/ui/scripts/copy-lucide.mjs`, under its ISC notice): no
+  dependency. A drawing Lucide lacks keeps its own paths in the same frame.
+- The line is the theme's: `icon.stroke` (1px; 1.75px in the high-contrast theme), `icon.cap`, `icon.join`.
+  A dot in an icon is heavier than the line, so it stays a dot at a thin one.
+- Later, not built: a theme naming its own drawings (a table of name to drawing the components ask), and the
+  apps' catalogue (Library, Profiler, MIDI…) leaving membrillo for the apps' own.
 
 ## 6. Contrast: a seed of the theme
 

@@ -11,8 +11,16 @@ Read this before building an interface with membrillo or changing it.
 - Components are pure views: pass the value and a callback (`value` + `onChange`, `selectedKeys` +
   `onSelectionChange`). Keep app state in the app.
 - Style your own layout with the theme's variables (`vars` from `@membrillo/design/theme`), never raw colours or
-  pixel sizes: `vars.color.fg`, `vars.color.surface["1"]`, `vars.space["4"]`, `vars.radius.md`. Then theme, mode and
+  pixel sizes: `vars.color.fg`, `vars.color.role.panel`, `vars.space["4"]`, `vars.radius.md`. Then theme, mode and
   density changes reach your code too.
+- A region's background is a role, by what the region is: `color.role.canvas` (behind everything), `well` (sunk:
+  a lane, a list's ground), `panel` (a tile, a sidebar), `raised` (a card, a chip on a panel). Hovered and pressed
+  are tints over any of them (`color.state.hover`, `color.state.pressed`), never another surface. The numbered
+  `color.surface["0"…"5"]` stay for what has not moved; nothing new uses them.
+- An icon is `Icon` from `@membrillo/ui`, by Lucide's conventions (`size`, `color`, `strokeWidth`,
+  `absoluteStrokeWidth`): children on a 24-unit grid, or `lucide("name")` for one of the copied Lucide drawings
+  (add a name to `packages/ui/scripts/copy-lucide.mjs` and run it). Its line is the theme's (`icon.stroke`,
+  `icon.cap`, `icon.join`): never a `strokeWidth` of your own unless the drawing needs one.
 - Import a recipe by its own file (`@membrillo/design/styles/button`), never the `@membrillo/design/styles` barrel:
   each imported `.css.ts` ships its CSS.
 - A theme of the app's own is `createDesignSystem({ seeds, ...tokens })` in a `.css.ts` file. Prefer seeds
