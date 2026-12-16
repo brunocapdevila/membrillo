@@ -1,4 +1,4 @@
-import { lightnessFor } from "./contrast.ts";
+import { contrastRatio, lightnessFor } from "./contrast.ts";
 import { elevations, layeredShadow } from "./shadows.ts";
 import { lightDark, lightnessOf, oklch, ramp, rampColor, type Ramp } from "./palette.ts";
 
@@ -131,6 +131,35 @@ export function roleLightness(
 }
 
 /**
+ * How far apart a person asks things to stand, over the theme's own `contrast` seed: its share.
+ * Soft and strong stay inside what the seed is kept to, so text reads at every one.
+ */
+export const contrastLevels = { soft: 0.7, normal: 1, strong: 1.4 } as const;
+export type ContrastLevel = keyof typeof contrastLevels;
+
+/**
+ * The quietest text (a placeholder, help read on demand): the ramp's own tone, moved only as far
+ * as it must to read at 4.5:1 on the role it is hardest on (light's well, dark's raised). Never on
+ * the canvas, where no hint is drawn: the bars' text is secondary.
+ */
+function hintFrom({ neutralHue, neutralChroma, contrast }: Seeds): string {
+  const roles = roleLightness(contrast);
+  const tone = (lightness: number) => rampColor(neutralHue, neutralChroma, lightness);
+  const reads = (from: number, step: number, ground: number) => {
+    let lightness = from;
+    // A little over the floor, against the role as it is written (`rolesFrom`).
+    const role = oklch(ground, neutralChroma, neutralHue);
+    while (contrastRatio(tone(lightness), role) < 4.6 && lightness > 0.05 && lightness < 0.98)
+      lightness += step;
+    return tone(lightness);
+  };
+  return lightDark(
+    reads(lightnessOf[600], -0.004, roles.well[0]),
+    reads(lightnessOf[400], 0.004, roles.raised[1]),
+  );
+}
+
+/**
  * What a region is, not a step of a ladder: the `canvas` under an app's tiles, a `panel` (a tile,
  * a header), a `well` sunk into it (a lane's bed, a field's inside) and what is `raised` on it (a
  * card, a clip, a pad). Sunk is darker and raised lighter in both modes, so depth reads the same
@@ -223,7 +252,19 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       intent,
       fg: lightDark(neutral[950], neutral[50]),
       fgMuted: lightDark(neutral[700], neutral[300]),
-      fgSubtle: lightDark(neutral[600], neutral[400]),
+      /** The hint's tone under its older name: one grey for the quietest text. */
+      fgSubtle: hintFrom(seeds),
+      /**
+       * Text by what it is in a row, not by a grey: `primary` is read first (a name, a value, 7:1
+       * on every role), `secondary` qualifies it (a kit's name, a unit, 4.5:1), `hint` is read on
+       * demand (a placeholder, help, 4.5:1 on a well, a panel and what is raised). A row has one
+       * primary.
+       */
+      text: {
+        primary: lightDark(neutral[950], neutral[50]),
+        secondary: lightDark(neutral[700], neutral[300]),
+        hint: hintFrom(seeds),
+      },
       border: lightDark(neutral[200], neutral[800]),
       borderStrong: lightDark(neutral[300], neutral[700]),
       /**
@@ -401,10 +442,42 @@ export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = litera
   // Surfaces set outright are the roles too, unless those are set as well: the theme keeps its look.
   if (overrides.color?.surface !== undefined && overrides.color.role === undefined)
     tokens.color.role = rolesOfSurfaces(tokens.color.surface);
+  // Text set outright under its older names is the levels too, unless those are set as well.
+  const text = overrides.color?.text;
+  if (overrides.color?.fg !== undefined && text?.primary === undefined)
+    tokens.color.text.primary = tokens.color.fg;
+  if (overrides.color?.fgMuted !== undefined && text?.secondary === undefined)
+    tokens.color.text.secondary = tokens.color.fgMuted;
+  if (overrides.color?.fgSubtle !== undefined && text?.hint === undefined)
+    tokens.color.text.hint = tokens.color.fgSubtle;
+  else if (overrides.color?.surface !== undefined && text?.hint === undefined) {
+    // Surfaces set outright are any colours: no hint is solved against them. The ramp's, as before.
+    const neutral = ramp(allSeeds.neutralHue, allSeeds.neutralChroma);
+    tokens.color.text.hint = tokens.color.fgSubtle = lightDark(neutral[600], neutral[400]);
+  } else if (text?.hint !== undefined) tokens.color.fgSubtle = tokens.color.text.hint;
   // So is a border set outright the glass's edge.
   if (overrides.color?.border !== undefined && overrides.color.glassEdge === undefined)
     tokens.color.glassEdge = tokens.color.border;
   return tokens;
+}
+
+/**
+ * What a contrast level changes of a design system: the roles, what floats over them and the
+ * hint that reads on them, at the theme's seed times the level's share. Null for a theme whose
+ * surfaces are set outright: its colours are its own, and no level moves them.
+ */
+export function contrastLevelTokens(
+  input: DesignSystemInput,
+  level: ContrastLevel,
+  refs: Refs = literalRefs,
+) {
+  if (input.color?.surface !== undefined || input.color?.role !== undefined) return null;
+  const seed = input.seeds?.contrast ?? stockSeeds.contrast;
+  const { color } = resolveTokens(
+    { ...input, seeds: { ...input.seeds, contrast: seed * contrastLevels[level] } },
+    refs,
+  );
+  return { role: color.role, overlay: color.overlay, glass: color.glass, hint: color.text.hint };
 }
 
 export const stockTokens = resolveTokens();

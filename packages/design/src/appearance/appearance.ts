@@ -1,10 +1,11 @@
 import { applyPresetTheme, presetNames } from "../presets/lazy.ts";
 import { presetTitles, type PresetName } from "../presets/names.ts";
-import { colorMode, density, structure } from "../theme/modes.css.ts";
+import { colorMode, contrastLevel, density, structure } from "../theme/modes.css.ts";
 import {
   type Appearance,
   type AppearanceState,
   type ColorMode,
+  type Contrast,
   type Density,
   type Structure,
   createAppearanceState,
@@ -13,10 +14,12 @@ import {
 
 export {
   colorModes,
+  contrasts,
   densities,
   structures,
   type Appearance,
   type ColorMode,
+  type Contrast,
   type Density,
   type Structure,
 } from "./state.ts";
@@ -40,6 +43,11 @@ export const densityTitles: Record<Density, string> = {
   compact: "Compact",
   regular: "Regular",
   comfortable: "Comfortable",
+};
+export const contrastTitles: Record<Contrast, string> = {
+  soft: "Soft",
+  normal: "Normal",
+  strong: "Strong",
 };
 export const structureTitles: Record<Structure, string> = {
   tiles: "Tiles",
@@ -108,6 +116,7 @@ export function createAppearance({
     });
   let showing: Appearance<AppearanceTheme> | undefined;
   const densityClasses = Object.values(density);
+  const contrastClasses = Object.values(contrastLevel);
   const structureClasses = Object.values(structure);
   let shown: Promise<unknown> = Promise.resolve();
   const state = createAppearanceState<AppearanceTheme>({
@@ -126,13 +135,19 @@ export function createAppearance({
       showing = appearance;
       // The page's head may have set the stored mode before the first paint: the classes say it now.
       root.style.removeProperty("color-scheme");
-      root.classList.remove(...modeClasses, ...densityClasses, ...structureClasses);
+      root.classList.remove(
+        ...modeClasses,
+        ...densityClasses,
+        ...contrastClasses,
+        ...structureClasses,
+      );
       // The theme's stylesheet arrives when it can: the one before stays until then.
       shown = applyPresetTheme(root, appearance ? themeOf(appearance) : "stock")
         .then(tintBrowser)
         .catch(onError);
       if (appearance?.mode) root.classList.add(colorMode[appearance.mode]);
       if (appearance?.density) root.classList.add(density[appearance.density]);
+      if (appearance?.contrast) root.classList.add(contrastLevel[appearance.contrast]);
       if (appearance?.structure) root.classList.add(structure[appearance.structure]);
     },
   });

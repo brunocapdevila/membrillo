@@ -8,6 +8,8 @@ export const colorModes = ["system", "light", "dark"] as const;
 export type ColorMode = (typeof colorModes)[number];
 export const densities = ["compact", "regular", "comfortable"] as const;
 export type Density = (typeof densities)[number];
+export const contrasts = ["soft", "normal", "strong"] as const;
+export type Contrast = (typeof contrasts)[number];
 export const structures = ["tiles", "lines"] as const;
 export type Structure = (typeof structures)[number];
 
@@ -16,6 +18,8 @@ export interface Appearance<Theme extends string = string> {
   theme: Theme;
   mode?: ColorMode;
   density?: Density;
+  /** How far apart surfaces stand, over the theme's own; left out, the system's wish. */
+  contrast?: Contrast;
   structure?: Structure;
 }
 
@@ -62,6 +66,7 @@ export function createAppearanceState<Theme extends string>(
     theme: one(themes, saved.theme) ?? defaults.theme,
     mode: one(colorModes, saved.mode) ?? defaults.mode,
     density: one(densities, saved.density) ?? defaults.density,
+    contrast: one(contrasts, saved.contrast) ?? defaults.contrast,
     structure: one(structures, saved.structure) ?? defaults.structure,
   };
   let preview: Partial<Appearance<Theme>> | undefined;

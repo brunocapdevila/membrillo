@@ -13,6 +13,8 @@ import {
 import { rampColor } from "../src/theme/palette.ts";
 import { presets } from "../src/presets/presets.ts";
 import {
+  contrastLevels,
+  contrastLevelTokens,
   resolveTokens,
   roleNames,
   type DesignSystemInput,
@@ -141,6 +143,37 @@ describe("contrast", () => {
             expect(on(tokens.color.fgMuted)).toBeGreaterThanOrEqual(4.5);
             expect(on(tokens.color.fgSubtle)).toBeGreaterThanOrEqual(3);
           }
+      });
+
+      // A theme whose surfaces are set outright keeps the ramp's hint: none is solved on any colour.
+      if (!input.color?.surface && !input.color?.fgSubtle && !input.color?.text)
+        for (const level of ["soft", "normal", "strong"] as const)
+          it(`reads the three text levels at their ratios where each is drawn, at ${level} contrast`, () => {
+            const seed = input.seeds?.contrast ?? 1;
+            const { text, role } = resolveTokens({
+              ...input,
+              seeds: { ...input.seeds, contrast: seed * contrastLevels[level] },
+            }).color;
+            for (const side of [0, 1] as const) {
+              const on = (level: string, name: (typeof roleNames)[number]) =>
+                contrastRatio(sidesOf(level)[side], sidesOf(role[name])[side]);
+              for (const name of roleNames) {
+                expect(on(text.primary, name)).toBeGreaterThanOrEqual(7);
+                expect(on(text.secondary, name)).toBeGreaterThanOrEqual(4.5);
+              }
+              // No hint is drawn on the canvas: the bars' text is secondary.
+              for (const name of ["well", "panel", "raised"] as const) {
+                expect(on(text.hint, name)).toBeGreaterThanOrEqual(4.5);
+                // Still the quietest of the three.
+                expect(on(text.hint, name)).toBeLessThanOrEqual(on(text.secondary, name));
+              }
+            }
+          });
+
+      it("moves nothing by a contrast level in a theme whose surfaces are its own", () => {
+        const moved = contrastLevelTokens(input, "strong");
+        if (input.color?.surface || input.color?.role) expect(moved).toBeNull();
+        else expect(moved?.role.panel).not.toBe(tokens.color.role.panel);
       });
 
       it("keeps an overlay above the raised surface", () => {
