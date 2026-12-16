@@ -776,17 +776,15 @@ export const inspectorEmpty = style({
   fontSize: vars.font.size.sm,
 });
 
-/** Persistent panel tabs, reachable even with the sidebar folded away. */
+/**
+ * A sidebar's rail (an `IconRail`), reachable even with the sidebar folded away: here its
+ * place in the dock, the rail's own look the recipe's.
+ */
 export const panelRail = style({
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: vars.space["1"],
   paddingBlock: vars.space["1"],
   // A line before the sidebar between lines; on the canvas, as far from its tiles as they are apart.
   borderInlineEnd: `${vars.border.thin} solid ${structure.rule}`,
   marginInlineEnd: structure.inset,
-  flexShrink: 0,
   selectors: {
     '&[data-side="right"]': {
       borderInlineEnd: 0,
@@ -797,26 +795,14 @@ export const panelRail = style({
   },
 });
 
-/** A panel's icon in the rail: a tile at the icon size, the panel shown a plain filled one. */
-export const panelRailIcon = style([
-  forcedSelected('&[aria-expanded="true"]'),
-  {
-    fontSize: vars.size.icon.md,
-    selectors: {
-      // Square between lines, as the panels are; a tile's rounding in tiles. Within the rail, so it
-      // outranks the button's own corners.
-      [`${panelRail} &`]: { borderRadius: structure.radius },
-      [`${tiles} ${panelRail} &`]: { borderRadius: vars.radius.md },
-      [`${panelRail} &[aria-expanded="true"]`]: {
-        color: vars.color.fg,
-        background: vars.color.state.hover,
-      },
-      [`${panelRail} &[aria-expanded="true"][data-hovered]`]: {
-        background: vars.color.state.pressed,
-      },
-    },
+/** A panel's item in the rail: square between lines, as the panels are; a tile's rounding in tiles. */
+export const panelRailIcon = style({
+  selectors: {
+    // Within the rail, so it outranks the button's own corners.
+    [`${panelRail} &`]: { borderRadius: structure.radius },
+    [`${tiles} ${panelRail} &`]: { borderRadius: vars.radius.md },
   },
-]);
+});
 
 export const panelRailButton = style({
   writingMode: "vertical-rl",

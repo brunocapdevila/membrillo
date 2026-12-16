@@ -113,6 +113,7 @@ export {
   toastRegion,
   toastTitle,
   tooltip,
+  tooltipArrow,
 } from "./overlays.css.ts";
 export {
   slider,

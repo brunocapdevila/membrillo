@@ -6,8 +6,14 @@ import {
   DialogBody,
   DialogTrigger,
   Foldout,
+  HelpIcon,
+  IconRail,
+  IconRailItem,
+  IconRailSeparator,
+  IconRailSpacer,
   FoldoutGroup,
   Kbd,
+  LibraryIcon,
   Link,
   Menu,
   MenuItem,
@@ -22,7 +28,9 @@ import {
   Pane,
   Panel,
   Popover,
+  ProfilerIcon,
   RouterProvider,
+  SearchIcon,
   Select,
   Separator,
   SplitView,
@@ -249,6 +257,7 @@ export function OverlaysPage() {
 
 export function NavigationPage() {
   const [route, setRoute] = useState("/guides/themes");
+  const [railOn, setRailOn] = useState("library");
   return (
     <Page
       title="Navigation"
@@ -298,6 +307,31 @@ export function NavigationPage() {
             ◇
           </Toggle>
         </Toolbar>
+      </Example>
+      <Example
+        title="Icon rail"
+        note="Icon buttons along an edge, each named by its tooltip; a spacer sends the rest to the end."
+      >
+        <div style={{ display: "flex", height: "14rem" }}>
+          <IconRail aria-label="Views">
+            <IconRailItem
+              label="Library"
+              icon={<LibraryIcon />}
+              pressed={railOn === "library"}
+              onPress={() => setRailOn("library")}
+            />
+            <IconRailItem
+              label="Search"
+              icon={<SearchIcon />}
+              pressed={railOn === "search"}
+              onPress={() => setRailOn("search")}
+            />
+            <IconRailSeparator />
+            <IconRailItem label="Profiler" icon={<ProfilerIcon />} />
+            <IconRailSpacer />
+            <IconRailItem label="Help" icon={<HelpIcon />} />
+          </IconRail>
+        </div>
       </Example>
       <Example
         title="Trees"

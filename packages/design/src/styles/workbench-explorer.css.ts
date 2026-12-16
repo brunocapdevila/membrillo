@@ -283,8 +283,9 @@ const selectable = {
 
 export const grid = style({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))",
-  gap: vars.space["2"],
+  // Packed: a library holds many, and a tile says little more than a picture and a name.
+  gridTemplateColumns: "repeat(auto-fill, minmax(4.5rem, 1fr))",
+  gap: 0,
 });
 export const tile = style({
   // Light, an item as every view of the explorer lists it (a long list tires the eye less).
@@ -292,18 +293,21 @@ export const tile = style({
   position: "relative",
   display: "flex",
   flexDirection: "column",
-  gap: vars.space["1"],
+  gap: vars.space["0.5"],
   minWidth: 0,
-  padding: vars.space["1"],
+  padding: vars.space["0.5"],
   borderRadius: vars.radius.md,
   userSelect: "none",
   ...selectable,
 });
-/** A tile's badges, on its picture's top right corner. */
+/** A tile's badges, on the middle of its picture's top: its star and actions have the corners. */
 export const tileBadges = style({
   position: "absolute",
-  top: `calc(${vars.space["1"]} + 4px)`,
-  right: `calc(${vars.space["1"]} + 4px)`,
+  // From the top, where the picture always is (a tile may draw lines under its name), and in
+  // the middle: the star and the actions have the corners.
+  top: `calc(${vars.space["0.5"]} + 3px)`,
+  left: "50%",
+  transform: "translateX(-50%)",
   display: "flex",
   gap: "2px",
   pointerEvents: "none",
@@ -324,7 +328,7 @@ export const picture = style({
   borderRadius: vars.radius.sm,
   background: vars.color.role.raised,
   color: vars.color.fgMuted,
-  fontSize: "2rem",
+  fontSize: "1.25rem",
   objectFit: "cover",
 });
 export const tileFoot = style({
@@ -333,7 +337,37 @@ export const tileFoot = style({
   alignItems: "center",
   gap: "2px",
   minWidth: 0,
+  fontSize: vars.font.size.xs,
+  lineHeight: 1.3,
 });
+/**
+ * What a tile offers (its star, its actions): on its picture's top corners (the star at the start, the actions at the end), no ground under them, out of sight until
+ * the tile is pointed at, chosen or holds the focus, so its name keeps the tile's width. A star
+ * that is on stays, and a menu that is open; where nothing hovers (a touch screen) they are
+ * always there.
+ */
+export const tileQuiet = style({
+  position: "absolute",
+  top: `calc(${vars.space["0.5"]} + 1px)`,
+  insetInline: `calc(${vars.space["0.5"]} + 1px)`,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "flex-end",
+  // A strip over the picture's top that takes no pointer: only its marks do.
+  pointerEvents: "none",
+  // Hidden, not only clear: a mark out of sight takes no press.
+  visibility: "hidden",
+  selectors: {
+    [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: {
+      visibility: "visible",
+    },
+    '&:has([aria-pressed="true"]), &:has([aria-expanded="true"])': { visibility: "visible" },
+    "&:empty": { display: "none" },
+  },
+  "@media": { "(hover: none)": { visibility: "visible" } },
+});
+globalStyle(`${tileQuiet} > *`, { pointerEvents: "auto" });
+
 export const name = style({
   flex: 1,
   minWidth: 0,
@@ -449,22 +483,37 @@ export const treeRow = style({
 export const treeLine = style({
   position: "relative",
   ...row,
-  minHeight: vars.size.row,
+  // Closer than a list's rows: a tree is read down its names, many at once.
+  minHeight: `calc(${vars.size.row} - 6px)`,
   gap: vars.space["1"],
   background: "none",
 });
 /**
- * A level of indent: as wide as a twisty and placed as one, so its hairline runs down from the
- * twisty of the folder the row is inside.
+ * A level of indent: as wide as a row's picture and placed as one, so its hairline runs down
+ * from the folder the row is inside.
  */
 export const treeGuide = style({
   alignSelf: "stretch",
   flexShrink: 0,
-  width: "1rem",
-  backgroundImage: `linear-gradient(${vars.color.border}, ${vars.color.border})`,
+  width: "1.25rem",
+  // The stronger line: a hairline of the border's own tone is lost on a panel.
+  backgroundImage: `linear-gradient(${vars.color.borderStrong}, ${vars.color.borderStrong})`,
   backgroundSize: "1px 100%",
   backgroundPosition: "center",
   backgroundRepeat: "no-repeat",
+});
+/** A folder's picture as the button that folds it: no chevron beside it, a column won. */
+export const treeFolderToggle = style({
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  border: "none",
+  padding: 0,
+  borderRadius: vars.radius.sm,
+  background: "none",
+  color: "inherit",
+  cursor: "pointer",
+  selectors: { "&:hover": { background: vars.color.state.hover } },
 });
 /** A folder's name: as light as what it holds (its icon says it is a folder). */
 export const treeFolderName = style({ fontWeight: vars.font.weight.extralight });
@@ -695,3 +744,6 @@ globalStyle(
   `${tiles} ${sideEdge}:is(:hover, [data-dragging], :focus-visible), ${tiles} ${previewEdge}:is(:hover, [data-dragging], :focus-visible)`,
   { background: vars.color.focusRing },
 );
+
+// A tile's star at its picture's top start corner: the actions have the end.
+globalStyle(`${tileQuiet} > ${star}`, { marginInlineEnd: "auto" });
