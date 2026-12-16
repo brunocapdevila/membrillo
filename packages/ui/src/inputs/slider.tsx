@@ -26,6 +26,8 @@ export type SliderProps<T extends number | number[] = number> = AriaSliderProps<
   format?: (value: number) => string;
   /** Whether its value is written beside it (default); off, the track alone, as a mixer's fader. */
   output?: boolean;
+  /** `sm`: a thinner line and a smaller thumb, for a dense row (an inspector's). Default `md`. */
+  size?: "md" | "sm";
 };
 
 /**
@@ -37,6 +39,7 @@ export function Slider<T extends number | number[] = number>({
   layout = "stack",
   format,
   output = true,
+  size = "md",
   className,
   ...props
 }: SliderProps<T>) {
@@ -54,6 +57,7 @@ export function Slider<T extends number | number[] = number>({
       // Inline with no label of its own (named by aria-label): track and value only.
       data-unlabelled={label === undefined || undefined}
       data-bare={!output || undefined}
+      data-size={size === "sm" ? "sm" : undefined}
       onDoubleClick={(event) => {
         props.onDoubleClick?.(event);
         if (event.defaultPrevented || props.defaultValue === undefined) return;

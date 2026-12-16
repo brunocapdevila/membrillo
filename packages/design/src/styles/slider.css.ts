@@ -66,6 +66,9 @@ export const sliderTrack = style({
       height: "auto",
       transform: "translateX(-50%)",
     },
+    // Small: a thinner line, in a row no taller than a small control.
+    [`${slider}[data-size="sm"] &`]: { height: vars.size.control.xs },
+    [`${slider}[data-size="sm"] &::before`]: { height: 2 },
     "&::before": {
       content: "",
       position: "absolute",
@@ -89,6 +92,7 @@ export const sliderFill = style({
   background: vars.color.intent.accent.solid,
   borderRadius: vars.radius.full,
   selectors: {
+    [`${slider}[data-size="sm"] &`]: { height: 2 },
     // Filled from the bottom up; its place and height are the component's.
     [`${sliderTrack}[data-orientation="vertical"] &`]: {
       left: "50%",
@@ -110,6 +114,13 @@ export const sliderThumb = style({
   boxShadow: vars.shadow.low,
   selectors: {
     "&[data-dragging]": { background: vars.color.intent.accent.solid },
+    // Small: a dot on the line, for a dense row (an inspector's) with its number beside it.
+    [`${slider}[data-size="sm"] &`]: {
+      width: 10,
+      height: 10,
+      borderWidth: vars.border.thin,
+      boxShadow: "none",
+    },
     "&[data-focus-visible]": focusRing,
     // Its height along the track is the component's; across it, the middle.
     [`${sliderTrack}[data-orientation="vertical"] &`]: { left: "50%" },
