@@ -10,6 +10,7 @@ export {
   menuLabel,
   menuLabelStacked,
   menuSeparator,
+  menuKey,
   menuTrailing,
 } from "./menu.css.ts";
 export { panel, panelPadding, type PanelVariants } from "./panel.css.ts";

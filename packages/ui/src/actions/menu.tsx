@@ -7,6 +7,7 @@ import {
   menuLabel,
   menuLabelStacked,
   menuSeparator,
+  menuKey,
   menuTrailing,
 } from "@membrillo/design/styles/menu";
 import {
@@ -34,6 +35,9 @@ import { withClass } from "../look/class-names.ts";
 import { ChoiceFilter } from "../inputs/choice-filter.tsx";
 import * as filterCss from "@membrillo/design/styles/choice-filter";
 import { Popover } from "../overlays/popover.tsx";
+import { Icon } from "../icons/icon.tsx";
+import { lucideNodes } from "../icons/lucide-nodes.ts";
+import { keysOf } from "./menu-keys.ts";
 
 export { MenuTrigger } from "react-aria-components";
 
@@ -151,10 +155,18 @@ export function MenuItem<T extends object>({
           )}
           {hasSubmenu ? (
             <span className={menuTrailing} aria-hidden>
-              ›
+              <Icon nodes={lucideNodes["chevron-right"]} />
             </span>
           ) : (
-            shortcut && <kbd className={menuTrailing}>{shortcut}</kbd>
+            shortcut && (
+              <kbd className={menuTrailing}>
+                {keysOf(shortcut).map((key, index) => (
+                  <span key={index} className={menuKey}>
+                    {key}
+                  </span>
+                ))}
+              </kbd>
+            )
           )}
         </>
       )}
