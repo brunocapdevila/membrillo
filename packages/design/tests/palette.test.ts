@@ -56,6 +56,15 @@ describe("an OKLCH ramp", () => {
     expect(chroma(violet[800])).toBeGreaterThan(chroma(violet[200]));
   });
 
+  it("moves by a hair when its seed's hue does, at the screen's primaries too", () => {
+    for (let at = 0; at < 360; at += 0.5)
+      for (const step of rampSteps)
+        expect(
+          Math.abs(chroma(ramp(at, 0.17)[step]) - chroma(ramp(at + 0.02, 0.17)[step])),
+          `${at} ${step}`,
+        ).toBeLessThan(0.002);
+  });
+
   it("leans towards yellow in its lights and away in its darks, a few degrees", () => {
     // A red: orange tints, crimson shades.
     expect(rampHue(25, 0.975)).toBeGreaterThan(25);

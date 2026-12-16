@@ -59,13 +59,29 @@ export function rampHue(hue: number, lightness: number): number {
 }
 
 /**
+ * The lightness a hue is most vivid at, smoothed: the mean over the hues a few degrees either
+ * side, and between whole degrees a blend. The screen's own peak jumps at its primaries (a
+ * blue's from 0.52 to 0.44 within a degree), and a seed turned by a hair must not move a ramp.
+ */
+function peakLightness(hue: number): number {
+  const near = (whole: number) => {
+    let sum = 0;
+    for (let off = -6; off <= 6; off++) sum += peakOf(whole + off)[0];
+    return sum / 13;
+  };
+  const whole = Math.floor(hue);
+  const share = hue - whole;
+  return near(whole) * (1 - share) + near(whole + 1) * share;
+}
+
+/**
  * How much of its chroma a ramp keeps at a lightness: all of it at its peak, fading to a floor
  * at white and at black. The peak sits between the middle and where a screen shows the hue most
  * vivid: a yellow's is light (0.78), a blue's just under the middle (0.47), so a yellow's tints
  * are vivid and its shades brown, a blue's the other way.
  */
 function fadeAt(hue: number, lightness: number): number {
-  const peak = 0.5 + (peakOf(hue)[0] - 0.5) * 0.6;
+  const peak = 0.5 + (peakLightness(hue) - 0.5) * 0.6;
   const off = lightness < peak ? (peak - lightness) / peak : (lightness - peak) / (1 - peak);
   return Math.max(0.15, 1 - off * off);
 }
