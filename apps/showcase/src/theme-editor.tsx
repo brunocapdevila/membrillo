@@ -88,7 +88,12 @@ const storageKey = "membrillo-design-system-edits";
 export function loadEdits(): Edits {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved) return { ...startFrom("stock"), ...(JSON.parse(saved) as Partial<Edits>) };
+    if (saved) {
+      const stock = startFrom("stock");
+      const edits = JSON.parse(saved) as Partial<Edits>;
+      // Its seeds over stock's: a seed newer than what was saved has stock's value.
+      return { ...stock, ...edits, seeds: { ...stock.seeds, ...edits.seeds } };
+    }
   } catch {
     // No storage, or something unreadable in it: start from stock.
   }
@@ -171,6 +176,7 @@ export function ThemeEditor({
         {seed("neutralHue", "Neutral hue", 360, 1)}
         {seed("neutralChroma", "Neutral tint", 0.05, 0.001)}
         {seed("intentChroma", "Intent chroma", 0.3, 0.005)}
+        {seed("darkChroma", "Dark chroma", 1, 0.01)}
         {seed("surfaceStep", "Surface step", 0.06, 0.001)}
         {seed("contrast", "Contrast", 1.5, 0.05)}
       </Foldout>
