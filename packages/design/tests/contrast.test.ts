@@ -146,7 +146,12 @@ describe("contrast", () => {
       });
 
       // A theme whose surfaces are set outright keeps the ramp's hint: none is solved on any colour.
-      if (!input.color?.surface && !input.color?.fgSubtle && !input.color?.text)
+      if (
+        !input.color?.surface &&
+        !input.color?.role &&
+        !input.color?.fgSubtle &&
+        !input.color?.text
+      )
         for (const level of ["soft", "normal", "strong"] as const)
           it(`reads the three text levels at their ratios where each is drawn, at ${level} contrast`, () => {
             const seed = input.seeds?.contrast ?? 1;

@@ -71,13 +71,15 @@ function contrastLevels(selector: string, input: DesignSystemInput) {
   for (const level of ["soft", "strong"] as const) {
     const set = under(level);
     if (!set) return;
-    const chosen = `.${contrastLevel[level]}`;
+    // Weighing what the theme's own rule weighs, and written after it: it wins over its theme,
+    // and never over another theme's rule by weight (one with surfaces of its own has no level).
+    const chosen = `:where(.${contrastLevel[level]})`;
     globalStyle(`${selector}${chosen}, ${chosen} ${selector}`, { vars: set });
   }
   const anyLevel = Object.values(contrastLevel)
     .map((name) => `.${name}`)
     .join(", ");
-  globalStyle(`${selector}:not(${anyLevel}, :is(${anyLevel}) *)`, {
+  globalStyle(`${selector}:where(:not(${anyLevel}, :is(${anyLevel}) *))`, {
     "@media": { "(prefers-contrast: less)": { vars: under("soft")! } },
   });
 }

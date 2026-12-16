@@ -144,11 +144,13 @@ export type ContrastLevel = keyof typeof contrastLevels;
  */
 function hintFrom({ neutralHue, neutralChroma, contrast }: Seeds): string {
   const roles = roleLightness(contrast);
-  const tone = (lightness: number) => rampColor(neutralHue, neutralChroma, lightness);
+  // A hue as the contrast's reader takes it: a turn back (-30) is the same hue forward.
+  const hue = ((neutralHue % 360) + 360) % 360;
+  const tone = (lightness: number) => rampColor(hue, neutralChroma, lightness);
   const reads = (from: number, step: number, ground: number) => {
     let lightness = from;
     // A little over the floor, against the role as it is written (`rolesFrom`).
-    const role = oklch(ground, neutralChroma, neutralHue);
+    const role = oklch(ground, neutralChroma, hue);
     while (contrastRatio(tone(lightness), role) < 4.6 && lightness > 0.05 && lightness < 0.98)
       lightness += step;
     return tone(lightness);
@@ -450,11 +452,15 @@ export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = litera
     tokens.color.text.secondary = tokens.color.fgMuted;
   if (overrides.color?.fgSubtle !== undefined && text?.hint === undefined)
     tokens.color.text.hint = tokens.color.fgSubtle;
-  else if (overrides.color?.surface !== undefined && text?.hint === undefined) {
+  else if (
+    (overrides.color?.surface !== undefined || overrides.color?.role !== undefined) &&
+    text?.hint === undefined
+  ) {
     // Surfaces set outright are any colours: no hint is solved against them. The ramp's, as before.
     const neutral = ramp(allSeeds.neutralHue, allSeeds.neutralChroma);
     tokens.color.text.hint = tokens.color.fgSubtle = lightDark(neutral[600], neutral[400]);
-  } else if (text?.hint !== undefined) tokens.color.fgSubtle = tokens.color.text.hint;
+  } else if (text?.hint !== undefined && overrides.color?.fgSubtle === undefined)
+    tokens.color.fgSubtle = tokens.color.text.hint;
   // So is a border set outright the glass's edge.
   if (overrides.color?.border !== undefined && overrides.color.glassEdge === undefined)
     tokens.color.glassEdge = tokens.color.border;
