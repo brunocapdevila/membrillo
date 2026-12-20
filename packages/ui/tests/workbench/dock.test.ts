@@ -274,7 +274,11 @@ describe("a dock layout", () => {
       [0.4, 0.2, 0.4],
     );
     const layout = resizeSplit({ root: stack, floating: [] }, "stack", 0, 100, 1000);
-    expect((layout.root as Split).sizes.map((s) => +s.toFixed(2))).toEqual([0.5, 0.2, 0.3]);
+    const { sizes } = layout.root as Split;
+    expect(sizes[1]).toBe(0.2);
+    // The folded one's share is not drawn: 500 pixels each become 600 and 400.
+    const open = sizes[0]! + sizes[2]!;
+    expect([sizes[0]!, sizes[2]!].map((s) => Math.round((s / open) * 1000))).toEqual([600, 400]);
   });
 
   it("opens a folded group once no column holds it", () => {
@@ -359,7 +363,7 @@ describe("a dock layout", () => {
       const find = (node: DockNode): number | undefined =>
         node.kind === "tabs"
           ? node.id === group
-            ? node.basis
+            ? (node.basis as number)
             : undefined
           : node.children.reduce<number | undefined>((found, c) => found ?? find(c), undefined);
       return find(layout.root!);
@@ -656,5 +660,42 @@ describe("the panels in sight", () => {
   });
   it("are none of an empty layout", () => {
     expect(panelsInSight({ root: null, floating: [] })).toEqual([]);
+  });
+});
+
+describe("a line between two shared panes beside a fixed one", () => {
+  /** Pixels of the two shared panes: what the fixed one leaves of 1000, by their shares. */
+  const shared = (layout: Layout) => {
+    const { sizes } = layout.root as Split;
+    const total = sizes[1]! + sizes[2]!;
+    return [sizes[1]!, sizes[2]!].map((size) => Math.round((size / total) * 800));
+  };
+  it("follows the pointer, whatever share the fixed one has", () => {
+    const layout: Layout = {
+      root: split("all", "row", [
+        { ...tabs("side", ["tree"]), basis: 200 },
+        tabs("a", ["view"]),
+        tabs("b", ["code"]),
+      ]),
+      floating: [],
+    };
+    expect(shared(layout)).toEqual([400, 400]);
+    expect(shared(resizeSplit(layout, "all", 1, 100, 1000))).toEqual([500, 300]);
+  });
+  it("a split left with its fixed panes only keeps shares that are numbers", () => {
+    const layout: Layout = {
+      root: split(
+        "all",
+        "row",
+        [
+          { ...tabs("side", ["tree"]), basis: 200 },
+          tabs("main", ["view"]),
+          { ...tabs("right", ["props"]), basis: 200 },
+        ],
+        [0, 1, 0],
+      ),
+      floating: [],
+    };
+    expect((removePanel(layout, "view").root as Split).sizes).toEqual([0.5, 0.5]);
   });
 });

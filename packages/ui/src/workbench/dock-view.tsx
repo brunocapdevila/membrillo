@@ -25,6 +25,7 @@ import { useMove } from "react-aria";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import {
   activate,
+  basisCss,
   areaOf,
   closeFloating,
   dockPanel,
@@ -780,6 +781,9 @@ function DrawnGroup({
   );
 }
 
+/** The page's `rem`, in pixels. */
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
 /**
  * The line between two children of a split: drag it, or focus it and use the
  * arrows. A fixed child grows and shrinks by the pixels; shared ones trade.
@@ -800,7 +804,7 @@ function Gutter({
   const resize = (pixels: number, proportional = false) => {
     const length = (across ? box.current?.clientWidth : box.current?.clientHeight) ?? 0;
     context.change(
-      resizeSplit(context.layout(), split.id, index, pixels, length, { proportional }),
+      resizeSplit(context.layout(), split.id, index, pixels, length, { proportional, rem: rem() }),
     );
   };
   const { moveProps } = useMove({
@@ -810,6 +814,12 @@ function Gutter({
   });
   const child = split.children[index]!;
   const share = Math.round((split.sizes[index] ?? 0) * 100);
+  const said =
+    child.basis === undefined
+      ? `${share}%`
+      : typeof child.basis === "number"
+        ? `${Math.round(child.basis)} pixels`
+        : child.basis;
   return (
     <div
       {...moveProps}
@@ -817,8 +827,8 @@ function Gutter({
       role="separator"
       tabIndex={0}
       aria-orientation={across ? "vertical" : "horizontal"}
-      aria-valuenow={child.basis ?? share}
-      aria-valuetext={child.basis !== undefined ? `${Math.round(child.basis)} pixels` : `${share}%`}
+      aria-valuenow={child.basis === undefined ? share : parseFloat(String(child.basis))}
+      aria-valuetext={said}
       onKeyDown={(event) => {
         const step = event.shiftKey ? 64 : 16;
         const grow = across ? "ArrowRight" : "ArrowDown";
@@ -854,7 +864,7 @@ const gutterBefore = (split: Split, i: number): number | undefined => {
 /** A child's flex: a folded one its header, a fixed one its pixels until the split is too small. */
 const flexOf = (child: DockNode, share: number) => {
   if (takesNoRoom(child)) return "0 0 auto";
-  return child.basis !== undefined ? `0 1 ${child.basis}px` : `${share} 1 0`;
+  return child.basis !== undefined ? `0 1 ${basisCss(child.basis)}` : `${share} 1 0`;
 };
 
 /**

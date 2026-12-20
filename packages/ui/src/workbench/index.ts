@@ -28,6 +28,7 @@ export {
   toggleFoldedGroup,
   takesNoRoom,
   toggleMaximizedGroup,
+  type Basis,
   type DockNode,
   type FloatingDock,
   type Layout,
@@ -45,6 +46,7 @@ export {
   type DockSidebar,
 } from "./dock-sidebar.ts";
 export { Dock, type DockPanelProps, type DockProps } from "./dock-declared.tsx";
+export { layoutFrom, type Rig, type RigContents } from "./dock-rig.ts";
 export { DockPanelHeader } from "./dock-header.tsx";
 export { usePanelShown, type WhenHidden } from "./dock-panels.tsx";
 export { DockView, focusedPanel, type DockViewProps, type PanelSpec } from "./dock-view.tsx";

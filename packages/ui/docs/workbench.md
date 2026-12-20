@@ -120,6 +120,47 @@ layout does not hold is closed (`addPanel` opens it), and one the layout holds t
 leaves the layout with its next change. Two of one id: the first is drawn, the second told of in the console. What
 else is written inside a `Dock` does not show.
 
+### A starting layout
+
+`layoutFrom` makes a `Layout` of two parts. The rig is its lines and the names of its areas, in the syntax of CSS's
+[`grid-template`](https://developer.mozilla.org/en-US/docs/Web/CSS/grid-template); the contents are the panels that
+start in each area, in tab order, flat however the rig is nested:
+
+```tsx
+import { layoutFrom } from "@membrillo/ui/workbench";
+
+const defaultLayout = layoutFrom(
+  {
+    template: `"left center right" / 16rem 1fr 18rem`,
+    areas: {
+      center: {
+        template: `
+          "main"   1fr
+          "bottom" 12rem
+        `,
+      },
+    },
+  },
+  {
+    left: ["scene", "search"],
+    main: ["viewport"],
+    bottom: ["console", "stats"],
+    right: ["inspector"],
+  },
+);
+```
+
+- A size is in `fr` (a share of what is left), `rem` (it follows the page's text size) or `px`; one left out is `1fr`. A
+  line dragged keeps its size's unit.
+- An area's name is its group's id: what a `DockSidebar` names.
+- The lines of one template are shared (`Split.linked`): `"a b" "c d"` is four views whose middle line is one. An
+  area with a rig of its own has lines of its own.
+- An area with no panel is left out, its room to the others.
+- What cannot be throws, and says why: a pinwheel (no straight line divides it), an area that is not a rectangle, a panel
+  in two places, contents for an area the rig does not have.
+
+Once drawn, the user moves panels and areas alike: the two parts are only how the start is written.
+
 ### Shared panel headers
 
 `DockPanelHeader` composes a panel's own navigation into the dock's existing

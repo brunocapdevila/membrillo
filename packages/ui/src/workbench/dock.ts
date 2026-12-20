@@ -10,12 +10,15 @@ import type { Rect } from "./windows.ts";
 
 export type Direction = "row" | "column";
 
+/** A fixed size: pixels, or `rem`, which follow the page's text size. A resize keeps its unit. */
+export type Basis = number | `${number}rem`;
+
 interface Sized {
   /**
-   * A fixed size in pixels along the parent split's axis, as a sidebar keeps
+   * A fixed size along the parent split's axis, as a sidebar keeps
    * its width when the window grows. Unset, the node takes its share.
    */
-  basis?: number;
+  basis?: Basis;
   /** A node folded away, its sizing kept for when it opens. */
   collapsed?: boolean;
 }
@@ -36,6 +39,11 @@ export interface Split extends Sized {
   children: DockNode[];
   /** Each child's share of what the fixed children leave, summing to 1. */
   sizes: number[];
+  /**
+   * Its children, divided across it at the same places, share those lines: one moved moves in all
+   * of them. At rest while they are divided into different numbers of parts.
+   */
+  linked?: boolean;
 }
 
 export type DockNode = TabGroup | Split;
@@ -67,6 +75,20 @@ export const minShare = 0.05;
 
 /** The smallest fixed size, in pixels. */
 export const minBasis = 80;
+
+const perRem = 16;
+
+/** A fixed size in pixels, `rem` the page's. */
+const pixelsIn = (basis: Basis, rem: number): number =>
+  typeof basis === "number" ? basis : parseFloat(basis) * rem;
+
+/** `pixels` as a fixed size in the unit of the one it follows. */
+const basisLike = (was: Basis, pixels: number, rem: number): Basis =>
+  typeof was === "number" ? pixels : `${Math.round((pixels / rem) * 1000) / 1000}rem`;
+
+/** A fixed size as CSS writes it. */
+export const basisCss = (basis: Basis): string =>
+  typeof basis === "number" ? `${basis}px` : basis;
 
 /** The size a panel docked to an area's edge starts at. */
 export const edgeBasis = { row: 280, column: 200 };
@@ -180,7 +202,8 @@ function mapArea(layout: Layout, area: string, change: (root: DockNode | null) =
 
 const scaled = (sizes: number[]) => {
   const total = sizes.reduce((sum, size) => sum + size, 0);
-  return sizes.map((size) => size / total);
+  // Only fixed children left, with no share between them: equal ones, for when one is no longer fixed.
+  return sizes.map((size) => (total > 0 ? size / total : 1 / sizes.length));
 };
 
 /** A node without a fixed size, nor a collapsed one. */
@@ -302,7 +325,11 @@ function besides(
   if (at >= 0 && node.direction === axisOf(zone)) {
     // Beside a child along the split's own axis: halve that child's space.
     const child = node.children[at]!;
-    const half = child.basis === undefined ? undefined : Math.max(minBasis, child.basis / 2);
+    const { basis } = child;
+    const half =
+      basis === undefined
+        ? undefined
+        : basisLike(basis, Math.max(minBasis, pixelsIn(basis, perRem) / 2), perRem);
     const share = node.sizes[at]! / 2;
     const children = [...node.children];
     const sizes = [...node.sizes];
@@ -438,7 +465,13 @@ const openAfter = (node: Split, index: number) =>
  * The boundary after child `index` moved by `delta` pixels, the split being
  * `length` long: between it and the next child not folded, the folded ones between left as they are.
  */
-function movedBoundary(node: Split, index: number, delta: number, length: number): Split {
+function movedBoundary(
+  node: Split,
+  index: number,
+  delta: number,
+  length: number,
+  rem: number,
+): Split {
   const next = openAfter(node, index);
   const a = node.children[index];
   const b = node.children[next];
@@ -446,19 +479,20 @@ function movedBoundary(node: Split, index: number, delta: number, length: number
   const children = [...node.children];
   if (a.basis !== undefined || b.basis !== undefined) {
     // The fixed side takes the change; the shared side gives or takes the rest.
-    if (a.basis !== undefined)
-      children[index] = { ...a, basis: Math.max(minBasis, a.basis + delta) };
-    if (b.basis !== undefined)
-      children[next] = { ...b, basis: Math.max(minBasis, b.basis - delta) };
+    const grown = (basis: Basis, by: number) =>
+      basisLike(basis, Math.max(minBasis, pixelsIn(basis, rem) + by), rem);
+    if (a.basis !== undefined) children[index] = { ...a, basis: grown(a.basis, delta) };
+    if (b.basis !== undefined) children[next] = { ...b, basis: grown(b.basis, -delta) };
     return { ...node, children };
   }
   const sizes = [...node.sizes];
   const shareA = sizes[index]!;
   const shareB = sizes[next]!;
-  // Shares are of what the fixed children leave.
-  const fixed = node.children.reduce((sum, child) => sum + (child.basis ?? 0), 0);
-  const share = delta / Math.max(1, length - fixed);
-  const clamped = Math.min(shareB - minShare, Math.max(minShare - shareA, share));
+  // The pixels are of what the fixed children leave, which the shared ones' shares divide.
+  const { free, shared } = roomOf(node, length, rem);
+  const least = minShare * shared;
+  const share = (delta / free) * shared;
+  const clamped = Math.min(shareB - least, Math.max(least - shareA, share));
   sizes[index] = shareA + clamped;
   sizes[next] = shareB - clamped;
   return { ...node, sizes };
@@ -468,32 +502,42 @@ function movedBoundary(node: Split, index: number, delta: number, length: number
 export const takesNoRoom = (node: DockNode): boolean =>
   !!node.collapsed || (node.kind === "tabs" && !!node.folded);
 
+/** What the fixed children of a split `length` long leave, in pixels, and the sum of the shares of it. */
+function roomOf(split: Split, length: number, rem: number) {
+  let fixed = 0;
+  let shared = 0;
+  split.children.forEach((child, i) => {
+    // A collapsed child is hidden, a folded one only its header: they take nothing from the others.
+    if (takesNoRoom(child)) return;
+    if (child.basis === undefined) shared += split.sizes[i]!;
+    else fixed += pixelsIn(child.basis, rem);
+  });
+  return { free: Math.max(1, length - fixed), shared: shared || 1 };
+}
+
 /** Each child's pixels along a split `length` long, as the view lays them out. */
-function pixelsOf(split: Split, length: number): number[] {
-  // A collapsed child is hidden, a folded one only its header: they take nothing from the others.
-  const fixed = split.children.reduce(
-    (sum, child) => sum + (takesNoRoom(child) ? 0 : (child.basis ?? 0)),
-    0,
-  );
-  const shared = split.children.reduce(
-    (sum, child, i) =>
-      sum + (!takesNoRoom(child) && child.basis === undefined ? split.sizes[i]! : 0),
-    0,
-  );
-  const free = Math.max(1, length - fixed);
-  return split.children.map((child, i) =>
-    takesNoRoom(child) ? 0 : (child.basis ?? (split.sizes[i]! / (shared || 1)) * free),
-  );
+function pixelsOf(split: Split, length: number, rem: number): number[] {
+  const { free, shared } = roomOf(split, length, rem);
+  return split.children.map((child, i) => {
+    if (takesNoRoom(child)) return 0;
+    if (child.basis !== undefined) return pixelsIn(child.basis, rem);
+    return (split.sizes[i]! / shared) * free;
+  });
 }
 
 /** `node`, `scale` times as long along `direction`: the fixed sizes scale, the shared ones follow. */
-function scaledAlong(node: DockNode, direction: Split["direction"], scale: number): DockNode {
+function scaledAlong(
+  node: DockNode,
+  direction: Split["direction"],
+  scale: number,
+  rem: number,
+): DockNode {
   if (node.kind === "tabs") return node;
   const children = node.children.map((child) => {
-    const inner = scaledAlong(child, direction, scale);
+    const inner = scaledAlong(child, direction, scale, rem);
     return node.direction === direction && child.basis !== undefined && !child.collapsed
       ? // Not clamped: moves arrive one by one, and a clamp would not come back on the way up.
-        { ...inner, basis: child.basis * scale }
+        { ...inner, basis: basisLike(child.basis, pixelsIn(child.basis, rem) * scale, rem) }
       : inner;
   });
   return { ...node, children };
@@ -502,6 +546,8 @@ function scaledAlong(node: DockNode, direction: Split["direction"], scale: numbe
 export interface ResizeOptions {
   /** Panels nested in the children changed keep their proportions (a drag with Shift). */
   proportional?: boolean;
+  /** A `rem` in pixels, the page's: 16 by default. */
+  rem?: number;
 }
 
 /**
@@ -517,17 +563,17 @@ export function resizeSplit(
   index: number,
   delta: number,
   length: number,
-  { proportional = false }: ResizeOptions = {},
+  { proportional = false, rem = perRem }: ResizeOptions = {},
 ): Layout {
   return mapNodes(layout, (node) => {
     if (node.kind === "tabs" || node.id !== splitId) return node;
-    const moved = movedBoundary(node, index, delta, length);
+    const moved = movedBoundary(node, index, delta, length, rem);
     if (!proportional || moved === node) return moved;
-    const before = pixelsOf(node, length);
-    const after = pixelsOf(moved, length);
+    const before = pixelsOf(node, length, rem);
+    const after = pixelsOf(moved, length, rem);
     const children = moved.children.map((child, i) =>
       before[i]! > 0 && after[i] !== before[i]
-        ? scaledAlong(child, node.direction, after[i]! / before[i]!)
+        ? scaledAlong(child, node.direction, after[i]! / before[i]!, rem)
         : child,
     );
     return { ...moved, children };
@@ -632,12 +678,15 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const isNumber = (value: unknown): value is number => typeof value === "number" && isFinite(value);
 
+const isBasis = (value: unknown): value is Basis =>
+  isNumber(value) || (typeof value === "string" && /^\d+(\.\d+)?rem$/.test(value));
+
 const isRect = (value: Record<string, unknown>) =>
   isNumber(value.x) && isNumber(value.y) && isNumber(value.width) && isNumber(value.height);
 
 function isNode(value: unknown): value is DockNode {
   if (!isObject(value) || typeof value.id !== "string") return false;
-  if (value.basis !== undefined && !isNumber(value.basis)) return false;
+  if (value.basis !== undefined && !isBasis(value.basis)) return false;
   if (value.collapsed !== undefined && typeof value.collapsed !== "boolean") return false;
   if (value.kind === "tabs")
     return (
@@ -648,6 +697,7 @@ function isNode(value: unknown): value is DockNode {
     );
   return (
     value.kind === "split" &&
+    (value.linked === undefined || typeof value.linked === "boolean") &&
     (value.direction === "row" || value.direction === "column") &&
     Array.isArray(value.children) &&
     value.children.every(isNode) &&
