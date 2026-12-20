@@ -102,8 +102,9 @@ async function shown() {
     input: (name: string) => of<HTMLInputElement>(`input[aria-label="${name}"]`),
     scroller: (name: string) => of(`[data-scroller="${name}"]`),
     header: (name: string) => of<HTMLButtonElement>(`[data-header="${name}"]`),
-    /** What scrolls the whole panel: its own element. */
-    element: (name: string) => of(`[data-scroller="${name}"]`).parentElement!,
+    /** What scrolls the whole panel. */
+    element: (name: string) =>
+      of(`[data-scroller="${name}"]`).closest<HTMLElement>("[role=tabpanel]")!,
     group: (id: string) => of(`[data-dock-group="${id}"]`),
   };
 }

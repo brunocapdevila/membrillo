@@ -15,10 +15,9 @@ import * as css from "@membrillo/design/styles/workbench";
  * Internal channel: one a panel, for as long as its dock. What the panel composes is drawn in
  * `host`, an element of its own the group showing the panel puts in its header.
  */
-export function createDockHeaderChannel(host: HTMLElement | null = null) {
-  if (host) host.style.display = "contents";
+export function createDockHeaderChannel(host?: HTMLElement) {
   const state = createStore<{ host: HTMLElement | null; occupied: boolean }>({
-    host,
+    host: host ?? null,
     occupied: false,
   });
   let owners = 0;
@@ -82,8 +81,7 @@ export function DockHeaderHost({
   const { host, occupied } = useStore(channel.state);
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    // A collection's disconnected copy of a header must never take it from the live one.
-    if (host && place.current?.isConnected) return elements.show(host, place.current);
+    if (host && place.current) return elements.show(host, place.current);
   }, [host, elements]);
   const hidden = !active || !occupied;
   return (

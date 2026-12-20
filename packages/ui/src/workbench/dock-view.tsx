@@ -53,7 +53,7 @@ import {
   type TabGroup,
   type Zone,
 } from "./dock.ts";
-import { createPanelElements, type PanelElements } from "./panel-elements.ts";
+import { createPanelElements, panelElement, type PanelElements } from "./panel-elements.ts";
 import { createDockHeaderChannel, DockHeaderHost, DockHeaderScope } from "./dock-header.tsx";
 import {
   sidebarPanelIsOpen,
@@ -144,8 +144,10 @@ interface Context {
   root: RefObject<HTMLDivElement | null>;
   /** The panels' own elements, moved to the groups that show them. */
   elements: PanelElements;
-  /** A panel's composed header, the same wherever the panel is shown. */
-  headerOf: (panel: string) => ReturnType<typeof createDockHeaderChannel>;
+  /** What is a panel's own, the same wherever it is shown, until it is closed. */
+  ownOf: (panel: string) => PanelOwn;
+  /** Lets go of what was the own of panels the layout no longer holds. */
+  keepOnly: (panels: readonly string[]) => void;
   /** The app's `onPanelError`, the same function every render: a panel is not drawn again for it. */
   onPanelError: PanelError;
 }
@@ -331,25 +333,26 @@ const PanelContent = memo(function PanelContent({
 });
 
 /** Where a panel is shown: its element is put here, and taken to its next place when this goes. */
-function PanelPlace({ panel, elements }: { panel: string; elements: PanelElements }) {
+function PanelPlace({ element, elements }: { element?: HTMLElement; elements: PanelElements }) {
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const element = elements.elementOf(panel);
-    // A collection's disconnected copy never takes it from the live one.
-    if (element && place.current?.isConnected) return elements.show(element, place.current);
-  }, [panel, elements]);
+    // The tab panel scrolls, as it is what the keyboard focuses.
+    if (element && place.current)
+      return elements.show(element, place.current, place.current.parentElement);
+  }, [element, elements]);
   return <div ref={place} style={{ display: "contents" }} />;
 }
 
 /** Every panel the layout holds, each drawn once in its own element (see `panel-elements.ts`). */
 function PanelContents({ layout, context }: { layout: Layout; context: Context }) {
-  const { panels, elements, headerOf, onPanelError } = context;
+  const { panels, ownOf, keepOnly, onPanelError } = context;
+  useEffect(() => keepOnly(panelsOf(layout)), [layout, keepOnly]);
   return panelsOf(layout).map((panel) => {
     const spec = panels[panel];
-    const element = elements.elementOf(panel, css.panelElement);
+    const { element, header } = ownOf(panel);
     if (!spec || !element) return null;
     return createPortal(
-      <DockHeaderScope.Provider value={headerOf(panel)}>
+      <DockHeaderScope.Provider value={header}>
         <PanelContent id={panel} spec={spec} onError={onPanelError} />
       </DockHeaderScope.Provider>,
       element,
@@ -609,7 +612,7 @@ function DrawnGroup({
   accordion = false,
 }: GroupViewProps) {
   const strip = useRef<HTMLDivElement>(null);
-  const activeHeader = useStore(context.headerOf(group.active).state);
+  const activeHeader = useStore(context.ownOf(group.active).header.state);
   const overflowing = useOverflow(strip, [group.panels.length]);
   // The active tab scrolls into sight, however it became active.
   useEffect(() => {
@@ -730,7 +733,7 @@ function DrawnGroup({
           <DockHeaderHost
             key={panel}
             panel={panel}
-            channel={context.headerOf(panel)}
+            channel={context.ownOf(panel).header}
             elements={context.elements}
             active={panel === group.active}
           />
@@ -758,7 +761,7 @@ function DrawnGroup({
       <div className={css.groupBody} inert={flag(group.folded)}>
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
-            <PanelPlace panel={panel} elements={context.elements} />
+            <PanelPlace element={context.ownOf(panel).element} elements={context.elements} />
           </TabPanel>
         ))}
       </div>
@@ -929,14 +932,16 @@ function NodeView({
   /** The group filling the dock, if one does. */
   maximized?: string;
 }) {
+  const whole = node.id === maximized;
   return node.kind === "tabs" ? (
     <GroupView
-      group={node}
+      // Filling the dock, it is open and has no fold: it is as it was once restored.
+      group={whole && node.folded ? { ...node, folded: false } : node}
       context={context}
       floating={floating}
-      foldable={foldable}
-      accordion={accordion}
-      maximized={node.id === maximized}
+      foldable={foldable && !whole}
+      accordion={accordion && !whole}
+      maximized={whole}
     />
   ) : (
     <SplitView split={node} context={context} floating={floating} maximized={maximized} />
@@ -1058,19 +1063,32 @@ function SidebarRail({
   );
 }
 
-/** What a dock keeps of each panel for as long as it is there itself. */
-function createOwn(): Pick<Context, "elements" | "headerOf"> {
+/** A panel's element, and its composed header's. */
+interface PanelOwn {
+  element: HTMLElement | undefined;
+  header: ReturnType<typeof createDockHeaderChannel>;
+}
+
+/** What a dock keeps of each of its panels. */
+function createOwn(): Pick<Context, "elements" | "ownOf" | "keepOnly"> {
   const elements = createPanelElements();
-  const headers = new Map<string, ReturnType<typeof createDockHeaderChannel>>();
+  const owns = new Map<string, PanelOwn>();
   return {
     elements,
-    headerOf(panel) {
-      let channel = headers.get(panel);
-      if (!channel) {
-        channel = createDockHeaderChannel(elements.elementOf(`${panel}/header`) ?? null);
-        headers.set(panel, channel);
+    ownOf(panel) {
+      let own = owns.get(panel);
+      if (!own) {
+        own = { element: panelElement(), header: createDockHeaderChannel(panelElement()) };
+        owns.set(panel, own);
       }
-      return channel;
+      return own;
+    },
+    keepOnly(panels) {
+      for (const [panel, { element, header }] of owns) {
+        if (panels.includes(panel)) continue;
+        owns.delete(panel);
+        for (const gone of [element, header.state.get().host]) if (gone) elements.forget(gone);
+      }
     },
   };
 }

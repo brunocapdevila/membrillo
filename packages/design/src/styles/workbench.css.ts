@@ -551,18 +551,11 @@ export const panelBody = style({
   selectors: { "&[inert]": { display: "none" } },
 });
 
-/** A panel's own element, the same in whatever group shows it: it scrolls, so it keeps its place. */
-export const panelElement = style({ position: "relative", height: "100%", overflow: "auto" });
-
 // An accordion's part (a `sections` dock's column): its panel in the flow, so the part is
 // as tall as its content; squeezed, its body scrolls.
 globalStyle(`${group}[data-accordion] > ${groupBody}`, { overflow: "auto" });
 globalStyle(`${group}[data-accordion] > ${groupBody} > ${panelBody}`, {
   position: "static",
-  overflow: "visible",
-});
-globalStyle(`${group}[data-accordion] > ${groupBody} > ${panelBody} > * > ${panelElement}`, {
-  height: "auto",
   overflow: "visible",
 });
 

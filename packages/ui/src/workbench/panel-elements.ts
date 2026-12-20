@@ -37,10 +37,20 @@ function giveBack({ scrolled, focused }: Kept) {
   focused?.focus({ preventScroll: true });
 }
 
-/** A dock's panel elements, and where each waits between two places. */
+/** An element of a panel's own, with no box: laid out as if its place held the content itself. */
+export function panelElement(): HTMLElement | undefined {
+  // None in a server's render.
+  if (typeof document === "undefined") return undefined;
+  const element = document.createElement("div");
+  element.style.display = "contents";
+  return element;
+}
+
+/** Moves a dock's panel elements from place to place. */
 export function createPanelElements() {
-  const elements = new Map<string, HTMLElement>();
   const kept = new WeakMap<HTMLElement, Kept>();
+  /** How far the place it was in had scrolled: the place scrolls it, and stays behind. */
+  const scrolledBy = new WeakMap<HTMLElement, { top: number; left: number }>();
   // Between two places for one commit, never painted there; with a size, and neither hidden nor
   // inert: an element moved where it has no box forgets its scrolling, one it cannot focus its focus.
   let parking: HTMLElement | undefined;
@@ -54,29 +64,34 @@ export function createPanelElements() {
   };
 
   return {
-    /** The element of this id, made the first time with `className`; none without a page (a server's render). */
-    elementOf(this: void, id: string, className?: string): HTMLElement | undefined {
-      if (typeof document === "undefined") return undefined;
-      let element = elements.get(id);
-      if (!element) {
-        element = document.createElement("div");
-        if (className) element.className = className;
-        elements.set(id, element);
-      }
-      return element;
-    },
-    /** Shows an element in `place`; what this returns takes it out, to its next place. */
-    show(this: void, element: HTMLElement, place: HTMLElement) {
+    /**
+     * Shows an element in `place`, scrolled by `scroller` if one does; what this returns takes it
+     * out, to its next place.
+     */
+    show(this: void, element: HTMLElement, place: HTMLElement, scroller?: HTMLElement | null) {
+      // A collection draws a copy of its items in a template: it never takes the live one's element.
+      if (!place.closest("[data-dock]")) return undefined;
       move(element, place);
+      const scrolled = scrolledBy.get(element);
+      if (scroller && scrolled) {
+        scroller.scrollTop = scrolled.top;
+        scroller.scrollLeft = scrolled.left;
+      }
       const before = kept.get(element);
       if (before) giveBack(before);
       kept.delete(element);
       return () => {
         // Another place took it meanwhile, or the dock is gone.
         if (element.parentNode !== place || !parking?.isConnected) return;
+        if (scroller)
+          scrolledBy.set(element, { top: scroller.scrollTop, left: scroller.scrollLeft });
         if (!movesWhole) kept.set(element, keptOf(element));
         move(element, parking);
       };
+    },
+    /** Lets go of a closed panel's element. */
+    forget(this: void, element: HTMLElement) {
+      if (element.parentNode === parking) element.remove();
     },
     /** The dock's root, which holds the parking. */
     attach(this: void, root: HTMLElement | null) {
