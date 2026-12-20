@@ -13,6 +13,7 @@ import {
   tabs,
   toggleMaximizedGroup,
 } from "../../src/workbench/index.ts";
+import { settled as settle } from "./settled.ts";
 
 /** What a panel drawn in an element of its own (`panel-elements.ts`) must not change for who uses the dock. */
 
@@ -23,8 +24,6 @@ afterEach(() => {
   host?.remove();
   root = host = undefined;
 });
-
-const settle = (ms = 60) => new Promise((done) => setTimeout(done, ms));
 
 type Options = Omit<DockViewProps, "layout" | "onLayoutChange" | "panels">;
 
@@ -162,15 +161,14 @@ it("a section maximised fills the dock", async () => {
   expect(content("a")!.offsetHeight).toBeGreaterThan(500);
 });
 
-it("a maximised group has no fold, and cannot leave the dock blank", async () => {
-  const { to, group, content } = await shown(column(), ab, { foldable: true });
+it("a maximised group minimised is a strip, and cannot leave the dock blank", async () => {
+  const { to, group, content } = await shown(column(), ab);
   await to(maximize);
   expect(content("a")!.offsetHeight).toBeGreaterThan(500);
-  const fold = group("top").querySelector("[data-fold]");
-  if (fold) await userEvent.click(fold);
+  await userEvent.click(group("top").querySelector('[aria-label="Minimise group"]')!);
   await settle();
-  const height = content("a")!.offsetHeight;
-  expect({ fold: !!fold, blank: height < 500 }).toEqual({ fold: false, blank: false });
+  expect(group("top").offsetHeight).toBeLessThan(60);
+  expect(content("b")!.offsetHeight).toBeGreaterThan(450);
 });
 
 it("a click on a maximised section's heading does not fold it", async () => {
@@ -188,8 +186,8 @@ it("a click on a maximised section's heading does not fold it", async () => {
 });
 
 it("a folded group maximised shows its panel", async () => {
-  const { group, content } = await shown(column(), ab, { foldable: true });
-  await userEvent.click(group("top").querySelector("[data-fold]")!);
+  const { group, content } = await shown(column(), ab);
+  await userEvent.click(group("top").querySelector('[aria-label="Minimise group"]')!);
   await settle();
   expect(content("a")!.offsetHeight).toBe(0);
   await userEvent.click(group("top").querySelector('[aria-label="Maximise group"]')!);

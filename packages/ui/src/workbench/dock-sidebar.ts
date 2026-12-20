@@ -14,6 +14,7 @@ import {
   type Layout,
   type TabGroup,
 } from "./dock.ts";
+import { panelsInSight } from "./dock-rooms.ts";
 
 /**
  * An explicit home for a set of panels. Its declared panels keep their rail
@@ -79,13 +80,10 @@ function foldSidebar(layout: Layout, sidebar: DockSidebar): Layout {
 /** Whether the panel is visible in its declared sidebar, rather than elsewhere. */
 export function sidebarPanelIsOpen(layout: Layout, sidebar: DockSidebar, panel: string): boolean {
   if (!belongs(layout, sidebar, panel)) return false;
-  if (layout.maximized && layout.maximized !== sidebar.id) return false;
-  const visible = (node: DockNode): boolean =>
-    !node.collapsed &&
-    (node.kind === "tabs"
-      ? node.id === sidebar.id && node.active === panel
-      : node.children.some(visible));
-  return !!layout.root && visible(layout.root);
+  return (
+    groupInMain(layout, sidebar)?.active === panel &&
+    panelsInSight({ ...layout, floating: [] }).includes(panel)
+  );
 }
 
 /**

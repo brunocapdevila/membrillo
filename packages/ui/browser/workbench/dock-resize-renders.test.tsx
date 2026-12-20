@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { DockView, split, tabs, type Layout, type PanelSpec } from "../../src/workbench/index.ts";
+import { settled as settle } from "./settled.ts";
 
 /**
  * A side panel resized draws the split, not what is in it: no group's tabs, no panel. Every
@@ -17,8 +18,6 @@ afterEach(() => {
   host?.remove();
   root = host = undefined;
 });
-
-const settle = () => new Promise((done) => setTimeout(done, 60));
 
 const start: Layout = {
   root: split("all", "row", [

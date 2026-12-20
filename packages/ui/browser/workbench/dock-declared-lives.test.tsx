@@ -16,6 +16,7 @@ import {
   tabs,
   toggleFoldedGroup,
 } from "../../src/workbench/index.ts";
+import { settled } from "./settled.ts";
 
 /** What `Dock.Panel`s keep as React hides them, hands their id over, or their dock puts them out of sight. */
 
@@ -28,7 +29,7 @@ afterEach(() => {
 });
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-const settle = () => wait(100);
+const settle = () => settled();
 const of = <T extends HTMLElement>(selector: string) => host!.querySelector<T>(selector);
 
 async function draw(children: ReactNode) {
@@ -241,7 +242,7 @@ it.each([
   expect(reached).toEqual([]);
 });
 
-it("a folded group keeps the header its panel composes", async () => {
+it("a folded group is its titles alone, without the header its panel composes", async () => {
   await draw(
     <Kept
       foldable
@@ -261,12 +262,12 @@ it("a folded group keeps the header its panel composes", async () => {
   );
   const inSight = () => ({
     tab: of("[data-dock-group=side] [data-panel=tree]")?.checkVisibility(),
-    composed: of("[data-dock-group=side] [data-composed]")?.checkVisibility(),
+    composed: of("[data-dock-group=side] span[data-composed]")?.checkVisibility(),
   });
   expect(inSight()).toEqual({ tab: true, composed: true });
   await to((layout) => toggleFoldedGroup(layout, "side"));
   expect(of("[data-dock-group=side][data-folded]")).not.toBeNull();
-  expect(inSight()).toEqual({ tab: true, composed: true });
+  expect(inSight()).toEqual({ tab: true, composed: false });
 });
 
 it("a panel closed and opened again shows its content", async () => {

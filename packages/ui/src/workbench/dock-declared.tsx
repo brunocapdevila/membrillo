@@ -16,7 +16,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { groupsOf, type Layout, panelsInSight, panelsOf, removePanel } from "./dock.ts";
+import { groupsOf, type Layout, panelsOf, removePanel } from "./dock.ts";
+import { panelsInSight } from "./dock-rooms.ts";
 import {
   createOwns,
   ElementPlace,
@@ -49,12 +50,15 @@ export interface DockPanelProps {
   children?: ReactNode;
 }
 
-type Declared = Pick<DockPanelProps, "id" | "title" | "icon" | "closable"> & { actions: boolean };
+type Declared = Pick<DockPanelProps, "id" | "title" | "icon" | "closable" | "whenHidden"> & {
+  actions: boolean;
+};
 
 const same = (a: PanelSpec, b: Declared) =>
   a.title === b.title &&
   a.icon === b.icon &&
   a.closable === b.closable &&
+  a.whenHidden === b.whenHidden &&
   !!a.actions === b.actions;
 
 /** Where a panel's actions show. Its element is asked for as it is drawn: one closed has let go of its own. */
@@ -80,7 +84,7 @@ function createRegistry(owns: PanelOwns) {
     owns,
     /** A panel mounted, or drawn again with other props. Whether the id is its own. */
     declare(owner: object, panel: Declared): boolean {
-      const { id, title, icon, closable, actions } = panel;
+      const { id, title, icon, closable, actions, whenHidden } = panel;
       hidden.delete(owner);
       const other = owners.get(id);
       if (other && other !== owner && !hidden.has(other)) {
@@ -95,6 +99,7 @@ function createRegistry(owns: PanelOwns) {
         title,
         icon,
         ...(closable !== undefined && { closable }),
+        ...(whenHidden && { whenHidden }),
         // Drawn by the panel, as its content is: the dock holds only their place.
         actions: actions && <ActionsPlace panel={id} owns={owns} />,
         render: () => null,
@@ -210,9 +215,9 @@ function Panel({ id, title, icon, closable, actions, whenHidden, children }: Doc
   // an insertion effect only as it unmounts one: hidden, a panel is still declared.
   useInsertionEffect(() => () => registry?.release(owner, id), [registry, owner, id]);
   useLayoutEffect(() => {
-    const accepted = registry?.declare(owner, { id, title, icon, closable, actions: acts });
-    setMine(accepted ? id : undefined);
-  }, [registry, owner, id, title, icon, closable, acts]);
+    const panel = { id, title, icon, closable, actions: acts, whenHidden };
+    setMine(registry?.declare(owner, panel) ? id : undefined);
+  }, [registry, owner, id, title, icon, closable, acts, whenHidden]);
   // After the insertion effect of the same unmount: its tab goes with it, in one drawing.
   useLayoutEffect(() => () => registry?.hide(owner), [registry, owner, id]);
   const own = scope?.held.get(id);

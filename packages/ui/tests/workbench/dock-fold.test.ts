@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * A foldable dock: a group in a column folds to its header and back, and a
+ * A dock's folds: a group folds to a strip and back, and a
  * dock inside another's panel keeps F6 and the outer dock's drops among its own groups.
  */
 import "./style-scope.ts";
@@ -71,30 +71,40 @@ const fold = (label: string) =>
   container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 const group = (id: string) => container.querySelector<HTMLElement>(`[data-dock-group="${id}"]`)!;
 
-it("folds a group in a column to its header, and opens it again", async () => {
+const press = (id: string, name: string) =>
+  act(async () => group(id).querySelector<HTMLElement>(`[aria-label="${name}"]`)!.click());
+
+it("folds a group to a strip by its minimise, in a column or a row, and opens it again", async () => {
   let last: Layout | undefined;
-  await render(h(Held, { start: stacked(), panels, foldable: true, seen: (l) => (last = l) }));
-  // Only groups in a column fold: the preview, in a row, has none.
-  expect(fold("Fold Preview")).toBeNull();
-  expect(fold("Fold Hierarchy")!.getAttribute("aria-expanded")).toBe("true");
-  await act(async () => fold("Fold Hierarchy")!.click());
+  await render(h(Held, { start: stacked(), panels, seen: (l) => (last = l) }));
+  expect(container.querySelectorAll('[aria-label="Minimise group"]')).toHaveLength(3);
+  await press("top", "Minimise group");
   expect(groupOf(last!, "tree")?.folded).toBe(true);
-  expect(group("top").dataset.folded).toBe("true");
+  expect(group("top").dataset.strip).toBe("column");
   // Its header stays, its panels do not; it takes no room, and no line beside it to resize.
   expect(group("top").querySelector("[role=tab]")?.textContent).toBe("Hierarchy");
   expect(group("top").lastElementChild!.hasAttribute("inert")).toBe(true);
-  expect((group("top").parentElement as HTMLElement).style.flex).toBe("0 0 auto");
   expect(container.querySelectorAll("[role=separator]")).toHaveLength(1);
-  const unfold = fold("Unfold Hierarchy")!;
-  expect(unfold.getAttribute("aria-expanded")).toBe("false");
-  await act(async () => unfold.click());
+  await press("top", "Open group");
   expect(groupOf(last!, "tree")?.folded).toBeUndefined();
   expect(container.querySelectorAll("[role=separator]")).toHaveLength(2);
+  await press("preview", "Minimise group");
+  expect(group("preview").dataset.strip).toBe("row");
 });
 
-it("has no folds unless asked", async () => {
-  await render(h(Held, { start: stacked(), panels }));
-  expect(container.querySelector("[data-fold]")).toBeNull();
+it("has one fold a group: a minimise, or a section's chevron where its parts fold", async () => {
+  const folds = () => [
+    container.querySelectorAll("[data-fold]").length,
+    container.querySelectorAll('[aria-label="Minimise group"]').length,
+  ];
+  await render(h(Held, { start: stacked(), panels, foldable: true }));
+  expect(folds()).toEqual([0, 3]);
+});
+
+it("has no minimise on a group alone: nothing is beside it", async () => {
+  await render(h(Held, { start: { root: tabs("alone", ["tree"]), floating: [] }, panels }));
+  expect(container.querySelector('[aria-label="Minimise group"]')).toBeNull();
+  expect(container.querySelector('[aria-label="Maximise group"]')).not.toBeNull();
 });
 
 it("keeps F6 in a dock nested in another's panel", async () => {
@@ -130,7 +140,7 @@ it("keeps F6 in a dock nested in another's panel", async () => {
 const tabIn = (id: string, title: string) =>
   [...group(id).querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === title)!;
 
-it("opens a folded group its column leaves alone in a row", async () => {
+it("keeps a group folded that its column leaves alone in a row, with a way to open it", async () => {
   let last: Layout | undefined;
   const start: Layout = {
     root: split("side", "row", [
@@ -160,12 +170,10 @@ it("opens a folded group its column leaves alone in a row", async () => {
     );
   });
   expect(groupOf(last!, "properties")).toBeUndefined();
-  // The group now sits in the row: either it is open, or it offers its unfold.
-  const hiddenForGood = group("top").dataset.folded === "true" && fold("Unfold Hierarchy") === null;
-  expect({ folded: group("top").dataset.folded, hiddenForGood }).toEqual({
-    folded: undefined,
-    hiddenForGood: false,
-  });
+  // Upright in the row now.
+  expect(group("top").dataset.strip).toBe("row");
+  await act(async () => fold("Open group")!.click());
+  expect(group("top").dataset.folded).toBeUndefined();
 });
 
 it("keeps a line between the open groups either side of a folded one", async () => {

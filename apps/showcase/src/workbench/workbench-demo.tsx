@@ -25,6 +25,7 @@ import {
   floatPanel,
   focusedPanel,
   groupOf,
+  layoutFrom,
   type DockSidebar,
   type Layout,
   MenuBar,
@@ -35,11 +36,8 @@ import {
   removePanel,
   revealPanel,
   serializeLayout,
-  sidebarGroup,
   sidebarOf,
-  split,
   StatusBar,
-  tabs,
   tileRects,
   toggleCollapsedNode,
   toggleMaximizedGroup,
@@ -65,46 +63,57 @@ const side: DockSidebar = { id: "side", panels: ["explorer", "search", "inspecto
 const sidebars = [side];
 
 // A code editor: files in a fixed sidebar, editors centre, console in a fixed bottom panel.
-const codeLayout = (): Layout => ({
-  root: split(
-    "s1",
-    "row",
-    [
-      sidebarGroup(side),
-      split(
-        "s2",
-        "column",
-        [
-          tabs("editors", ["scene", "assets"]),
-          { ...tabs("bottom", ["console", "problems"]), basis: 200 },
-        ],
-        [0.72, 0.28],
-      ),
-    ],
-    [0.22, 0.78],
-  ),
-  floating: [],
-});
+const codeLayout = (): Layout =>
+  layoutFrom(
+    {
+      template: `
+        "side editors" 1fr
+        "side bottom"  12rem
+        / 16rem 1fr
+      `,
+    },
+    {
+      side: side.panels,
+      editors: ["scene", "assets"],
+      bottom: ["console", "problems"],
+    },
+  );
 
 // A scene editor: scene tree left, viewport centre, inspector right, assets below.
-const sceneLayout = (): Layout => ({
-  root: split(
-    "s1",
-    "row",
-    [
-      { ...tabs("side", ["explorer", "search"]), basis: 240 },
-      split(
-        "s3",
-        "column",
-        [tabs("view", ["scene", "assets"]), tabs("bottom", ["console", "problems"])],
-        [0.75, 0.25],
-      ),
-      { ...tabs("right", ["inspector"]), basis: 300 },
-    ],
-    [0.2, 0.55, 0.25],
-  ),
-  floating: [],
-});
+/** Four groups on one template: the line across is one, in both columns. */
+const fourLayout = (): Layout =>
+  layoutFrom(
+    {
+      template: `
+        "view     assets"  3fr
+        "explorer console" 2fr
+        / 1fr 1fr
+      `,
+    },
+    {
+      view: ["scene", "inspector"],
+      assets: ["assets"],
+      explorer: ["explorer", "search"],
+      console: ["console", "problems"],
+    },
+  );
+
+const sceneLayout = (): Layout =>
+  layoutFrom(
+    {
+      template: `
+        "side view   right" 3fr
+        "side bottom right" 1fr
+        / 15rem 1fr 18rem
+      `,
+    },
+    {
+      side: ["explorer", "search"],
+      view: ["scene", "assets"],
+      bottom: ["console", "problems"],
+      right: ["inspector"],
+    },
+  );
 
 /** The tab commands: id, title, keybinding, and what each does to the layout. */
 const tabCommands: [string, string, string, (layout: Layout, panel: string) => Layout][] = [
@@ -236,6 +245,7 @@ const menusFor = (saved: string[]): MenuSpec[] => [
         items: [
           { command: "layout.code" },
           { command: "layout.scene" },
+          { command: "layout.four" },
           ...(saved.length ? [{ separator: true as const }] : []),
           ...saved.map((name) => ({ command: `layout.saved.${name}` })),
           { separator: true },
@@ -349,6 +359,13 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         run: () => setLayout(sceneLayout()),
       },
       {
+        id: "layout.four",
+        title: "Four groups layout",
+        category: "Layout",
+        keybinding: "Mod+Alt+3",
+        run: () => setLayout(fourLayout()),
+      },
+      {
         id: "layout.reset",
         title: "Reset layout",
         category: "Layout",
@@ -448,7 +465,7 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         </StatusBar>
       }
     >
-      <Dock layout={layout} onLayoutChange={setLayout} sidebars={sidebars} foldable>
+      <Dock layout={layout} onLayoutChange={setLayout} sidebars={sidebars}>
         <DemoPanels />
       </Dock>
       <WindowLayer

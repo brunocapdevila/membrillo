@@ -17,9 +17,9 @@ import {
   minShare,
   movePanel,
   moveTab,
+  openGroup,
   nextGroup,
   normalise,
-  panelsInSight,
   panelsOf,
   parseLayout,
   placeFloating,
@@ -40,6 +40,7 @@ import {
   type Split,
   type TabGroup,
 } from "../../src/workbench/dock.ts";
+import { extentAfter, panelsInSight } from "../../src/workbench/dock-rooms.ts";
 
 /** Explorer on the left; the editor over the console on the right. */
 const ide = (): Layout => ({
@@ -274,16 +275,20 @@ describe("a dock layout", () => {
       [0.4, 0.2, 0.4],
     );
     const layout = resizeSplit({ root: stack, floating: [] }, "stack", 0, 100, 1000);
-    expect((layout.root as Split).sizes.map((s) => +s.toFixed(2))).toEqual([0.5, 0.2, 0.3]);
+    const { sizes } = layout.root as Split;
+    expect(sizes[1]).toBe(0.2);
+    // The folded one's share is not drawn: 500 pixels each become 600 and 400.
+    const open = sizes[0]! + sizes[2]!;
+    expect([sizes[0]!, sizes[2]!].map((s) => Math.round((s / open) * 1000))).toEqual([600, 400]);
   });
 
-  it("opens a folded group once no column holds it", () => {
+  it("opens a folded group once nothing is beside it; in a row it stays folded", () => {
     const row = split("row", "row", [
       tabs("x", ["x"]),
       split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
     ]);
     const left = removePanel({ root: row, floating: [] }, "b");
-    expect(groupOf(left, "a")?.folded).toBeUndefined();
+    expect(groupOf(left, "a")?.folded).toBe(true);
     const alone = removePanel(
       {
         root: split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
@@ -303,6 +308,32 @@ describe("a dock layout", () => {
     expect(
       (removePanel({ root: null, floating: [window] }, "b").floating[0]!.root as TabGroup).folded,
     ).toBeUndefined();
+  });
+
+  it("maximises a group in its row or column, and hands that to the strip opened beside it", () => {
+    const down = toggleMaximizedGroup(ide(), "main", "column");
+    expect(down).toMatchObject({ maximized: "main", maximizedIn: "column" });
+    expect(toggleMaximizedGroup(down, "main", "column").maximized).toBeNull();
+    // Asked for the whole, or with nothing more said, it is restored: one button both ways.
+    expect(toggleMaximizedGroup(down, "main")).toEqual({ ...ide(), maximized: null });
+    expect(toggleMaximizedGroup(down, "main", "row")).toMatchObject({ maximizedIn: "row" });
+    // The button says as much before it is pressed.
+    for (const now of [ide(), down, toggleMaximizedGroup(ide(), "main")])
+      for (const along of [undefined, "row", "column"] as const) {
+        const { maximized, maximizedIn } = toggleMaximizedGroup(now, "main", along);
+        const extent = now.maximized ? (now.maximizedIn ?? "dock") : undefined;
+        const after = maximized ? (maximizedIn ?? "dock") : undefined;
+        expect(extentAfter(extent, along, true, true)).toBe(after);
+      }
+    const beside = groupOf(down, "console")!.id;
+    expect(openGroup(down, beside)).toMatchObject({ maximized: beside, maximizedIn: "column" });
+    // One open all the same is no strip.
+    const side = groupOf(down, "explorer")!.id;
+    expect(openGroup(down, side)).toBe(down);
+    // Folded while maximised, it is a strip after, whatever it was before.
+    const strip = toggleFoldedGroup(ide(), "main");
+    for (const layout of [down, toggleMaximizedGroup(strip, "main")])
+      expect(toggleFoldedGroup(layout, "main")).toEqual({ ...strip, maximized: null });
   });
 
   it("resizes a split by pixels: shares trade, fixed sizes take the change", () => {
@@ -359,7 +390,7 @@ describe("a dock layout", () => {
       const find = (node: DockNode): number | undefined =>
         node.kind === "tabs"
           ? node.id === group
-            ? node.basis
+            ? (node.basis as number)
             : undefined
           : node.children.reduce<number | undefined>((found, c) => found ?? find(c), undefined);
       return find(layout.root!);
@@ -627,34 +658,50 @@ describe("a dock layout", () => {
   });
 });
 
-describe("the panels in sight", () => {
-  const layout: Layout = {
-    root: split("all", "row", [
-      { ...tabs("side", ["tree", "notes"]), basis: 200 },
-      split("right", "column", [tabs("main", ["view", "code"], "code"), tabs("below", ["log"])]),
-    ]),
-    floating: [{ id: "window", x: 0, y: 0, width: 200, height: 200, root: tabs("w", ["stats"]) }],
+describe("a line between two shared panes beside a fixed one", () => {
+  /** Pixels of the two shared panes: what the fixed one leaves of 1000, by their shares. */
+  const shared = (layout: Layout) => {
+    const { sizes } = layout.root as Split;
+    const total = sizes[1]! + sizes[2]!;
+    return [sizes[1]!, sizes[2]!].map((size) => Math.round((size / total) * 800));
   };
-  it("are each group's active one, the windows' too", () => {
-    expect(panelsInSight(layout)).toEqual(["tree", "code", "log", "stats"]);
-    expect(panelsInSight(activate(layout, "view"))).toContain("view");
-  });
-  it("are none of a group folded, nor of a sidebar or a whole split collapsed away", () => {
-    expect(panelsInSight(toggleFoldedGroup(layout, "below"))).toEqual(["tree", "code", "stats"]);
-    expect(panelsInSight(toggleCollapsedNode(layout, "side"))).toEqual(["code", "log", "stats"]);
-    const { root } = layout as { root: Split };
-    const away = {
-      ...root,
-      children: [root.children[0]!, { ...root.children[1]!, collapsed: true }],
+  it("follows the pointer, whatever share the fixed one has", () => {
+    const layout: Layout = {
+      root: split("all", "row", [
+        { ...tabs("side", ["tree"]), basis: 200 },
+        tabs("a", ["view"]),
+        tabs("b", ["code"]),
+      ]),
+      floating: [],
     };
-    expect(panelsInSight({ ...layout, root: away })).toEqual(["tree", "stats"]);
+    expect(shared(layout)).toEqual([400, 400]);
+    expect(shared(resizeSplit(layout, "all", 1, 100, 1000))).toEqual([500, 300]);
   });
-  it("are a maximised group's, folded or not, and the windows'", () => {
-    const folded = toggleFoldedGroup(layout, "below");
-    expect(panelsInSight(toggleMaximizedGroup(folded, "below"))).toEqual(["log", "stats"]);
-    expect(panelsInSight({ ...layout, maximized: "gone" })).toEqual(panelsInSight(layout));
+  it("a split left with its fixed panes only keeps shares that are numbers", () => {
+    const layout: Layout = {
+      root: split(
+        "all",
+        "row",
+        [
+          { ...tabs("side", ["tree"]), basis: 200 },
+          tabs("main", ["view"]),
+          { ...tabs("right", ["props"]), basis: 200 },
+        ],
+        [0, 1, 0],
+      ),
+      floating: [],
+    };
+    expect((removePanel(layout, "view").root as Split).sizes).toEqual([0.5, 0.5]);
   });
-  it("are none of an empty layout", () => {
-    expect(panelsInSight({ root: null, floating: [] })).toEqual([]);
-  });
+});
+
+it("a panel revealed in a folded group maximised to the whole dock is in sight, the group still maximised", () => {
+  const layout: Layout = {
+    root: split("all", "row", [tabs("main", ["view"]), tabs("below", ["log", "other"])]),
+    floating: [],
+  };
+  const maximised = toggleMaximizedGroup(toggleFoldedGroup(layout, "below"), "below");
+  const revealed = revealPanel(maximised, "other");
+  expect(panelsInSight(revealed)).toEqual(["other"]);
+  expect(revealed.maximized).toBe("below");
 });
