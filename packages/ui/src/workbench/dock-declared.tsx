@@ -10,16 +10,18 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { type Layout, panelsInSight, panelsOf, removePanel } from "./dock.ts";
+import { groupsOf, type Layout, panelsInSight, panelsOf, removePanel } from "./dock.ts";
 import {
   createOwns,
   ElementPlace,
   PanelInside,
+  type PanelOwn,
   type PanelOwns,
   type WhenHidden,
 } from "./dock-panels.tsx";
@@ -65,23 +67,28 @@ function createRegistry(owns: PanelOwns) {
   const specs = createStore<Readonly<Record<string, PanelSpec>>>({});
   const owners = new Map<string, object>();
   const refused = new WeakSet<object>();
+  /** Drops the panels let go of that no other has taken over since. */
+  const sweep = () => {
+    const now = Object.entries(specs.get());
+    const left = now.filter(([id]) => owners.has(id));
+    if (left.length < now.length) specs.set(Object.fromEntries(left));
+  };
   return {
     specs,
     owns,
-    /** Whether `owner` is the one that declared this panel. */
-    has: (owner: object, id: string) => owners.get(id) === owner,
-    /** A panel mounted, or drawn again with other props. */
-    declare(owner: object, panel: Declared) {
+    sweep,
+    /** A panel mounted, or drawn again with other props. Whether the id is its own. */
+    declare(owner: object, panel: Declared): boolean {
       const { id, title, icon, closable, actions } = panel;
       const other = owners.get(id);
       if (other && other !== owner) {
         if (!refused.has(owner)) console.error(`Two panels of one Dock have the id "${id}"`);
         refused.add(owner);
-        return;
+        return false;
       }
       owners.set(id, owner);
       const before = specs.get()[id];
-      if (before && same(before, panel)) return;
+      if (before && same(before, panel)) return true;
       const spec: PanelSpec = {
         title,
         icon,
@@ -91,20 +98,23 @@ function createRegistry(owns: PanelOwns) {
         render: () => null,
       };
       specs.set({ ...specs.get(), [id]: spec });
+      return true;
     },
-    withdraw(owner: object, id: string) {
+    /** A panel unmounted, or under another id now: swept at the latest once React is done. */
+    release(owner: object, id: string) {
       if (owners.get(id) !== owner) return;
       owners.delete(id);
-      const { [id]: _, ...rest } = specs.get();
-      specs.set(rest);
+      queueMicrotask(sweep);
     },
   };
 }
 
 interface Scope {
   registry: ReturnType<typeof createRegistry>;
-  /** The panels the dock holds, and those of them in sight. */
-  held: ReadonlySet<string>;
+  /** What is the own of each panel the dock holds: another once one was closed and opened again. */
+  held: ReadonlyMap<string, PanelOwn>;
+  /** Those whose tab is their group's active one, and those in sight. */
+  active: ReadonlySet<string>;
   inSight: ReadonlySet<string>;
   onError: PanelError;
 }
@@ -129,13 +139,15 @@ function Declarations({
   onError: PanelError;
   children: ReactNode;
 }) {
-  const held = usePanelSet(panelsOf(layout));
+  const panels = usePanelSet(panelsOf(layout));
+  const active = usePanelSet(groupsOf(layout).map((group) => group.active));
   const inSight = usePanelSet(panelsInSight(layout));
-  const { keepOnly } = registry.owns;
-  useEffect(() => keepOnly([...held]), [held, keepOnly]);
+  const { keepOnly, ownOf } = registry.owns;
+  useEffect(() => keepOnly([...panels]), [panels, keepOnly]);
+  const held = useMemo(() => new Map([...panels].map((id) => [id, ownOf(id)])), [panels, ownOf]);
   const scope = useMemo(
-    () => ({ registry, held, inSight, onError }),
-    [registry, held, inSight, onError],
+    () => ({ registry, held, active, inSight, onError }),
+    [registry, held, active, inSight, onError],
   );
   return (
     <DockScope.Provider value={scope}>
@@ -181,13 +193,19 @@ function Panel({ id, title, icon, closable, actions, whenHidden, children }: Doc
   const registry = scope?.registry;
   const [owner] = useState(() => ({}));
   const acts = !!actions;
-  useLayoutEffect(
-    () => registry?.declare(owner, { id, title, icon, closable, actions: acts }),
-    [registry, owner, id, title, icon, closable, acts],
-  );
-  useLayoutEffect(() => () => registry?.withdraw(owner, id), [registry, owner, id]);
-  if (!scope || !scope.held.has(id) || !scope.registry.has(owner, id)) return null;
-  const own = scope.registry.owns.ownOf(id);
+  /** The id it has declared as its own. */
+  const [mine, setMine] = useState<string>();
+  // React takes layout effects back each time it hides a tree (`Activity`, a `Suspense` that waits), and
+  // an insertion effect only as it unmounts one: hidden, a panel is still declared.
+  useInsertionEffect(() => () => registry?.release(owner, id), [registry, owner, id]);
+  useLayoutEffect(() => {
+    const accepted = registry?.declare(owner, { id, title, icon, closable, actions: acts });
+    setMine(accepted ? id : undefined);
+  }, [registry, owner, id, title, icon, closable, acts]);
+  // After the insertion effect of the same unmount: its tab goes with it, in one drawing.
+  useLayoutEffect(() => () => registry?.sweep(), [registry, id]);
+  const own = scope?.held.get(id);
+  if (!scope || !own || mine !== id) return null;
   return (
     <>
       <PanelInside
@@ -200,7 +218,8 @@ function Panel({ id, title, icon, closable, actions, whenHidden, children }: Doc
       >
         {children}
       </PanelInside>
-      {own.actions && createPortal(actions, own.actions)}
+      {/* Only beside its own tab: elsewhere the keyboard would reach them unseen. */}
+      {own.actions && scope.active.has(id) && createPortal(actions, own.actions)}
     </>
   );
 }

@@ -89,7 +89,8 @@ unmounts when its tab is closed. What this asks of a panel:
   `usePanelShown()` telling it whether it is in sight (its dock nested in a panel out of sight, it is not). `pause`: its
   state, its elements and its scrolling stay, its effects stop, and start again once it is shown (React's `Activity`).
   `pause` is for a panel whose effects follow something (a clock, a subscription), never for one whose effects make what
-  it must keep (a canvas's device): stopping would lose it.
+  it must keep (a canvas's device): stopping would lose it. A header it composes (`DockPanelHeader`) goes while it pauses,
+  its group folded included.
 - Its React events reach the dock, not the group or the window it is in: to React it is the dock's child.
 - A server's render holds no panel content: it comes with the page's own.
 
