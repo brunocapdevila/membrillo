@@ -3,10 +3,11 @@ import { I18nProvider } from "../../src/index.ts";
 import { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { DockView, split, tabs, toggleFoldedGroup } from "../../src/workbench/index.ts";
 import { settled } from "./settled.ts";
 
-/** A tab between tiles, a pill in its tile's corner: as far from every edge, and pressed where it looks to be. */
+/** A dock's tabs. Between tiles, a pill in its tile's corner: as far from every edge, and pressed where it looks to be. */
 
 let host: HTMLDivElement | undefined;
 let root: Root | undefined;
@@ -70,7 +71,52 @@ it("is pressed from the header's edge, its label and its close button where they
   expect(at(tab.left + 15, tile.top + 1.5).closest("[role=tab]")).not.toBeNull();
   expect(at(tab.left + 15, middle).closest("[data-panel]")).not.toBeNull();
   const close = host!.querySelector<HTMLElement>("[role=tab] [aria-hidden]")!;
-  close.style.visibility = "visible";
   const { left, right } = close.getBoundingClientRect();
   expect(close.contains(at((left + right) / 2, middle))).toBe(true);
+});
+
+const pills = () => [...host!.querySelectorAll<HTMLElement>("[data-dock-group=a] [role=tab]")];
+const now = () =>
+  pills().map((tab) => `${tab.textContent}${tab.ariaSelected === "true" ? "*" : ""}`);
+/** Where a tab's close button is, shown or not. */
+const closeOf = (tab: HTMLElement) => tab.querySelector<HTMLElement>("[aria-hidden]")!;
+
+it("closes by its × only once it is the one chosen: a press there before chooses it", async () => {
+  await shown([]);
+  const edges = () => pills().map((tab) => Math.round(tab.getBoundingClientRect().left));
+  const before = edges();
+  const two = pills()[1]!;
+  const spot = closeOf(two).getBoundingClientRect();
+  // After its name, over none of it.
+  const name = two.querySelector("[data-panel]")!.getBoundingClientRect();
+  expect(spot.left).toBeGreaterThanOrEqual(name.right);
+  const { left, top } = two.getBoundingClientRect();
+  const position = { x: spot.left - left + spot.width / 2, y: spot.top - top + spot.height / 2 };
+  await userEvent.click(two, { position });
+  await settled();
+  expect(now()).toEqual(["one", "two*"]);
+  expect(edges()).toEqual(before);
+  await userEvent.click(two, { position });
+  await settled();
+  expect(now()).toEqual(["one*"]);
+});
+
+it("is not closed by a double press that chooses it", async () => {
+  await shown([]);
+  const two = pills()[1]!;
+  const box = two.getBoundingClientRect();
+  const spot = closeOf(two).getBoundingClientRect();
+  await userEvent.dblClick(two, {
+    position: { x: spot.left - box.left + spot.width / 2, y: box.height / 2 },
+  });
+  await settled();
+  expect(now()).toEqual(["one", "two*"]);
+});
+
+it("closes by the middle button, chosen or not", async () => {
+  await shown([]);
+  // Sent by hand: Firefox driven by a test makes none of a middle press, on anything.
+  pills()[1]!.dispatchEvent(new MouseEvent("auxclick", { button: 1, bubbles: true }));
+  await settled();
+  expect(now()).toEqual(["one*"]);
 });

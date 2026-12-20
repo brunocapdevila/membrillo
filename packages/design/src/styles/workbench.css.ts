@@ -520,7 +520,6 @@ export const dockTab = style([
         paddingInline: vars.space["2"],
         borderInlineEnd: 0,
         borderRadius: nestedRadius(structure.radius, pillInset),
-        // Its close button floats over its end (below), so a pill is as wide as its label.
         position: "relative",
         isolation: "isolate",
       },
@@ -533,8 +532,7 @@ export const dockTab = style([
         // Under its label and its close button, which take their own presses.
         zIndex: -1,
       },
-      // A pill's fill is opaque (a tint over the header's own tone): its close button, floating
-      // over its end, takes it as its backing.
+      [`${tiles} &[data-closable]`]: { paddingInlineEnd: vars.space["1"] },
       [`${tiles} &[data-hovered]`]: { background: over(vars.color.state.hover) },
       [`${tiles} &[data-selected]`]: { background: over(vars.color.state.pressed) },
       [`${tiles} ${group}[data-focus-within] &[data-selected]`]: {
@@ -569,6 +567,10 @@ export const dockTab = style([
 /** The tab's label: what a drag starts from. */
 export const dockTabLabel = style({ paddingBlock: vars.space["1"], touchAction: "none" });
 
+/**
+ * After its tab's label, in room of its own on every tab, so none moves as another is chosen; there
+ * only on the one chosen: a press on any other can but choose it.
+ */
 export const tabClose = style({
   display: "grid",
   placeItems: "center",
@@ -578,21 +580,17 @@ export const tabClose = style({
   color: vars.color.fgMuted,
   visibility: "hidden",
   selectors: {
-    [`${dockTab}:hover &, ${dockTab}[data-selected] &`]: { visibility: "visible" },
-    // Tiles: over the pill's end, on its own background, shown only under the pointer or with
-    // the keyboard on its tab: it takes no room, so a pill is its label's width.
-    [`${tiles} &`]: {
-      position: "absolute",
-      insetInlineEnd: vars.space["0.5"],
-      insetBlockStart: "50%",
-      transform: "translateY(-50%)",
-      background: "inherit",
-    },
-    [`${tiles} ${dockTab}:not(:hover, [data-focus-visible]) &`]: { visibility: "hidden" },
+    [`${dockTab}[data-selected] &`]: { visibility: "visible" },
     "&:hover": { background: vars.color.state.hover, color: vars.color.fg },
-    [`${tiles} &:hover`]: { background: over(vars.color.state.pressed) },
   },
 });
+// A tile's only tab is its title: closed by what shows as it is pointed at.
+globalStyle(`${tiles} ${dockTab}:only-child:not(:hover, [data-focus-visible]) ${tabClose}`, {
+  visibility: "hidden",
+  "@media": { "(hover: none)": { visibility: "visible" } },
+});
+// A strip opens wherever it is pressed.
+globalStyle(`${group}[data-strip] ${tabClose}`, { display: "none" });
 
 // A dock of panels inside a group (an asset's own panels, in its tab; not `sections`), between tiles: its tiles
 // edge to edge with the group's, apart by the gap, their corners rounded a step smaller; a well one

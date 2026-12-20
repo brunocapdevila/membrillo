@@ -790,6 +790,8 @@ function DrawnGroup({
                 id={panel}
                 className={css.dockTab}
                 data-closable={(closable(context, panel) && !context.sections) || undefined}
+                // The middle button closes a tab, chosen or not.
+                onAuxClick={(event) => event.button === 1 && close(panel)}
               >
                 <span
                   className={css.dockTabLabel}
@@ -807,7 +809,8 @@ function DrawnGroup({
                     className={css.tabClose}
                     aria-hidden
                     onPointerDown={(event) => event.stopPropagation()}
-                    onClick={() => close(panel)}
+                    // Not the second of two presses on a tab: the first chose it, and brought this under them.
+                    onClick={(event) => event.detail < 2 && close(panel)}
                   >
                     {/* Drawn, not the × glyph: a glyph sits on the text's baseline, below the label's middle. */}
                     <Icon nodes={lucideNodes.x} size={12} />
