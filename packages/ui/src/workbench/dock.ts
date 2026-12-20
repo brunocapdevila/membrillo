@@ -676,8 +676,13 @@ export function toggleFoldedGroup(layout: Layout, group: string): Layout {
  * their row or column, maximised there in its place.
  */
 export function openGroup(layout: Layout, group: string): Layout {
+  // Unfolded as it is: one maximised stays so (folding's toggle would restore it, still folded).
   const next = groupsOf(layout).some((g) => g.id === group && g.folded)
-    ? toggleFoldedGroup(layout, group)
+    ? mapGroups(layout, (g) => {
+        if (g.id !== group) return g;
+        const { folded: _, ...open } = g;
+        return open;
+      })
     : layout;
   const { root, maximized, maximizedIn } = next;
   if (!root || !maximized || !maximizedIn || maximized === group) return next;

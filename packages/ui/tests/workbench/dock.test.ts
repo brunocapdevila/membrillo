@@ -40,7 +40,7 @@ import {
   type Split,
   type TabGroup,
 } from "../../src/workbench/dock.ts";
-import { extentAfter } from "../../src/workbench/dock-rooms.ts";
+import { extentAfter, panelsInSight } from "../../src/workbench/dock-rooms.ts";
 
 /** Explorer on the left; the editor over the console on the right. */
 const ide = (): Layout => ({
@@ -693,4 +693,15 @@ describe("a line between two shared panes beside a fixed one", () => {
     };
     expect((removePanel(layout, "view").root as Split).sizes).toEqual([0.5, 0.5]);
   });
+});
+
+it("a panel revealed in a folded group maximised to the whole dock is in sight, the group still maximised", () => {
+  const layout: Layout = {
+    root: split("all", "row", [tabs("main", ["view"]), tabs("below", ["log", "other"])]),
+    floating: [],
+  };
+  const maximised = toggleMaximizedGroup(toggleFoldedGroup(layout, "below"), "below");
+  const revealed = revealPanel(maximised, "other");
+  expect(panelsInSight(revealed)).toEqual(["other"]);
+  expect(revealed.maximized).toBe("below");
 });
