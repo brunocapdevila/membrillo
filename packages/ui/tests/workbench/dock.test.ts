@@ -40,6 +40,7 @@ import {
   type Split,
   type TabGroup,
 } from "../../src/workbench/dock.ts";
+import { extentAfter } from "../../src/workbench/dock-rooms.ts";
 
 /** Explorer on the left; the editor over the console on the right. */
 const ide = (): Layout => ({
@@ -316,6 +317,14 @@ describe("a dock layout", () => {
     // Asked for the whole, or with nothing more said, it is restored: one button both ways.
     expect(toggleMaximizedGroup(down, "main")).toEqual({ ...ide(), maximized: null });
     expect(toggleMaximizedGroup(down, "main", "row")).toMatchObject({ maximizedIn: "row" });
+    // The button says as much before it is pressed.
+    for (const now of [ide(), down, toggleMaximizedGroup(ide(), "main")])
+      for (const along of [undefined, "row", "column"] as const) {
+        const { maximized, maximizedIn } = toggleMaximizedGroup(now, "main", along);
+        const extent = now.maximized ? (now.maximizedIn ?? "dock") : undefined;
+        const after = maximized ? (maximizedIn ?? "dock") : undefined;
+        expect(extentAfter(extent, along, true, true)).toBe(after);
+      }
     const beside = groupOf(down, "console")!.id;
     expect(openGroup(down, beside)).toMatchObject({ maximized: beside, maximizedIn: "column" });
     // One open all the same is no strip.

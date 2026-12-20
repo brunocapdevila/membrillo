@@ -6,10 +6,8 @@ import { Button } from "../index.ts";
 import { useState, useSyncExternalStore } from "react";
 import * as css from "@membrillo/design/styles/workbench";
 import type { Direction } from "./dock.ts";
+import { type Extent, extentAfter } from "./dock-rooms.ts";
 import { MaximizeIcon, RestoreIcon } from "./icons.tsx";
-
-/** How far a group is maximised: the whole dock, or its row or column. */
-export type Extent = "dock" | Direction;
 
 interface Keys {
   shiftKey: boolean;
@@ -49,13 +47,15 @@ const names: Record<Extent, string> = {
 
 export function MaximizeButton({
   now,
-  extentAfter,
+  inRow,
+  inColumn,
   onPress,
 }: {
   /** How far it is maximised, if it is. */
   now: Extent | undefined;
-  /** What a press asking for this would make it: none, restored. */
-  extentAfter: (along: Direction | undefined) => Extent | undefined;
+  /** Whether a row, or a column, is round it. */
+  inRow: boolean;
+  inColumn: boolean;
   onPress: (along: Direction | undefined) => void;
 }) {
   const [hovered, setHovered] = useState(false);
@@ -67,7 +67,7 @@ export function MaximizeButton({
     () => (aimed ? held : ""),
     () => "",
   );
-  const next = extentAfter((along || undefined) as Direction | undefined);
+  const next = extentAfter(now, (along || undefined) as Direction | undefined, inRow, inColumn);
   return (
     <Button
       intent="ghost"

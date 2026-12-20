@@ -37,6 +37,21 @@ export const splitAlong = (
 /** What is maximised, and how far, as a layout says it. */
 export type Maximized = Pick<Layout, "maximized" | "maximizedIn">;
 
+/** How far a group is maximised: the whole dock, or its row or column. */
+export type Extent = "dock" | Direction;
+
+/** What a press asking for a direction makes of a group, as `toggleMaximizedGroup` does: none, restored. */
+export function extentAfter(
+  now: Extent | undefined,
+  along: Direction | undefined,
+  inRow: boolean,
+  inColumn: boolean,
+): Extent | undefined {
+  const there = along === "row" ? inRow : inColumn;
+  const asked = along && there ? along : "dock";
+  return now && (asked === "dock" || asked === now) ? undefined : asked;
+}
+
 /**
  * The room of each node under `root`. A maximised group's path is open whatever it was: round it
  * the rest has none, or, maximised in its row or column alone, what is beside it there is strips.

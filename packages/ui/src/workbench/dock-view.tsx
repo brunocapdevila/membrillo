@@ -55,6 +55,7 @@ import {
   type Zone,
 } from "./dock.ts";
 import {
+  type Extent,
   type Maximized,
   panelsInSight,
   pathTo,
@@ -87,7 +88,7 @@ import {
 } from "./dock-sidebar.ts";
 import { createStore, useStore, type Store } from "./store.ts";
 import { MinimizeIcon, OpenIcon } from "./icons.tsx";
-import { directionOf, type Extent, MaximizeButton } from "./maximize-button.tsx";
+import { directionOf, MaximizeButton } from "./maximize-button.tsx";
 import { type PanelError } from "./panel-boundary.tsx";
 import { Window } from "./window.tsx";
 import * as css from "@membrillo/design/styles/workbench";
@@ -600,6 +601,9 @@ interface GroupViewProps {
   strip?: Direction;
   /** Its area's only group: nothing is beside it to fold for. */
   alone?: boolean;
+  /** Whether a row, or a column, is round it. */
+  inRow?: boolean;
+  inColumn?: boolean;
 }
 
 /** Whether two groups show the same: all but its size and its fold, which are its split's to say. */
@@ -617,6 +621,8 @@ const GroupView = memo(
     before.maximized === after.maximized &&
     before.strip === after.strip &&
     !!before.alone === !!after.alone &&
+    !!before.inRow === !!after.inRow &&
+    !!before.inColumn === !!after.inColumn &&
     !!before.floating === !!after.floating &&
     !!before.foldable === !!after.foldable &&
     !!before.accordion === !!after.accordion,
@@ -662,6 +668,8 @@ function DrawnGroup({
   accordion = false,
   strip: thin,
   alone = false,
+  inRow = false,
+  inColumn = false,
 }: GroupViewProps) {
   const folded = !!thin;
   const strip = useRef<HTMLDivElement>(null);
@@ -696,10 +704,6 @@ function DrawnGroup({
   };
   const maximize = (along?: Direction) =>
     context.change(toggleMaximizedGroup(context.layout(), group.id, along));
-  const extentAfter = (along?: Direction) => {
-    const next = toggleMaximizedGroup(context.layout(), group.id, along);
-    return next.maximized === group.id ? (next.maximizedIn ?? "dock") : undefined;
-  };
   /** When a press last opened it: a second one at once is that press's, not a maximise. */
   const openedAt = useRef(-Infinity);
   // A strip opens by a press anywhere on it but its buttons, at the tab pressed.
@@ -848,7 +852,7 @@ function DrawnGroup({
           </Button>
         )}
         {maximizable && thin !== "row" && (
-          <MaximizeButton now={maximized} extentAfter={extentAfter} onPress={maximize} />
+          <MaximizeButton now={maximized} inRow={inRow} inColumn={inColumn} onPress={maximize} />
         )}
       </div>
       <div className={css.groupBody} inert={flag(folded)}>
@@ -996,6 +1000,9 @@ interface Placed {
   whole?: boolean;
   foldable?: boolean;
   accordion?: boolean;
+  /** Whether a row, or a column, is round it. */
+  inRow?: boolean;
+  inColumn?: boolean;
 }
 
 /** A split: a grid of its own, its children on it with the lines between them. */
@@ -1048,6 +1055,8 @@ function SplitView({
               rooms={rooms}
               {...area}
               whole={false}
+              inRow={area.inRow || !column}
+              inColumn={area.inColumn || column}
               style={grid.child(i)}
               strip={strip ?? (rooms.get(child.id) === "strip" ? split.direction : undefined)}
               shares={isLinked(child)}
@@ -1097,6 +1106,8 @@ function NodeView({ node, shares, style, ...placed }: Placed & { node: DockNode 
         maximized={extent}
         strip={strip}
         alone={placed.whole}
+        inRow={placed.inRow}
+        inColumn={placed.inColumn}
       />
     </div>
   );
