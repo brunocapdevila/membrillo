@@ -87,7 +87,8 @@ unmounts when its tab is closed. What this asks of a panel:
 
 - Out of sight (another tab active, a group folded, another maximised) it is still mounted, with no box
   (`display: none`), and `whenHidden` says what becomes of it. `keep` (the default): it goes on, and may rest by itself,
-  `usePanelShown()` telling it whether it is in sight (its dock nested in a panel out of sight, it is not). `pause`: its
+  `usePanelShown()` telling it whether it is in sight (its dock nested in a panel out of sight, it is not; outside the
+  dock, `panelsInSight(layout)` lists those in sight, with what is maximised in a row or column). `pause`: its
   state, its elements and its scrolling stay, its effects stop, and start again once it is shown (React's `Activity`).
   `pause` is for a panel whose effects follow something (a clock, a subscription), never for one whose effects make what
   it must keep (a canvas's device): stopping would lose it. A header it composes (`DockPanelHeader`) goes while it pauses.
