@@ -17,6 +17,7 @@ import {
   tabs,
   toggleMaximizedGroup,
 } from "../../src/workbench/index.ts";
+import { settled as settle } from "./settled.ts";
 
 /**
  * A panel is drawn once, whatever becomes of the layout: its element, its state, its scrolling,
@@ -30,8 +31,6 @@ afterEach(() => {
   host?.remove();
   root = host = undefined;
 });
-
-const settle = () => new Promise((done) => setTimeout(done, 60));
 
 const start: Layout = {
   root: split("all", "row", [

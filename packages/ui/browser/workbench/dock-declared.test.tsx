@@ -27,6 +27,7 @@ import {
   usePanelShown,
   type WhenHidden,
 } from "../../src/workbench/index.ts";
+import { settled as settle } from "./settled.ts";
 
 /** `Dock.Panel`: declared where its state is, drawn in the dock; and what becomes of it out of sight. */
 
@@ -38,8 +39,6 @@ afterEach(() => {
   root = host = undefined;
   vi.restoreAllMocks();
 });
-
-const settle = () => new Promise((done) => setTimeout(done, 60));
 
 const start: Layout = {
   root: split("all", "row", [

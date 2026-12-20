@@ -9,7 +9,6 @@ import {
   type DockNode,
   type Layout,
   normalise,
-  type Split,
   split,
   tabs,
 } from "./dock.ts";
@@ -215,11 +214,17 @@ export function layoutFrom(rig: Rig, contents: RigContents): Layout {
       });
       const children = parts.map((part, i) => {
         const basis = basisOf(sizes[i]!);
-        return { ...cut(part), ...(basis !== undefined && { basis }) };
+        const node = cut(part);
+        return {
+          ...node,
+          ...(basis !== undefined && { basis }),
+          ...(linked &&
+            node.kind === "split" &&
+            node.id !== areasIn(picture, part)[0] && { linked }),
+        };
       });
       const shares = sizes.map(({ value, unit }) => (unit === "fr" ? value : 0));
-      const made: Split = split(names.join("+"), direction, children, shares);
-      return linked ? { ...made, linked: true } : made;
+      return split(names.join("+"), direction, children, shares);
     };
     return cut(whole);
   };

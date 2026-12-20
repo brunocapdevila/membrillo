@@ -1,3 +1,4 @@
+import { pathTo, roomOf, roomsOf, splitAlong } from "./dock-rooms.ts";
 import type { Rect } from "./windows.ts";
 
 /**
@@ -28,7 +29,7 @@ export interface TabGroup extends Sized {
   id: string;
   panels: string[];
   active: string;
-  /** Folded to its header: its tabs shown, its panels not, taking no share of its split. */
+  /** Folded to a strip with its titles, its panels out of sight, taking no share of its split. */
   folded?: boolean;
 }
 
@@ -40,8 +41,8 @@ export interface Split extends Sized {
   /** Each child's share of what the fixed children leave, summing to 1. */
   sizes: number[];
   /**
-   * Its children, divided across it at the same places, share those lines: one moved moves in all
-   * of them. At rest while they are divided into different numbers of parts.
+   * Its lines are its siblings' that are linked too: one moved moves in all of them. At rest while
+   * they have different numbers of parts, or one of those is folded.
    */
   linked?: boolean;
 }
@@ -58,8 +59,10 @@ export interface Layout {
   root: DockNode | null;
   /** Floating windows, back to front. */
   floating: FloatingDock[];
-  /** A group shown alone, filling the main area. */
+  /** A group filling the main area. */
   maximized?: string | null;
+  /** It fills its nearest row or column alone, what is beside it there drawn as strips. */
+  maximizedIn?: Direction;
 }
 
 /** Where a panel lands on a tab group: among its tabs, or beside it on one side. */
@@ -134,23 +137,6 @@ export function groupsOf(layout: Layout): TabGroup[] {
 }
 
 export const panelsOf = (layout: Layout) => groupsOf(layout).flatMap((group) => group.panels);
-
-/**
- * The panels in sight: each group's active one, but for a group folded or collapsed away. A
- * maximised group is in sight whatever it was (it opens to fill the dock), the rest of the main
- * area behind it; the floating windows stay.
- */
-export function panelsInSight(layout: Layout): string[] {
-  const inSight = (node: DockNode): string[] => {
-    if (takesNoRoom(node)) return [];
-    return node.kind === "tabs" ? [node.active] : node.children.flatMap(inSight);
-  };
-  const whole = groupsOf({ root: layout.root, floating: [] }).find(
-    (group) => group.id === layout.maximized,
-  );
-  const main = whole ? [whole.active] : layout.root ? inSight(layout.root) : [];
-  return [...main, ...layout.floating.flatMap(({ root }) => inSight(root))].filter(Boolean);
-}
 
 export const groupOf = (layout: Layout, panel: string) =>
   groupsOf(layout).find((group) => group.panels.includes(panel));
@@ -239,8 +225,7 @@ export function normalise(node: DockNode | null): DockNode | null {
       children.push(...tidy.children);
       sizes.push(...tidy.sizes.map((share) => share * size));
     } else {
-      // Only a column folds its groups: one left in a row is open.
-      children.push(node.direction === "column" ? tidy : unfolded(tidy));
+      children.push(tidy);
       sizes.push(size);
     }
   });
@@ -265,12 +250,16 @@ function tidy(layout: Layout): Layout {
     }),
   };
   if (out.root) {
-    // Root sizing is immaterial, but a lone sidebar can still be collapsed; no column folds it.
+    // Root sizing is immaterial, but a lone sidebar can still be collapsed; nothing is beside it to fold for.
     const { basis: _, ...root } = unfolded(out.root);
     out.root = root;
   }
   const maximized = layout.maximized;
-  if (maximized && groupsOf(out).some((group) => group.id === maximized)) out.maximized = maximized;
+  if (maximized && groupsOf(out).some((group) => group.id === maximized)) {
+    out.maximized = maximized;
+    if (layout.maximizedIn && splitAlong(out.root, maximized, layout.maximizedIn))
+      out.maximizedIn = layout.maximizedIn;
+  }
   return out;
 }
 
@@ -457,9 +446,45 @@ export function raiseFloating(layout: Layout, window: string): Layout {
 export const closeFloating = (layout: Layout, window: string): Layout =>
   tidy({ ...layout, floating: layout.floating.filter((floating) => floating.id !== window) });
 
-/** The next child after `index` not folded to its header, or -1. */
+/** The next child after `index` that has room, or -1. */
 const openAfter = (node: Split, index: number) =>
-  node.children.findIndex((child, i) => i > index && !(child.kind === "tabs" && child.folded));
+  node.children.findIndex((child, i) => i > index && !takesNoRoom(child));
+
+/** The children of a split that share their lines (`Split.linked`), when they do now. */
+export function linkedIn(split: Split): Split[] {
+  const linked = split.children.filter(
+    (child): child is Split => child.kind === "split" && !!child.linked,
+  );
+  const [first] = linked;
+  const alike = linked.every(
+    ({ children }) => children.length === first!.children.length && !children.some(takesNoRoom),
+  );
+  return linked.length > 1 && alike ? linked : [];
+}
+
+/** `layout` with the lines of `split` those of the splits linked with it, after one of them moved. */
+const withLinked = (layout: Layout, split: string): Layout =>
+  mapNodes(layout, (node) => {
+    if (node.kind === "tabs") return node;
+    const linked = linkedIn(node);
+    const moved = linked.find((child) => child.id === split);
+    if (!moved) return node;
+    const alike = (child: Split): Split => ({
+      ...child,
+      sizes: moved.sizes,
+      children: child.children.map((part, i) => {
+        const { basis } = moved.children[i]!;
+        const { basis: _, ...rest } = part;
+        return (basis === undefined ? rest : { ...rest, basis }) as DockNode;
+      }),
+    });
+    return {
+      ...node,
+      children: node.children.map((child) =>
+        child !== moved && linked.includes(child as Split) ? alike(child as Split) : child,
+      ),
+    };
+  });
 
 /**
  * The boundary after child `index` moved by `delta` pixels, the split being
@@ -489,7 +514,7 @@ function movedBoundary(
   const shareA = sizes[index]!;
   const shareB = sizes[next]!;
   // The pixels are of what the fixed children leave, which the shared ones' shares divide.
-  const { free, shared } = roomOf(node, length, rem);
+  const { free, shared } = freeIn(node, length, rem);
   const least = minShare * shared;
   const share = (delta / free) * shared;
   const clamped = Math.min(shareB - least, Math.max(least - shareA, share));
@@ -498,12 +523,11 @@ function movedBoundary(
   return { ...node, sizes };
 }
 
-/** A node given none of its split's room: collapsed away, or a group folded to its header. */
-export const takesNoRoom = (node: DockNode): boolean =>
-  !!node.collapsed || (node.kind === "tabs" && !!node.folded);
+/** A node given none of its split's room: collapsed away, or a strip (a group folded, a split of them). */
+export const takesNoRoom = (node: DockNode): boolean => roomOf(node) !== "open";
 
 /** What the fixed children of a split `length` long leave, in pixels, and the sum of the shares of it. */
-function roomOf(split: Split, length: number, rem: number) {
+function freeIn(split: Split, length: number, rem: number) {
   let fixed = 0;
   let shared = 0;
   split.children.forEach((child, i) => {
@@ -517,12 +541,28 @@ function roomOf(split: Split, length: number, rem: number) {
 
 /** Each child's pixels along a split `length` long, as the view lays them out. */
 function pixelsOf(split: Split, length: number, rem: number): number[] {
-  const { free, shared } = roomOf(split, length, rem);
+  const { free, shared } = freeIn(split, length, rem);
   return split.children.map((child, i) => {
     if (takesNoRoom(child)) return 0;
     if (child.basis !== undefined) return pixelsIn(child.basis, rem);
     return (split.sizes[i]! / shared) * free;
   });
+}
+
+/** A split with no shared child open: its fixed ones at the size they are drawn at, which fills it. */
+function filling(split: Split, length: number, rem: number): Split {
+  const open = split.children.filter((child) => !takesNoRoom(child));
+  if (length <= 0 || open.some((child) => child.basis === undefined)) return split;
+  const total = open.reduce((sum, { basis }) => sum + pixelsIn(basis!, rem), 0);
+  const scale = length / (total || 1);
+  return {
+    ...split,
+    children: split.children.map((child) =>
+      child.basis === undefined || takesNoRoom(child)
+        ? child
+        : { ...child, basis: basisLike(child.basis, pixelsIn(child.basis, rem) * scale, rem) },
+    ),
+  };
 }
 
 /** `node`, `scale` times as long along `direction`: the fixed sizes scale, the shared ones follow. */
@@ -565,8 +605,9 @@ export function resizeSplit(
   length: number,
   { proportional = false, rem = perRem }: ResizeOptions = {},
 ): Layout {
-  return mapNodes(layout, (node) => {
-    if (node.kind === "tabs" || node.id !== splitId) return node;
+  const resized = mapNodes(layout, (found) => {
+    if (found.kind === "tabs" || found.id !== splitId) return found;
+    const node = filling(found, length, rem);
     const moved = movedBoundary(node, index, delta, length, rem);
     if (!proportional || moved === node) return moved;
     const before = pixelsOf(node, length, rem);
@@ -578,6 +619,7 @@ export function resizeSplit(
     );
     return { ...moved, children };
   });
+  return withLinked(resized, splitId);
 }
 
 /**
@@ -601,35 +643,46 @@ export function sidebarOf(layout: Layout, group: string): string | undefined {
   return undefined;
 }
 
-/** The ids from an area's root down to `id`, or none when it is not there. */
-function pathTo(node: DockNode, id: string): string[] {
-  if (node.id === id) return [id];
-  if (node.kind === "tabs") return [];
-  for (const child of node.children) {
-    const below = pathTo(child, id);
-    if (below.length) return [node.id, ...below];
-  }
-  return [];
-}
-
 /** Shows a panel: its tab active, its group unfolded, and every collapsed sidebar around it open. */
 export function revealPanel(layout: Layout, panel: string): Layout {
   const group = groupOf(layout, panel);
   if (!group) return layout;
-  const path = new Set(rootsOf(layout).flatMap((root) => pathTo(root, group.id)));
+  const path = new Set(
+    rootsOf(layout).flatMap((root) => pathTo(root, group.id).map((node) => node.id)),
+  );
   const shown = mapNodes(activate(layout, panel), (node) =>
     path.has(node.id) && node.collapsed ? sized(node, { basis: node.basis }) : node,
   );
-  return group.folded ? toggleFoldedGroup(shown, group.id) : shown;
+  return openGroup(shown, group.id);
 }
 
-/** Folds a group to its header, or opens it again: its size in its split kept for then. */
-export const toggleFoldedGroup = (layout: Layout, group: string): Layout =>
-  mapGroups(layout, (g) => {
+/**
+ * Folds a group to a strip, or opens it again: its size in its split kept for then. One maximised
+ * is first restored.
+ */
+export function toggleFoldedGroup(layout: Layout, group: string): Layout {
+  const next = mapGroups(layout, (g) => {
     if (g.id !== group) return g;
     const { folded, ...rest } = g;
     return folded ? rest : { ...rest, folded: true };
   });
+  return next.maximized === group ? restored(next) : next;
+}
+
+/**
+ * Opens a group drawn as a strip: no longer folded, and where another is maximised beside it, in
+ * their row or column, maximised there in its place.
+ */
+export function openGroup(layout: Layout, group: string): Layout {
+  const next = groupsOf(layout).some((g) => g.id === group && g.folded)
+    ? toggleFoldedGroup(layout, group)
+    : layout;
+  const { root, maximized, maximizedIn } = next;
+  if (!root || !maximized || !maximizedIn || maximized === group) return next;
+  const rooms = roomsOf(root, next);
+  const reached = pathTo(root, group).every((node) => rooms.get(node.id) === "open");
+  return reached ? next : { ...next, maximized: group };
+}
 
 /** Folds a fixed-size node away, or opens it again: a sidebar's toggle. */
 export const toggleCollapsedNode = (layout: Layout, node: string): Layout =>
@@ -659,10 +712,26 @@ export function nextGroup(layout: Layout, group: string, step = 1): string | und
   return ids[(at + step + ids.length) % ids.length];
 }
 
-/** Shows a main-area group alone, filling the area; again, puts the others back. */
-export function toggleMaximizedGroup(layout: Layout, group: string): Layout {
-  if (layout.maximized === group) return { ...layout, maximized: null };
-  return areaOf(layout, group) === mainArea ? { ...layout, maximized: group } : layout;
+/** With no group maximised. */
+function restored(layout: Layout): Layout {
+  const { maximizedIn: _, ...rest } = layout;
+  return { ...rest, maximized: null };
+}
+
+/**
+ * Maximises a main-area group: the whole area its own, or with `along` its nearest row or column,
+ * what is beside it there drawn as strips (the area, with none such round it). Asked again for
+ * what it has, or for the whole when it is maximised at all, it is restored.
+ */
+export function toggleMaximizedGroup(layout: Layout, group: string, along?: Direction): Layout {
+  if (areaOf(layout, group) !== mainArea) return layout;
+  const within = along && splitAlong(layout.root, group, along) ? along : undefined;
+  const next = restored(layout);
+  if (layout.maximized === group && (!within || within === layout.maximizedIn)) return next;
+  if (!within) return { ...next, maximized: group };
+  // Beside strips it is open, whatever it was: what it is restored to as well.
+  const open = mapGroups(next, (g) => (g.id === group ? (unfolded(g) as TabGroup) : g));
+  return { ...open, maximized: group, maximizedIn: within };
 }
 
 // Saving and loading.
@@ -738,6 +807,9 @@ export function parseLayout(text: string, known: readonly string[]): Layout | nu
     root: data.root as DockNode | null,
     floating,
     maximized: typeof data.maximized === "string" ? data.maximized : null,
+    ...((data.maximizedIn === "row" || data.maximizedIn === "column") && {
+      maximizedIn: data.maximizedIn,
+    }),
   };
   const keep = new Set(known);
   return tidy(

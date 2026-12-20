@@ -36,5 +36,11 @@ export const MaximizeIcon = lucide("maximize-2");
 /** Corners drawn back in: the dock's other groups again. */
 export const RestoreIcon = lucide("minimize-2");
 
+/** A line: a group folded to a strip. */
+export const MinimizeIcon = lucide("minus");
+
+/** A strip opened again. */
+export const OpenIcon = lucide("plus");
+
 /** An error: a cross in a circle, as a browser's console marks one. */
 export const ErrorIcon = lucide("circle-x");

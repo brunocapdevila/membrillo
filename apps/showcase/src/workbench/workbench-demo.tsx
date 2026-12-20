@@ -80,6 +80,24 @@ const codeLayout = (): Layout =>
   );
 
 // A scene editor: scene tree left, viewport centre, inspector right, assets below.
+/** Four groups on one template: the line across is one, in both columns. */
+const fourLayout = (): Layout =>
+  layoutFrom(
+    {
+      template: `
+        "view     assets"  3fr
+        "explorer console" 2fr
+        / 1fr 1fr
+      `,
+    },
+    {
+      view: ["scene", "inspector"],
+      assets: ["assets"],
+      explorer: ["explorer", "search"],
+      console: ["console", "problems"],
+    },
+  );
+
 const sceneLayout = (): Layout =>
   layoutFrom(
     {
@@ -227,6 +245,7 @@ const menusFor = (saved: string[]): MenuSpec[] => [
         items: [
           { command: "layout.code" },
           { command: "layout.scene" },
+          { command: "layout.four" },
           ...(saved.length ? [{ separator: true as const }] : []),
           ...saved.map((name) => ({ command: `layout.saved.${name}` })),
           { separator: true },
@@ -338,6 +357,13 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         category: "Layout",
         keybinding: "Mod+Alt+2",
         run: () => setLayout(sceneLayout()),
+      },
+      {
+        id: "layout.four",
+        title: "Four groups layout",
+        category: "Layout",
+        keybinding: "Mod+Alt+3",
+        run: () => setLayout(fourLayout()),
       },
       {
         id: "layout.reset",

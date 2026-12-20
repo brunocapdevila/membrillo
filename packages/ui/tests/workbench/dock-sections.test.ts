@@ -128,13 +128,12 @@ it("stacks a column's parts as tall as their content, with no line to resize the
   const pane = (id: string) => group(id).parentElement as HTMLElement;
   expect(group("top").dataset.accordion).toBe("true");
   expect(group("preview").dataset.accordion).toBeUndefined();
-  expect(pane("top").style.flex).toBe("0 1 auto");
-  expect(pane("bottom").style.flex).toBe("0 1 auto");
+  const rows = () => pane("top").parentElement!.style.gridTemplateRows;
+  expect(rows()).toBe("minmax(0px, auto) 0px minmax(0px, auto)");
   // The line beside the preview stays; none between the column's parts.
   expect(container.querySelectorAll("[role=separator]")).toHaveLength(1);
   await act(async () => header("top").click());
-  expect(pane("top").style.flex).toBe("0 0 auto");
-  expect(pane("bottom").style.flex).toBe("0 1 auto");
+  expect(rows()).toBe("auto 0px minmax(0px, auto)");
 });
 
 it("lets a split among a column's parts take the room left", async () => {
@@ -146,10 +145,8 @@ it("lets a split among a column's parts take the room left", async () => {
     floating: [],
   };
   await render(h(Held, { start, panels, variant: "sections" }));
-  // The column's panes: the part's, then the split's.
-  const panes = group("top").parentElement!.parentElement!.children;
-  expect((panes[0] as HTMLElement).style.flex).toBe("0 1 auto");
-  expect((panes[1] as HTMLElement).style.flex).toMatch(/^1 1 0(px)?$/);
+  const column = group("top").parentElement!.parentElement!;
+  expect(column.style.gridTemplateRows).toBe("minmax(0px, auto) 0px minmax(0px, 1fr)");
 });
 
 it("leaves a panels dock's headings as tabs", async () => {

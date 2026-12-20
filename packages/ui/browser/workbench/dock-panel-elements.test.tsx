@@ -13,6 +13,7 @@ import {
   tabs,
   toggleMaximizedGroup,
 } from "../../src/workbench/index.ts";
+import { settled as settle } from "./settled.ts";
 
 /** What a panel drawn in an element of its own (`panel-elements.ts`) must not change for who uses the dock. */
 
@@ -23,8 +24,6 @@ afterEach(() => {
   host?.remove();
   root = host = undefined;
 });
-
-const settle = (ms = 60) => new Promise((done) => setTimeout(done, ms));
 
 type Options = Omit<DockViewProps, "layout" | "onLayoutChange" | "panels">;
 

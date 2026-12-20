@@ -188,36 +188,65 @@ export const tray = style({
 
 // The dock: splits, gutters, tab groups, and what a dragged tab shows.
 
+/** The gap between two panes, where their line is. */
+const dockGap = createVar();
+/** A strip's thickness: a header's height. */
+const dockStrip = createVar();
+
+/** What a split's grid is sized by, for its tracks. */
+export const dockTracks = { gap: dockGap, strip: dockStrip } as const;
+
 export const dock = style({
+  vars: { [dockGap]: structure.gap, [dockStrip]: vars.size.control.md },
   position: "absolute",
   inset: 0,
   display: "flex",
   minHeight: 0,
   // Tiles stand apart from the shell's edges, the bars' included, as from each other.
   padding: structure.inset,
-  selectors: { [`${window} &`]: { padding: 0 } },
+  selectors: {
+    [`${tiles} &`]: { vars: { [dockStrip]: vars.size.row } },
+    [`${window} &`]: { vars: { [dockGap]: vars.border.thin }, padding: 0 },
+  },
 });
 
-export const splitView = style({ display: "flex", flex: "1 1 auto", minWidth: 0, minHeight: 0 });
+/** Out of sight, still mounted: at the end of a slide, where the browser can hold it till then. */
+const away = `display ${vars.motion.duration.normal} allow-discrete`;
 
-export const pane = style({
-  display: "flex",
+/** A split: its children and the gaps between them are its tracks (@membrillo/ui's `dock-tracks.ts`). */
+export const splitView = style({
+  display: "grid",
+  flex: "1 1 auto",
   minWidth: 0,
   minHeight: 0,
   overflow: "hidden",
+  // A pane folded or maximised slides there; a line dragged follows the pointer.
+  transition: `grid-template-columns ${vars.motion.duration.normal} ${vars.motion.easing.standard}, grid-template-rows ${vars.motion.duration.normal} ${vars.motion.easing.standard}, ${away}`,
+  selectors: {
+    "&[data-collapsed]": { display: "none" },
+    [`${dock}:has([role=separator]:active, [data-crossing]:active) &`]: { transition: "none" },
+  },
+});
+
+export const pane = style({
+  display: "flex",
+  flex: "1 1 auto",
+  minWidth: 0,
+  minHeight: 0,
+  overflow: "hidden",
+  transition: away,
   // Collapsed, it keeps its panels mounted, out of sight.
   selectors: { "&[data-collapsed]": { display: "none" } },
 });
 
 /** The root can itself be a sidebar when every other group has closed. */
-export const dockRoot = style([pane, { flex: "1 1 auto" }]);
+export const dockRoot = style([pane]);
 
 export const gutter = style({
   position: "relative",
   // Above the panes on both sides, so its grab area is not painted over.
   zIndex: 1,
-  flex: "0 0 auto",
-  // No line of its own: the shell's tone shows between two groups (the canvas, between tiles).
+  // As thick as its track. No line of its own: the shell's tone shows between two groups (the canvas, between tiles).
   background: structure.between,
   touchAction: "none",
   outline: "none",
@@ -226,10 +255,8 @@ export const gutter = style({
     [`${window} &`]: { background: vars.color.border },
     // A wider grab area than the line it draws.
     "&::after": { content: "", position: "absolute", inset: -3 },
-    "&[aria-orientation=vertical]": { width: structure.gap, cursor: "col-resize" },
-    "&[aria-orientation=horizontal]": { height: structure.gap, cursor: "row-resize" },
-    [`${window} &[aria-orientation=vertical]`]: { width: vars.border.thin },
-    [`${window} &[aria-orientation=horizontal]`]: { height: vars.border.thin },
+    "&[aria-orientation=vertical]": { cursor: "col-resize" },
+    "&[aria-orientation=horizontal]": { cursor: "row-resize" },
     // `:active`: it stays lit while dragged, the pointer off its few pixels. A line (lines, or a
     // window) lights itself; between tiles the gap keeps its tone and a slim line down its
     // middle lights instead (below).
@@ -264,6 +291,19 @@ export const gutter = style({
       opacity: 1,
     },
     [`${window} &::before`]: { display: "none" },
+  },
+});
+
+/** Where a line shared by two splits meets the line between them: both move. */
+export const crossing = style({
+  position: "relative",
+  // Over the lines that meet there.
+  zIndex: 2,
+  cursor: "move",
+  touchAction: "none",
+  selectors: {
+    "&::after": { content: "", position: "absolute", inset: -5, borderRadius: vars.radius.full },
+    "&:hover::after, &:active::after": { background: vars.color.focusRing },
   },
 });
 
@@ -393,8 +433,50 @@ export const maximizeButton = style({
   "@media": { "(hover: none)": { opacity: 1 } },
 });
 
+/** A group's minimise, before its maximise and shown as it is; on a strip, its way back, always there. */
+export const minimizeButton = style({
+  alignSelf: "center",
+  flexShrink: 0,
+  marginInlineStart: vars.space["1"],
+  opacity: 0,
+  selectors: {
+    [`${groupHeader}:hover &, ${groupHeader}:focus-within &, ${group}[data-folded] &`]: {
+      opacity: 1,
+    },
+  },
+  "@media": { "(hover: none)": { opacity: 1 } },
+});
+globalStyle(`${minimizeButton} + ${maximizeButton}`, { marginInlineStart: 0 });
+
+/** The maximise's two arrows, drawn on a diagonal: turned an eighth, they go up and down, or across. */
+export const maximizeArrows = style({
+  display: "grid",
+  transition: `rotate ${vars.motion.duration.fast} ${vars.motion.easing.standard}`,
+  selectors: {
+    "&[data-extent=column]": { rotate: "-45deg" },
+    "&[data-extent=row]": { rotate: "45deg" },
+  },
+});
+
+// A strip: a folded group is its header alone, opened by a press anywhere on it.
+const strip = `${group}[data-strip]`;
+globalStyle(`${strip} > ${groupHeader}`, { flex: "1 1 auto", borderBottom: 0, cursor: "pointer" });
+globalStyle(`${strip} > ${groupHeader}:hover`, { background: vars.color.state.hover });
+// In a row it is upright, its titles read from top to bottom.
+globalStyle(`${group}[data-strip="row"] > ${groupHeader}`, {
+  writingMode: "vertical-rl",
+  minHeight: 0,
+});
+globalStyle(`${group}[data-strip="row"] ${tabStrip}`, {
+  minWidth: "auto",
+  minHeight: 0,
+  overflow: "hidden",
+});
+globalStyle(`${strip} ${headerSlot}`, { display: "none" });
+
 /** A floating window's dock: it fills the window's body. */
 export const area = style({
+  vars: { [dockGap]: vars.border.thin },
   position: "relative",
   display: "flex",
   flex: "1 1 auto",
@@ -538,6 +620,7 @@ export const groupBody = style({
   position: "relative",
   flex: "1 1 auto",
   minHeight: 0,
+  transition: away,
   // Folded, its panels stay mounted, out of sight.
   selectors: { [`${group}[data-folded] > &`]: { display: "none" } },
 });
@@ -550,6 +633,13 @@ export const panelBody = style({
   outline: "none",
   selectors: { "&[inert]": { display: "none" } },
 });
+
+// A panel that pauses out of sight is emptied as it goes: its scroller goes with it, at once, where
+// one left empty for the slide would forget how far it had scrolled.
+globalStyle(
+  `:is(${splitView}, ${pane})[data-collapsed] ${panelBody}[data-pauses], ${group}[data-folded] ${panelBody}[data-pauses]`,
+  { display: "none" },
+);
 
 // An accordion's part (a `sections` dock's column): its panel in the flow, so the part is
 // as tall as its content; squeezed, its body scrolls.

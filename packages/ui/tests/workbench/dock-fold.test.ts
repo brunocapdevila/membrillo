@@ -83,7 +83,8 @@ it("folds a group in a column to its header, and opens it again", async () => {
   // Its header stays, its panels do not; it takes no room, and no line beside it to resize.
   expect(group("top").querySelector("[role=tab]")?.textContent).toBe("Hierarchy");
   expect(group("top").lastElementChild!.hasAttribute("inert")).toBe(true);
-  expect((group("top").parentElement as HTMLElement).style.flex).toBe("0 0 auto");
+  const rows = (group("top").parentElement!.parentElement as HTMLElement).style.gridTemplateRows;
+  expect(rows.startsWith("minmax(0px")).toBe(false);
   expect(container.querySelectorAll("[role=separator]")).toHaveLength(1);
   const unfold = fold("Unfold Hierarchy")!;
   expect(unfold.getAttribute("aria-expanded")).toBe("false");
@@ -130,7 +131,7 @@ it("keeps F6 in a dock nested in another's panel", async () => {
 const tabIn = (id: string, title: string) =>
   [...group(id).querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === title)!;
 
-it("opens a folded group its column leaves alone in a row", async () => {
+it("keeps a group folded that its column leaves alone in a row, with a way to open it", async () => {
   let last: Layout | undefined;
   const start: Layout = {
     root: split("side", "row", [
@@ -160,12 +161,10 @@ it("opens a folded group its column leaves alone in a row", async () => {
     );
   });
   expect(groupOf(last!, "properties")).toBeUndefined();
-  // The group now sits in the row: either it is open, or it offers its unfold.
-  const hiddenForGood = group("top").dataset.folded === "true" && fold("Unfold Hierarchy") === null;
-  expect({ folded: group("top").dataset.folded, hiddenForGood }).toEqual({
-    folded: undefined,
-    hiddenForGood: false,
-  });
+  // Upright in the row now.
+  expect(group("top").dataset.strip).toBe("row");
+  await act(async () => fold("Open group")!.click());
+  expect(group("top").dataset.folded).toBeUndefined();
 });
 
 it("keeps a line between the open groups either side of a folded one", async () => {

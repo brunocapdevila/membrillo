@@ -17,9 +17,9 @@ import {
   minShare,
   movePanel,
   moveTab,
+  openGroup,
   nextGroup,
   normalise,
-  panelsInSight,
   panelsOf,
   parseLayout,
   placeFloating,
@@ -281,13 +281,13 @@ describe("a dock layout", () => {
     expect([sizes[0]!, sizes[2]!].map((s) => Math.round((s / open) * 1000))).toEqual([600, 400]);
   });
 
-  it("opens a folded group once no column holds it", () => {
+  it("opens a folded group once nothing is beside it; in a row it stays folded", () => {
     const row = split("row", "row", [
       tabs("x", ["x"]),
       split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
     ]);
     const left = removePanel({ root: row, floating: [] }, "b");
-    expect(groupOf(left, "a")?.folded).toBeUndefined();
+    expect(groupOf(left, "a")?.folded).toBe(true);
     const alone = removePanel(
       {
         root: split("stack", "column", [{ ...tabs("a", ["a"]), folded: true }, tabs("b", ["b"])]),
@@ -307,6 +307,21 @@ describe("a dock layout", () => {
     expect(
       (removePanel({ root: null, floating: [window] }, "b").floating[0]!.root as TabGroup).folded,
     ).toBeUndefined();
+  });
+
+  it("maximises a group in its row or column, and hands that to the strip opened beside it", () => {
+    const down = toggleMaximizedGroup(ide(), "main", "column");
+    expect(down).toMatchObject({ maximized: "main", maximizedIn: "column" });
+    expect(toggleMaximizedGroup(down, "main", "column").maximized).toBeNull();
+    // Asked for the whole, or with nothing more said, it is restored: one button both ways.
+    expect(toggleMaximizedGroup(down, "main")).toEqual({ ...ide(), maximized: null });
+    expect(toggleMaximizedGroup(down, "main", "row")).toMatchObject({ maximizedIn: "row" });
+    const beside = groupOf(down, "console")!.id;
+    expect(openGroup(down, beside)).toMatchObject({ maximized: beside, maximizedIn: "column" });
+    // One open all the same is no strip.
+    const side = groupOf(down, "explorer")!.id;
+    expect(openGroup(down, side)).toBe(down);
+    expect(toggleFoldedGroup(down, "main").maximized).toBeNull();
   });
 
   it("resizes a split by pixels: shares trade, fixed sizes take the change", () => {
@@ -628,38 +643,6 @@ describe("a dock layout", () => {
     ];
     for (const text of bad) expect(parseLayout(text, ["a"])).toBeNull();
     expect(parseLayout(JSON.stringify({ ...valid, version: 2 }), [])).toEqual(valid);
-  });
-});
-
-describe("the panels in sight", () => {
-  const layout: Layout = {
-    root: split("all", "row", [
-      { ...tabs("side", ["tree", "notes"]), basis: 200 },
-      split("right", "column", [tabs("main", ["view", "code"], "code"), tabs("below", ["log"])]),
-    ]),
-    floating: [{ id: "window", x: 0, y: 0, width: 200, height: 200, root: tabs("w", ["stats"]) }],
-  };
-  it("are each group's active one, the windows' too", () => {
-    expect(panelsInSight(layout)).toEqual(["tree", "code", "log", "stats"]);
-    expect(panelsInSight(activate(layout, "view"))).toContain("view");
-  });
-  it("are none of a group folded, nor of a sidebar or a whole split collapsed away", () => {
-    expect(panelsInSight(toggleFoldedGroup(layout, "below"))).toEqual(["tree", "code", "stats"]);
-    expect(panelsInSight(toggleCollapsedNode(layout, "side"))).toEqual(["code", "log", "stats"]);
-    const { root } = layout as { root: Split };
-    const away = {
-      ...root,
-      children: [root.children[0]!, { ...root.children[1]!, collapsed: true }],
-    };
-    expect(panelsInSight({ ...layout, root: away })).toEqual(["tree", "stats"]);
-  });
-  it("are a maximised group's, folded or not, and the windows'", () => {
-    const folded = toggleFoldedGroup(layout, "below");
-    expect(panelsInSight(toggleMaximizedGroup(folded, "below"))).toEqual(["log", "stats"]);
-    expect(panelsInSight({ ...layout, maximized: "gone" })).toEqual(panelsInSight(layout));
-  });
-  it("are none of an empty layout", () => {
-    expect(panelsInSight({ root: null, floating: [] })).toEqual([]);
   });
 });
 

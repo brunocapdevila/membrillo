@@ -55,7 +55,7 @@ describe("a rig in one template", () => {
   });
   it("shares the lines its columns are cut at", () => {
     expect(read({ template: `"a b" "c d" 12rem` }, each("a", "b", "c", "d"))).toBe(
-      "row*(column(a[a] 1 | c[c] 12rem) 0.5 | column(b[b] 1 | d[d] 12rem) 0.5)",
+      "row(column*(a[a] 1 | c[c] 12rem) 0.5 | column*(b[b] 1 | d[d] 12rem) 0.5)",
     );
   });
   it("leaves columns cut at different lines to themselves", () => {
@@ -84,7 +84,7 @@ describe("a rig in a rig", () => {
       template: `"one two"`,
       areas: { one: { template: `"a" "c"` }, two: { template: `"b" "d"` } },
     };
-    expect(read(nested, each("a", "b", "c", "d"))).toMatch(/^row\(/);
+    expect(read(nested, each("a", "b", "c", "d"))).not.toContain("*");
   });
   it("leaves out an area with no panel, its room to the others", () => {
     expect(read(rig, each("left", "main"))).toBe("row(left[left] 16rem | main[main] 1)");

@@ -89,8 +89,7 @@ unmounts when its tab is closed. What this asks of a panel:
   `usePanelShown()` telling it whether it is in sight (its dock nested in a panel out of sight, it is not). `pause`: its
   state, its elements and its scrolling stay, its effects stop, and start again once it is shown (React's `Activity`).
   `pause` is for a panel whose effects follow something (a clock, a subscription), never for one whose effects make what
-  it must keep (a canvas's device): stopping would lose it. A header it composes (`DockPanelHeader`) goes while it pauses,
-  its group folded included.
+  it must keep (a canvas's device): stopping would lose it. A header it composes (`DockPanelHeader`) goes while it pauses.
 - Its React events reach the dock, not the group or the window it is in: to React it is the dock's child.
 - A server's render holds no panel content: it comes with the page's own.
 
@@ -119,6 +118,26 @@ state and the context of where they are written. JSX says which panels there are
 layout does not hold is closed (`addPanel` opens it), and one the layout holds that nothing declares is not drawn, and
 leaves the layout with its next change. Two of one id: the first is drawn, the second told of in the console. What
 else is written inside a `Dock` does not show.
+
+### Folding and maximising
+
+A group's header ends in its minimise and its maximise, shown while it is pointed at or has focus:
+
+| Press               | What it does                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Minimise            | The group becomes a strip: upright in a row, flat in a column                     |
+| Maximise            | It fills the dock, the others and the sidebars' rails out of sight                |
+| Maximise with Shift | It fills its column, the groups above and below it there strips; the rest stays   |
+| Maximise with Alt   | It fills its row, what is beside it there strips                                  |
+| A press on a strip  | Opens it, at the tab pressed; beside a maximised group, it takes that one's place |
+
+A column or a row whose groups are all strips is one itself. Double-clicking a header maximises too, with the same keys,
+and a tab's menu has all three. In a dock, the same are `toggleFoldedGroup`, `toggleMaximizedGroup(layout, group, along)` and
+`openGroup`; a layout keeps them as `folded`, `maximized` and `maximizedIn`.
+
+Each split is a CSS grid, its groups and the gaps between them its tracks, and shared lines a `subgrid`; panes slide by the
+grid's own transition, as long as the appearance's `motion.duration.normal`, still while a line is dragged. No size is
+read in JavaScript but the split's own, as one of its lines is dragged.
 
 ### A starting layout
 
@@ -153,7 +172,8 @@ const defaultLayout = layoutFrom(
 - A size is in `fr` (a share of what is left), `rem` (it follows the page's text size) or `px`; one left out is `1fr`. A
   line dragged keeps its size's unit.
 - An area's name is its group's id: what a `DockSidebar` names.
-- The lines of one template are shared (`Split.linked`): `"a b" "c d"` is four views whose middle line is one. An
+- The lines of one template are shared (`Split.linked`): `"a b" "c d"` is four views whose middle line is one, moved in
+  both columns from either, and with the upright one where they cross. It rests while one of the four is folded. An
   area with a rig of its own has lines of its own.
 - An area with no panel is left out, its room to the others.
 - What cannot be throws, and says why: a pinwheel (no straight line divides it), an area that is not a rectangle, a panel
