@@ -7,26 +7,22 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import type { PanelElements } from "./panel-elements.ts";
 import { createStore, useStore } from "./store.ts";
 import * as css from "@membrillo/design/styles/workbench";
 
-/** Internal channel: the host stays mounted while its panel is inactive. */
-export function createDockHeaderChannel() {
-  const state = createStore<{ host: HTMLDivElement | null; occupied: boolean }>({
-    host: null,
+/**
+ * Internal channel: one a panel, for as long as its dock. What the panel composes is drawn in
+ * `host`, an element of its own the group showing the panel puts in its header.
+ */
+export function createDockHeaderChannel(host?: HTMLElement) {
+  const state = createStore<{ host: HTMLElement | null; occupied: boolean }>({
+    host: host ?? null,
     occupied: false,
   });
   let owners = 0;
   return {
     state,
-    attach(this: void, host: HTMLDivElement | null) {
-      // A collection's disconnected host must never replace the live one.
-      if (!host?.isConnected) return;
-      if (state.get().host !== host) state.set({ ...state.get(), host });
-      return () => {
-        if (state.get().host === host) state.set({ ...state.get(), host: null });
-      };
-    },
     claim() {
       if (++owners === 1) state.set({ ...state.get(), occupied: true });
       return () => {
@@ -70,21 +66,27 @@ export function DockPanelHeader({ children }: { children?: ReactNode }) {
   );
 }
 
-/** A persistent host per panel, so switching dock tabs never remounts its tabs. */
+/** Where a panel's composed header shows, in the header of the group it is in. */
 export function DockHeaderHost({
   channel,
   panel,
   active,
+  elements,
 }: {
   channel: ReturnType<typeof createDockHeaderChannel>;
   panel: string;
   active: boolean;
+  elements: PanelElements;
 }) {
-  const { occupied } = useStore(channel.state);
+  const { host, occupied } = useStore(channel.state);
+  const place = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (host && place.current) return elements.show(host, place.current);
+  }, [host, elements]);
   const hidden = !active || !occupied;
   return (
     <div
-      ref={channel.attach}
+      ref={place}
       className={css.headerSlot}
       data-dock-header={panel}
       hidden={hidden}

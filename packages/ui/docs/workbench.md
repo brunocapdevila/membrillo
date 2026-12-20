@@ -78,6 +78,16 @@ came from and when, a row opening to its stack and a Copy, and Clear. It never o
 | `closable` | False keeps it open; true by default                                                                                                                                                                                                                   |
 | `actions`  | The panel's own buttons (a "?", a filter) at the end of its group's tab strip while it is the active tab, before "All tabs", as a view's actions in VS Code; in floating windows and a maximised group too; not tabs: Tab reaches them after the strip |
 
+A panel is drawn once, whatever becomes of the layout: in an element of its own, which the dock moves to the group
+showing it (`Element.moveBefore` where the browser has it). Dragged to another group, split off, floated in a window
+or behind a maximised group, it is not mounted again: its state, its canvas, its scrolling and its focus stay. It
+unmounts when its tab is closed. What this asks of a panel:
+
+- Out of sight (another tab active, a sidebar folded, a group maximised) it is still mounted, with no box
+  (`display: none`): one that draws on a clock watches for that (an `IntersectionObserver`) and rests.
+- Its React events reach the dock, not the group or the window it is in: to React it is the dock's child.
+- A server's render holds no panel content: it comes with the page's own.
+
 ### Shared panel headers
 
 `DockPanelHeader` composes a panel's own navigation into the dock's existing
@@ -110,7 +120,7 @@ actions remain at the end of the row, and both strips can scroll when narrow.
 
 Each panel keeps a stable header host while inactive, hidden and inert together
 with its body, so switching dock tabs does not remount its header or reset its
-state. Moving, splitting, floating and maximizing use the same composition.
+state. Moving, splitting, floating and maximizing move that host, with what it holds as it was.
 Unmounting a composition restores the ordinary dock header. Outside a dock,
 `DockPanelHeader` renders inline. Server and disconnected collection renders
 also stay inline; they cannot create duplicate visible headers.
