@@ -759,7 +759,7 @@ function DrawnGroup({
     >
       <div
         className={css.groupHeader}
-        data-composed={activeHeader.occupied || undefined}
+        data-composed={flag(activeHeader.occupied && !folded)}
         data-railed={railed}
         data-bare={flag(bare)}
         data-folds={flag(headingFolds)}

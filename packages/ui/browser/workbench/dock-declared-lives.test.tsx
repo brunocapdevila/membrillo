@@ -262,7 +262,7 @@ it("a folded group is its titles alone, without the header its panel composes", 
   );
   const inSight = () => ({
     tab: of("[data-dock-group=side] [data-panel=tree]")?.checkVisibility(),
-    composed: of("[data-dock-group=side] [data-composed]")?.checkVisibility(),
+    composed: of("[data-dock-group=side] span[data-composed]")?.checkVisibility(),
   });
   expect(inSight()).toEqual({ tab: true, composed: true });
   await to((layout) => toggleFoldedGroup(layout, "side"));
