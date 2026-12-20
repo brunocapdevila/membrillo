@@ -67,6 +67,8 @@ function createRegistry(owns: PanelOwns) {
   const specs = createStore<Readonly<Record<string, PanelSpec>>>({});
   const owners = new Map<string, object>();
   const refused = new WeakSet<object>();
+  /** Those React has hidden: each keeps its panel until one in sight declares it. */
+  const hidden = new WeakSet<object>();
   /** Drops the panels let go of that no other has taken over since. */
   const sweep = () => {
     const now = Object.entries(specs.get());
@@ -76,12 +78,12 @@ function createRegistry(owns: PanelOwns) {
   return {
     specs,
     owns,
-    sweep,
     /** A panel mounted, or drawn again with other props. Whether the id is its own. */
     declare(owner: object, panel: Declared): boolean {
       const { id, title, icon, closable, actions } = panel;
+      hidden.delete(owner);
       const other = owners.get(id);
-      if (other && other !== owner) {
+      if (other && other !== owner && !hidden.has(other)) {
         if (!refused.has(owner)) console.error(`Two panels of one Dock have the id "${id}"`);
         refused.add(owner);
         return false;
@@ -99,6 +101,11 @@ function createRegistry(owns: PanelOwns) {
       };
       specs.set({ ...specs.get(), [id]: spec });
       return true;
+    },
+    /** A panel hidden with the tree it is in, until it declares itself again; unmounted, it is let go of besides. */
+    hide(owner: object) {
+      hidden.add(owner);
+      sweep();
     },
     /** A panel unmounted, or under another id now: swept at the latest once React is done. */
     release(owner: object, id: string) {
@@ -187,6 +194,10 @@ export function Dock({ children, layout, ...props }: DockProps) {
   );
 }
 
+const keepInert = (element: HTMLElement, inert: boolean) => {
+  element.inert = inert;
+};
+
 /** A panel of the nearest `Dock`, drawn while its layout holds it. Draws nothing outside one. */
 function Panel({ id, title, icon, closable, actions, whenHidden, children }: DockPanelProps) {
   const scope = useContext(DockScope);
@@ -203,8 +214,11 @@ function Panel({ id, title, icon, closable, actions, whenHidden, children }: Doc
     setMine(accepted ? id : undefined);
   }, [registry, owner, id, title, icon, closable, acts]);
   // After the insertion effect of the same unmount: its tab goes with it, in one drawing.
-  useLayoutEffect(() => () => registry?.sweep(), [registry, id]);
+  useLayoutEffect(() => () => registry?.hide(owner), [registry, owner, id]);
   const own = scope?.held.get(id);
+  // Kept beside another tab, as its content is, where the keyboard would reach them unseen.
+  const beside = !!scope?.active.has(id);
+  useLayoutEffect(() => own?.actions && keepInert(own.actions, !beside), [own, beside]);
   if (!scope || !own || mine !== id) return null;
   return (
     <>
@@ -218,8 +232,7 @@ function Panel({ id, title, icon, closable, actions, whenHidden, children }: Doc
       >
         {children}
       </PanelInside>
-      {/* Only beside its own tab: elsewhere the keyboard would reach them unseen. */}
-      {own.actions && scope.active.has(id) && createPortal(actions, own.actions)}
+      {own.actions && createPortal(actions, own.actions)}
     </>
   );
 }
