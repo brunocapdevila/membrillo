@@ -10,6 +10,7 @@ import {
 import {
   Fragment,
   memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -20,6 +21,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { useMove } from "react-aria";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import {
@@ -35,6 +37,7 @@ import {
   movePanel,
   moveTab,
   nextGroup,
+  panelsOf,
   placeFloating,
   raiseFloating,
   removePanel,
@@ -43,12 +46,14 @@ import {
   toggleFoldedGroup,
   toggleMaximizedGroup,
   type DockNode,
+  type FloatingDock,
   type Layout,
   type Side,
   type Split,
   type TabGroup,
   type Zone,
 } from "./dock.ts";
+import { createPanelElements, type PanelElements } from "./panel-elements.ts";
 import { createDockHeaderChannel, DockHeaderHost, DockHeaderScope } from "./dock-header.tsx";
 import {
   sidebarPanelIsOpen,
@@ -137,6 +142,10 @@ interface Context {
   sections: boolean;
   drag: Store<Drag | null>;
   root: RefObject<HTMLDivElement | null>;
+  /** The panels' own elements, moved to the groups that show them. */
+  elements: PanelElements;
+  /** A panel's composed header, the same wherever the panel is shown. */
+  headerOf: (panel: string) => ReturnType<typeof createDockHeaderChannel>;
   /** The app's `onPanelError`, the same function every render: a panel is not drawn again for it. */
   onPanelError: PanelError;
 }
@@ -199,6 +208,18 @@ function indexAt(strip: Element, x: number): number {
     return x < box.left + box.width / 2;
   });
   return at < 0 ? tabs.length : at;
+}
+
+/** The window an element of the dock is in, if any: one of a dock nested in a panel is in this one's. */
+function floatingAt({ root, layout }: Context, element: Element): string | undefined {
+  const { floating } = layout();
+  for (let at = element.closest<HTMLElement>("[data-dock-area]"); at;) {
+    const id = at.dataset.dockArea!;
+    if (at.closest("[data-dock]") === root.current && floating.some((window) => window.id === id))
+      return id;
+    at = at.parentElement?.closest<HTMLElement>("[data-dock-area]") ?? null;
+  }
+  return undefined;
 }
 
 /** What a dragged tab would land on at a point: an area's edge, a group, or nothing. */
@@ -308,6 +329,34 @@ const PanelContent = memo(function PanelContent({
     </PanelBoundary>
   );
 });
+
+/** Where a panel is shown: its element is put here, and taken to its next place when this goes. */
+function PanelPlace({ panel, elements }: { panel: string; elements: PanelElements }) {
+  const place = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = elements.elementOf(panel);
+    // A collection's disconnected copy never takes it from the live one.
+    if (element && place.current?.isConnected) return elements.show(element, place.current);
+  }, [panel, elements]);
+  return <div ref={place} style={{ display: "contents" }} />;
+}
+
+/** Every panel the layout holds, each drawn once in its own element (see `panel-elements.ts`). */
+function PanelContents({ layout, context }: { layout: Layout; context: Context }) {
+  const { panels, elements, headerOf, onPanelError } = context;
+  return panelsOf(layout).map((panel) => {
+    const spec = panels[panel];
+    const element = elements.elementOf(panel, css.panelElement);
+    if (!spec || !element) return null;
+    return createPortal(
+      <DockHeaderScope.Provider value={headerOf(panel)}>
+        <PanelContent id={panel} spec={spec} onError={onPanelError} />
+      </DockHeaderScope.Provider>,
+      element,
+      panel,
+    );
+  });
+}
 
 /** The panel's own drawing, inside its boundary: what it throws stops it alone. */
 function PanelRender({ spec }: { spec: PanelSpec }) {
@@ -520,24 +569,6 @@ const GroupView = memo(
     !!before.accordion === !!after.accordion,
 );
 
-/** A group's headers, each composed by its panel; the active one's as it is now. */
-function useHeaders(group: TabGroup) {
-  const [headers] = useState(() => new Map<string, ReturnType<typeof createDockHeaderChannel>>());
-  const headerFor = (panel: string) => {
-    let channel = headers.get(panel);
-    if (!channel) {
-      channel = createDockHeaderChannel();
-      headers.set(panel, channel);
-    }
-    return channel;
-  };
-  const activeHeader = useStore(headerFor(group.active).state);
-  useEffect(() => {
-    for (const panel of headers.keys()) if (!group.panels.includes(panel)) headers.delete(panel);
-  }, [headers, group.panels]);
-  return { headerFor, activeHeader };
-}
-
 /** Every tab of a strip too long to show them, in a menu. */
 function AllTabs({ group, context }: { group: TabGroup; context: Context }) {
   return (
@@ -578,7 +609,7 @@ function DrawnGroup({
   accordion = false,
 }: GroupViewProps) {
   const strip = useRef<HTMLDivElement>(null);
-  const { headerFor, activeHeader } = useHeaders(group);
+  const activeHeader = useStore(context.headerOf(group.active).state);
   const overflowing = useOverflow(strip, [group.panels.length]);
   // The active tab scrolls into sight, however it became active.
   useEffect(() => {
@@ -699,7 +730,8 @@ function DrawnGroup({
           <DockHeaderHost
             key={panel}
             panel={panel}
-            channel={headerFor(panel)}
+            channel={context.headerOf(panel)}
+            elements={context.elements}
             active={panel === group.active}
           />
         ))}
@@ -726,15 +758,7 @@ function DrawnGroup({
       <div className={css.groupBody} inert={flag(group.folded)}>
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
-            <DockHeaderScope.Provider value={headerFor(panel)}>
-              {context.panels[panel] ? (
-                <PanelContent
-                  id={panel}
-                  spec={context.panels[panel]}
-                  onError={context.onPanelError}
-                />
-              ) : null}
-            </DockHeaderScope.Provider>
+            <PanelPlace panel={panel} elements={context.elements} />
           </TabPanel>
         ))}
       </div>
@@ -794,6 +818,10 @@ function Gutter({
   );
 }
 
+/** Whether a group is somewhere in `node`. */
+const holds = (node: DockNode, group: string): boolean =>
+  node.kind === "tabs" ? node.id === group : node.children.some((child) => holds(child, group));
+
 const folded = (node: DockNode) => node.kind === "tabs" && !!node.folded;
 
 /**
@@ -829,11 +857,15 @@ function SplitView({
   split,
   context,
   floating,
+  maximized,
 }: {
   split: Split;
   context: Context;
   floating?: boolean;
+  maximized?: string;
 }) {
+  // The child that fills it: the others stay mounted, out of sight, as a collapsed one does.
+  const filling = maximized && split.children.find((child) => holds(child, maximized));
   const box = useRef<HTMLDivElement>(null);
   // Flexbox fills only part of the space when the grow factors sum below 1:
   // the shared children's shares are scaled to sum to 1 among themselves.
@@ -844,11 +876,16 @@ function SplitView({
   );
   const foldable = context.foldable && split.direction === "column";
   const accordion = context.sections && split.direction === "column";
+  const flex = (child: DockNode, i: number) => {
+    if (child === filling) return "1 1 0";
+    return accordion ? accordionFlexOf(child) : flexOf(child, split.sizes[i]! / (shared || 1));
+  };
   return (
     <div ref={box} className={css.splitView} style={{ flexDirection: split.direction }}>
       {split.children.map((child, i) => {
         // An accordion's parts are sized by their content: no line to resize them by.
-        const line = accordion ? undefined : gutterBefore(split, i);
+        const line = accordion || filling ? undefined : gutterBefore(split, i);
+        const hidden = filling ? child !== filling : child.collapsed;
         return (
           <Fragment key={child.id}>
             {line !== undefined && (
@@ -856,13 +893,9 @@ function SplitView({
             )}
             <div
               className={css.pane}
-              data-collapsed={child.collapsed || undefined}
-              inert={child.collapsed || undefined}
-              style={{
-                flex: accordion
-                  ? accordionFlexOf(child)
-                  : flexOf(child, split.sizes[i]! / (shared || 1)),
-              }}
+              data-collapsed={flag(hidden)}
+              inert={flag(hidden)}
+              style={{ flex: flex(child, i) }}
             >
               <NodeView
                 node={child}
@@ -870,6 +903,7 @@ function SplitView({
                 floating={floating}
                 foldable={foldable}
                 accordion={accordion}
+                maximized={maximized}
               />
             </div>
           </Fragment>
@@ -885,12 +919,15 @@ function NodeView({
   floating,
   foldable,
   accordion,
+  maximized,
 }: {
   node: DockNode;
   context: Context;
   floating?: boolean;
   foldable?: boolean;
   accordion?: boolean;
+  /** The group filling the dock, if one does. */
+  maximized?: string;
 }) {
   return node.kind === "tabs" ? (
     <GroupView
@@ -899,9 +936,10 @@ function NodeView({
       floating={floating}
       foldable={foldable}
       accordion={accordion}
+      maximized={node.id === maximized}
     />
   ) : (
-    <SplitView split={node} context={context} floating={floating} />
+    <SplitView split={node} context={context} floating={floating} maximized={maximized} />
   );
 }
 
@@ -1020,6 +1058,23 @@ function SidebarRail({
   );
 }
 
+/** What a dock keeps of each panel for as long as it is there itself. */
+function createOwn(): Pick<Context, "elements" | "headerOf"> {
+  const elements = createPanelElements();
+  const headers = new Map<string, ReturnType<typeof createDockHeaderChannel>>();
+  return {
+    elements,
+    headerOf(panel) {
+      let channel = headers.get(panel);
+      if (!channel) {
+        channel = createDockHeaderChannel(elements.elementOf(`${panel}/header`) ?? null);
+        headers.set(panel, channel);
+      }
+      return channel;
+    },
+  };
+}
+
 const noSidebars: readonly DockSidebar[] = [];
 
 /** What a dock's parts share (see `Context`): the same object until its panels or its kind are others. */
@@ -1039,6 +1094,7 @@ function useDockContext({
   const current = useRef(layout);
   current.current = layout;
   const drag = useRef(createStore<Drag | null>(null)).current;
+  const [own] = useState(createOwn);
   const changeTo = useRef(onLayoutChange);
   changeTo.current = onLayoutChange;
   const sections = variant === "sections";
@@ -1056,9 +1112,10 @@ function useDockContext({
       sections,
       drag,
       root,
+      ...own,
       onPanelError: reportPanel,
     }),
-    [panels, sidebars, foldable, sections, drag, reportPanel],
+    [panels, sidebars, foldable, sections, drag, own, reportPanel],
   );
 }
 
@@ -1084,6 +1141,13 @@ function stepGroups(event: KeyboardEvent, { root, layout }: Context) {
 }
 
 /**
+ * The windows in an order of their own, whichever is in front (their `zIndex` says): one raised
+ * stays where it is on the page, where a move would take its focus and its scrolling.
+ */
+const inPageOrder = (windows: readonly FloatingDock[]) =>
+  [...windows].sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+
+/**
  * The dock: panels in tab groups, groups in resizable splits, and whole docks
  * floating in windows. Drag a tab onto a group's centre to join its tabs,
  * onto a group's edge to split beside it, along an area's edge to dock the
@@ -1094,22 +1158,37 @@ function stepGroups(event: KeyboardEvent, { root, layout }: Context) {
 export function DockView(props: DockViewProps) {
   const { layout } = props;
   const context = useDockContext(props);
-  const { root, sidebars } = context;
+  const { root, sidebars, elements } = context;
+  const setRoot = useCallback(
+    (element: HTMLDivElement | null) => {
+      root.current = element;
+      elements.attach(element);
+    },
+    [root, elements],
+  );
   const area = () => {
     const box = root.current?.getBoundingClientRect();
     return { x: 0, y: 0, width: box?.width ?? 0, height: box?.height ?? 0 };
   };
-  const maximized = layout.maximized
-    ? groupsOf({ root: layout.root, floating: [] }).find((g) => g.id === layout.maximized)
-    : undefined;
+  const maximized =
+    layout.maximized && layout.root && holds(layout.root, layout.maximized)
+      ? layout.maximized
+      : undefined;
+  const collapsed = !maximized && layout.root?.collapsed;
 
   return (
     <div
-      ref={root}
+      ref={setRoot}
       className={css.dock}
       data-dock
       data-dock-area={mainArea}
       onKeyDown={(event) => stepGroups(event, context)}
+      onPointerDownCapture={(event) => {
+        // A press in a window's panel: the dock draws it (`PanelContents`), the window hears nothing.
+        const pressed = floatingAt(context, event.target as Element);
+        if (pressed && layout.floating.at(-1)?.id !== pressed)
+          context.change(raiseFloating(context.layout(), pressed));
+      }}
       onFocusCapture={(event) => {
         const group = (event.target as Element).closest<HTMLElement>("[data-dock-group]");
         if (group) lastGroup = group.dataset.dockGroup;
@@ -1121,19 +1200,15 @@ export function DockView(props: DockViewProps) {
           .map((sidebar) => (
             <SidebarRail key={sidebar.id} sidebar={sidebar} layout={layout} context={context} />
           ))}
-      {maximized ? (
-        <GroupView group={maximized} context={context} maximized />
-      ) : (
-        layout.root && (
-          <div
-            className={css.dockRoot}
-            data-sections={flag(context.sections)}
-            data-collapsed={layout.root.collapsed || undefined}
-            inert={layout.root.collapsed || undefined}
-          >
-            <NodeView node={layout.root} context={context} />
-          </div>
-        )
+      {layout.root && (
+        <div
+          className={css.dockRoot}
+          data-sections={flag(context.sections)}
+          data-collapsed={flag(collapsed)}
+          inert={flag(collapsed)}
+        >
+          <NodeView node={layout.root} context={context} maximized={maximized} />
+        </div>
       )}
       {!maximized &&
         sidebars
@@ -1141,14 +1216,14 @@ export function DockView(props: DockViewProps) {
           .map((sidebar) => (
             <SidebarRail key={sidebar.id} sidebar={sidebar} layout={layout} context={context} />
           ))}
-      {layout.floating.map((floating, i) => (
+      {inPageOrder(layout.floating).map((floating) => (
         <Window
           key={floating.id}
           title={windowTitle(context, floating.root)}
           rect={floating}
           area={area}
           others={() => context.layout().floating.filter((f) => f.id !== floating.id)}
-          zIndex={10 + i}
+          zIndex={10 + layout.floating.indexOf(floating)}
           onRectChange={(rect) =>
             context.change(placeFloating(context.layout(), floating.id, rect))
           }
@@ -1164,6 +1239,8 @@ export function DockView(props: DockViewProps) {
         </Window>
       ))}
       <DragOverlay context={context} />
+      {/* After the groups: a panel's own effects find its element in place. */}
+      <PanelContents layout={layout} context={context} />
     </div>
   );
 }

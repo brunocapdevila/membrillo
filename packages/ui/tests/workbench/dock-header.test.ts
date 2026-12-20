@@ -90,19 +90,16 @@ it("renders inline outside a dock without requiring a host", async () => {
   expect(container.querySelector("[data-dock-header]")).toBeNull();
 });
 
-it("ignores collection-only hosts and detaches only the live host it attached", async () => {
+it("draws a panel's header in the one element it is given, wherever that is", async () => {
+  const host = document.createElement("div");
+  const channel = createDockHeaderChannel(host);
+  const { state } = channel;
+  expect(state.get().host).toBe(host);
+  const first = channel.claim();
+  const second = channel.claim();
+  first();
+  expect(state.get().occupied).toBe(true);
+  second();
+  expect(state.get().occupied).toBe(false);
   await render(null);
-  const channel = createDockHeaderChannel();
-  const detached = document.createElement("div");
-  expect(channel.attach(detached)).toBeUndefined();
-  expect(channel.state.get().host).toBeNull();
-  const live = document.createElement("div");
-  document.body.append(live);
-  const cleanup = channel.attach(live)!;
-  channel.attach(detached);
-  channel.attach(null);
-  expect(channel.state.get().host).toBe(live);
-  cleanup();
-  expect(channel.state.get().host).toBeNull();
-  live.remove();
 });
