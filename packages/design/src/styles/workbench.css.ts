@@ -335,6 +335,9 @@ export const group = style({
   selectors: { [`${window} &`]: { background: "transparent", borderRadius: 0 } },
 });
 
+/** How far a tab's pill is from its tile's edges, the same on every side: its corners are drawn round the tile's. */
+const pillInset = vars.space["0.5"];
+
 /** A group's header: its tabs, and a button listing them all when they overflow. */
 export const groupHeader = style({
   display: "flex",
@@ -345,11 +348,13 @@ export const groupHeader = style({
   selectors: {
     // In a window: a wash over the glass, the selected tab clear of it.
     [`${window} &`]: { background: windowWash },
-    // A tile's header is a row of it: its tabs pills inside, from its edge by one step.
+    // A tile's header is a row of it, its tabs pills inside.
     [`${tiles} &`]: {
       alignItems: "center",
       minHeight: vars.size.row,
-      paddingInline: vars.space["1"],
+      paddingInline: pillInset,
+      // As much above the pills as the line under them takes.
+      paddingBlockStart: vars.border.thin,
     },
   },
 });
@@ -362,7 +367,10 @@ export const tabStrip = style({
   overflowX: "auto",
   overflowY: "hidden",
   scrollbarWidth: "none",
-  selectors: { [`${tiles} &`]: { alignItems: "center", gap: vars.space["0.5"] } },
+  selectors: {
+    // As tall as the header, so the room round a pill is in it.
+    [`${tiles} &`]: { alignItems: "center", alignSelf: "stretch", gap: vars.space["0.5"] },
+  },
 });
 
 /** A sidebar's group: its rail lists the panels, so the strip does not; an empty header takes no row. */
@@ -446,7 +454,12 @@ export const maximizeArrows = style({
 
 // A strip: a folded group is its header alone, opened by a press anywhere on it.
 const strip = `${group}[data-strip]`;
-globalStyle(`${strip} > ${groupHeader}`, { flex: "1 1 auto", borderBottom: 0, cursor: "pointer" });
+globalStyle(`${strip} > ${groupHeader}`, {
+  flex: "1 1 auto",
+  paddingBlock: 0,
+  borderBottom: 0,
+  cursor: "pointer",
+});
 globalStyle(`${strip} > ${groupHeader}:hover`, { background: vars.color.state.hover });
 // In a row it is upright, its titles read from top to bottom.
 globalStyle(`${group}[data-strip="row"] > ${groupHeader}`, {
@@ -503,13 +516,22 @@ export const dockTab = style([
       // Tiles: a tab is a pill, no line after it; the selected one filled, a step brighter in the
       // group that has focus (no bar along its top).
       [`${tiles} &`]: {
-        // At least a 24px target: the pill a control's height.
-        minHeight: vars.size.control.md,
+        blockSize: `calc(${vars.size.row} - 2 * ${pillInset})`,
         paddingInline: vars.space["2"],
         borderInlineEnd: 0,
-        borderRadius: vars.radius.md,
+        borderRadius: nestedRadius(structure.radius, pillInset),
         // Its close button floats over its end (below), so a pill is as wide as its label.
         position: "relative",
+        isolation: "isolate",
+      },
+      // Pressed in the room round it too: a target as tall as the header.
+      [`${tiles} &::after`]: {
+        content: "",
+        position: "absolute",
+        insetInline: 0,
+        insetBlock: `calc(-1 * ${pillInset})`,
+        // Under its label and its close button, which take their own presses.
+        zIndex: -1,
       },
       // A pill's fill is opaque (a tint over the header's own tone): its close button, floating
       // over its end, takes it as its backing.
@@ -522,13 +544,23 @@ export const dockTab = style([
       // A tile's only tab is its title, not a choice: no pill, its text on the tile's own margin,
       // in line with what is under it; muted until its group has focus.
       [`${tiles} &:only-child, ${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
-        paddingInlineStart: vars.space["1"],
+        paddingInlineStart: vars.space["1.5"],
         background: structure.header,
         fontWeight: vars.font.weight.semibold,
       },
       [`${tiles} &[data-selected]:only-child`]: { color: vars.color.fgMuted },
       [`${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
         color: vars.color.fg,
+      },
+    },
+    "@supports": {
+      "(corner-shape: squircle)": {
+        selectors: {
+          [`${tiles} &`]: {
+            borderRadius: nestedRadius(structure.squircleRadius, pillInset),
+            ...({ cornerShape: "squircle" } as object),
+          },
+        },
       },
     },
   },
@@ -579,6 +611,8 @@ globalStyle(section, {
   background: "transparent",
   borderBottom: 0,
 });
+// Its tabs are headings, not pills: their text keeps the tile's margin.
+globalStyle(`${tiles} ${section}`, { paddingInline: vars.space["1"] });
 globalStyle(`${section}[data-bare]`, { display: "none" });
 globalStyle(`${section}[data-folds]`, { cursor: "pointer" });
 globalStyle(`${section}[data-folds] ${dockTab}`, { cursor: "pointer" });
