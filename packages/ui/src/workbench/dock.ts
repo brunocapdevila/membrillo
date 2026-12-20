@@ -113,6 +113,23 @@ export function groupsOf(layout: Layout): TabGroup[] {
 
 export const panelsOf = (layout: Layout) => groupsOf(layout).flatMap((group) => group.panels);
 
+/**
+ * The panels in sight: each group's active one, but for a group folded or collapsed away. A
+ * maximised group is in sight whatever it was (it opens to fill the dock), the rest of the main
+ * area behind it; the floating windows stay.
+ */
+export function panelsInSight(layout: Layout): string[] {
+  const inSight = (node: DockNode): string[] => {
+    if (takesNoRoom(node)) return [];
+    return node.kind === "tabs" ? [node.active] : node.children.flatMap(inSight);
+  };
+  const whole = groupsOf({ root: layout.root, floating: [] }).find(
+    (group) => group.id === layout.maximized,
+  );
+  const main = whole ? [whole.active] : layout.root ? inSight(layout.root) : [];
+  return [...main, ...layout.floating.flatMap(({ root }) => inSight(root))].filter(Boolean);
+}
+
 export const groupOf = (layout: Layout, panel: string) =>
   groupsOf(layout).find((group) => group.panels.includes(panel));
 

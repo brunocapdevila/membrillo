@@ -21,7 +21,7 @@ import {
   createWindowStore,
   detectPlatform,
   dockPanel,
-  DockView,
+  Dock,
   floatPanel,
   focusedPanel,
   groupOf,
@@ -30,7 +30,6 @@ import {
   MenuBar,
   type MenuSpec,
   openWindowIn,
-  type PanelSpec,
   parseLayout,
   type Rect,
   removePanel,
@@ -150,7 +149,7 @@ function writeStorage(key: string, value: string) {
 /** The last layout, read back for the panels this app has; an older version's too. */
 function loadLayout(): Layout {
   const saved = readStorage(storageKey);
-  return (saved && parseLayout(saved, Object.keys(panels))) || codeLayout();
+  return (saved && parseLayout(saved, panelIds)) || codeLayout();
 }
 
 function loadSaved(): Record<string, string> {
@@ -161,55 +160,63 @@ function loadSaved(): Record<string, string> {
   }
 }
 
-const panels: Record<string, PanelSpec> = {
-  explorer: {
-    title: "Scene",
-    icon: <HierarchyIcon />,
-    render: () => (
+/** The panels there are; the layout says where. */
+const panelIds = ["explorer", "search", "scene", "inspector", "assets", "console", "problems"];
+
+// Made once: a new element each render would draw the dock again.
+const icons = { scene: <HierarchyIcon />, search: <SearchIcon />, inspector: <InspectorIcon /> };
+
+const DemoPanels = () => (
+  <>
+    <Dock.Panel id="explorer" title="Scene" icon={icons.scene}>
       <div className={css.pad}>
         <SceneTree />
       </div>
-    ),
-  },
-  search: {
-    title: "Search",
-    icon: <SearchIcon />,
-    render: () => (
+    </Dock.Panel>
+    <Dock.Panel id="search" title="Search" icon={icons.search}>
       <div className={css.pad}>
         <TextField aria-label="Search" placeholder="Search assets…" />
       </div>
-    ),
-  },
-  scene: { title: "Viewport", render: () => <SceneViewport /> },
-  inspector: { title: "Inspector", icon: <InspectorIcon />, render: () => <SceneInspector /> },
-  assets: { title: "Assets", render: () => <AssetsPanel /> },
-  console: {
-    title: "Console",
-    // Its own button, in the tab strip while it is the active tab.
-    actions: (
-      <DialogTrigger>
-        <Button size="xs" intent="ghost" iconOnly aria-label="About the console">
-          ?
-        </Button>
-        <Popover placement="bottom end">
-          <DialogBody title="Console" className={css.help}>
-            What the world said, newest last. Its "?" sits in the tab strip: a panel's actions,
-            shown while its tab is the active one.
-          </DialogBody>
-        </Popover>
-      </DialogTrigger>
-    ),
-    render: () => (
+    </Dock.Panel>
+    <Dock.Panel id="scene" title="Viewport">
+      <SceneViewport />
+    </Dock.Panel>
+    <Dock.Panel id="inspector" title="Inspector" icon={icons.inspector}>
+      <SceneInspector />
+    </Dock.Panel>
+    <Dock.Panel id="assets" title="Assets">
+      <AssetsPanel />
+    </Dock.Panel>
+    <Dock.Panel
+      id="console"
+      title="Console"
+      // Its own button, in the tab strip while it is the active tab.
+      actions={
+        <DialogTrigger>
+          <Button size="xs" intent="ghost" iconOnly aria-label="About the console">
+            ?
+          </Button>
+          <Popover placement="bottom end">
+            <DialogBody title="Console" className={css.help}>
+              What the world said, newest last. Its "?" sits in the tab strip: a panel's actions,
+              shown while its tab is the active one.
+            </DialogBody>
+          </Popover>
+        </DialogTrigger>
+      }
+    >
       <pre className={css.log}>
         {"[12:00:01] world loaded: 64×64×16, 3 materials\n"}
         <span className={css.warn}>{"[12:00:02] water: 12 cells over capacity, clamped\n"}</span>
         {"[12:00:02] steps at 60 Hz, 0.8 ms each\n"}
         <span className={css.error}>{"[12:00:05] river.material: 'tint' expects a colour\n"}</span>
       </pre>
-    ),
-  },
-  problems: { title: "Problems", render: () => <pre className={css.log}>1 error, 1 warning</pre> },
-};
+    </Dock.Panel>
+    <Dock.Panel id="problems" title="Problems">
+      <pre className={css.log}>1 error, 1 warning</pre>
+    </Dock.Panel>
+  </>
+);
 
 const menusFor = (saved: string[]): MenuSpec[] => [
   {
@@ -411,7 +418,7 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         id: `layout.saved.${name}`,
         title: name,
         category: "Layout",
-        run: () => setLayout(parseLayout(text, Object.keys(panels)) ?? layout),
+        run: () => setLayout(parseLayout(text, panelIds) ?? layout),
       })),
     ],
     // Rebuilt with the layout they act on.
@@ -441,13 +448,9 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         </StatusBar>
       }
     >
-      <DockView
-        layout={layout}
-        onLayoutChange={setLayout}
-        panels={panels}
-        sidebars={sidebars}
-        foldable
-      />
+      <Dock layout={layout} onLayoutChange={setLayout} sidebars={sidebars} foldable>
+        <DemoPanels />
+      </Dock>
       <WindowLayer
         store={windows}
         render={() => (

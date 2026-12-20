@@ -19,6 +19,7 @@ import {
   moveTab,
   nextGroup,
   normalise,
+  panelsInSight,
   panelsOf,
   parseLayout,
   placeFloating,
@@ -623,5 +624,37 @@ describe("a dock layout", () => {
     ];
     for (const text of bad) expect(parseLayout(text, ["a"])).toBeNull();
     expect(parseLayout(JSON.stringify({ ...valid, version: 2 }), [])).toEqual(valid);
+  });
+});
+
+describe("the panels in sight", () => {
+  const layout: Layout = {
+    root: split("all", "row", [
+      { ...tabs("side", ["tree", "notes"]), basis: 200 },
+      split("right", "column", [tabs("main", ["view", "code"], "code"), tabs("below", ["log"])]),
+    ]),
+    floating: [{ id: "window", x: 0, y: 0, width: 200, height: 200, root: tabs("w", ["stats"]) }],
+  };
+  it("are each group's active one, the windows' too", () => {
+    expect(panelsInSight(layout)).toEqual(["tree", "code", "log", "stats"]);
+    expect(panelsInSight(activate(layout, "view"))).toContain("view");
+  });
+  it("are none of a group folded, nor of a sidebar or a whole split collapsed away", () => {
+    expect(panelsInSight(toggleFoldedGroup(layout, "below"))).toEqual(["tree", "code", "stats"]);
+    expect(panelsInSight(toggleCollapsedNode(layout, "side"))).toEqual(["code", "log", "stats"]);
+    const { root } = layout as { root: Split };
+    const away = {
+      ...root,
+      children: [root.children[0]!, { ...root.children[1]!, collapsed: true }],
+    };
+    expect(panelsInSight({ ...layout, root: away })).toEqual(["tree", "stats"]);
+  });
+  it("are a maximised group's, folded or not, and the windows'", () => {
+    const folded = toggleFoldedGroup(layout, "below");
+    expect(panelsInSight(toggleMaximizedGroup(folded, "below"))).toEqual(["log", "stats"]);
+    expect(panelsInSight({ ...layout, maximized: "gone" })).toEqual(panelsInSight(layout));
+  });
+  it("are none of an empty layout", () => {
+    expect(panelsInSight({ root: null, floating: [] })).toEqual([]);
   });
 });

@@ -71,22 +71,53 @@ at 0, red after), so nothing beside it moves; it opens a console above it, a row
 came from and when, a row opening to its stack and a Copy, and Clear. It never opens by itself. Its
 `panels` say what each panel is, a `PanelSpec`:
 
-| Field      | What it does                                                                                                                                                                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `title`    | The tab's text                                                                                                                                                                                                                                         |
-| `render`   | The panel's content                                                                                                                                                                                                                                    |
-| `closable` | False keeps it open; true by default                                                                                                                                                                                                                   |
-| `actions`  | The panel's own buttons (a "?", a filter) at the end of its group's tab strip while it is the active tab, before "All tabs", as a view's actions in VS Code; in floating windows and a maximised group too; not tabs: Tab reaches them after the strip |
+| Field        | What it does                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`      | The tab's text                                                                                                                                                                                                                                         |
+| `render`     | The panel's content                                                                                                                                                                                                                                    |
+| `closable`   | False keeps it open; true by default                                                                                                                                                                                                                   |
+| `actions`    | The panel's own buttons (a "?", a filter) at the end of its group's tab strip while it is the active tab, before "All tabs", as a view's actions in VS Code; in floating windows and a maximised group too; not tabs: Tab reaches them after the strip |
+| `whenHidden` | `keep` (the default) or `pause`: what becomes of it out of sight, below                                                                                                                                                                                |
 
 A panel is drawn once, whatever becomes of the layout: in an element of its own, which the dock moves to the group
 showing it (`Element.moveBefore` where the browser has it). Dragged to another group, split off, floated in a window
 or behind a maximised group, it is not mounted again: its state, its canvas, its scrolling and its focus stay. It
 unmounts when its tab is closed. What this asks of a panel:
 
-- Out of sight (another tab active, a sidebar folded, a group maximised) it is still mounted, with no box
-  (`display: none`): one that draws on a clock watches for that (an `IntersectionObserver`) and rests.
+- Out of sight (another tab active, a group folded, another maximised) it is still mounted, with no box
+  (`display: none`), and `whenHidden` says what becomes of it. `keep` (the default): it goes on, and may rest by itself,
+  `usePanelShown()` telling it whether it is in sight (its dock nested in a panel out of sight, it is not). `pause`: its
+  state, its elements and its scrolling stay, its effects stop, and start again once it is shown (React's `Activity`).
+  `pause` is for a panel whose effects follow something (a clock, a subscription), never for one whose effects make what
+  it must keep (a canvas's device): stopping would lose it.
 - Its React events reach the dock, not the group or the window it is in: to React it is the dock's child.
 - A server's render holds no panel content: it comes with the page's own.
+
+### Panels declared as components
+
+`Dock` is `DockView` with its panels declared inside it, where their state is, instead of listed in `panels`:
+
+```tsx
+import { Dock } from "@membrillo/ui/workbench";
+
+<Dock layout={layout} onLayoutChange={setLayout}>
+  <SelectionProvider>
+    <Dock.Panel id="scene" title="Scene">
+      <Scene />
+    </Dock.Panel>
+    <Dock.Panel id="stats" title="Stats" whenHidden="pause" actions={<StatsHelp />}>
+      <Stats />
+    </Dock.Panel>
+  </SelectionProvider>
+</Dock>;
+```
+
+A `Dock.Panel` takes `PanelSpec`'s fields as props, its content as children, and sits anywhere below its `Dock`: in a
+provider, a fragment, a component of its own, a condition. It draws its content and its `actions` itself, so both keep the
+state and the context of where they are written. JSX says which panels there are, `layout` says where: a panel the
+layout does not hold is closed (`addPanel` opens it), and one the layout holds that nothing declares is not drawn, and
+leaves the layout with its next change. Two of one id: the first is drawn, the second told of in the console. What
+else is written inside a `Dock` does not show.
 
 ### Shared panel headers
 

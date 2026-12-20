@@ -21,7 +21,6 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
 import { useMove } from "react-aria";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import {
@@ -37,6 +36,7 @@ import {
   movePanel,
   moveTab,
   nextGroup,
+  panelsInSight,
   panelsOf,
   placeFloating,
   raiseFloating,
@@ -53,8 +53,15 @@ import {
   type TabGroup,
   type Zone,
 } from "./dock.ts";
-import { createPanelElements, panelElement, type PanelElements } from "./panel-elements.ts";
-import { createDockHeaderChannel, DockHeaderHost, DockHeaderScope } from "./dock-header.tsx";
+import {
+  createOwns,
+  ElementPlace,
+  PanelInside,
+  type PanelOwn,
+  type PanelOwns,
+  type WhenHidden,
+} from "./dock-panels.tsx";
+import { DockHeaderHost } from "./dock-header.tsx";
 import {
   sidebarPanelIsOpen,
   sidebarPanels,
@@ -63,7 +70,7 @@ import {
 } from "./dock-sidebar.ts";
 import { createStore, useStore, type Store } from "./store.ts";
 import { MaximizeIcon, RestoreIcon } from "./icons.tsx";
-import { type PanelError, PanelBoundary } from "./panel-boundary.tsx";
+import { type PanelError } from "./panel-boundary.tsx";
 import { Window } from "./window.tsx";
 import * as css from "@membrillo/design/styles/workbench";
 import type { Rect } from "./windows.ts";
@@ -88,6 +95,8 @@ export interface PanelSpec {
    * strip's arrows and Delete leave them alone.
    */
   actions?: ReactNode;
+  /** What becomes of it out of sight: `keep` (the default) or `pause` (see `WhenHidden`). */
+  whenHidden?: WhenHidden;
 }
 
 export interface DockViewProps {
@@ -133,7 +142,7 @@ interface Drag {
  * layout (a split resized, every pointer move) draws the parts it changes. What a part shows of
  * the layout is therefore a prop of its own; `layout()` is for its handlers.
  */
-interface Context {
+interface Context extends Pick<PanelOwns, "elements" | "ownOf"> {
   layout: () => Layout;
   change: (layout: Layout) => void;
   panels: Record<string, PanelSpec>;
@@ -142,12 +151,6 @@ interface Context {
   sections: boolean;
   drag: Store<Drag | null>;
   root: RefObject<HTMLDivElement | null>;
-  /** The panels' own elements, moved to the groups that show them. */
-  elements: PanelElements;
-  /** What is a panel's own, the same wherever it is shown, until it is closed. */
-  ownOf: (panel: string) => PanelOwn;
-  /** Lets go of what was the own of panels the layout no longer holds. */
-  keepOnly: (panels: readonly string[]) => void;
   /** The app's `onPanelError`, the same function every render: a panel is not drawn again for it. */
   onPanelError: PanelError;
 }
@@ -315,51 +318,54 @@ function startTabDrag(event: React.PointerEvent, panel: string, context: Context
   window.addEventListener("keydown", key, true);
 }
 
-/** A panel's content, memoised: layout changes around it do not re-render it. */
-const PanelContent = memo(function PanelContent({
-  id,
-  spec,
+/** Every panel the layout holds, each drawn once in its own element (see `panel-elements.ts`). */
+function PanelContents({
+  layout,
+  panels,
+  owns: { ownOf, keepOnly },
   onError,
 }: {
-  id: string;
-  spec: PanelSpec;
+  layout: Layout;
+  panels: Record<string, PanelSpec>;
+  owns: PanelOwns;
   onError: PanelError;
 }) {
-  return (
-    <PanelBoundary panel={id} title={spec.title} onError={onError}>
-      <PanelRender spec={spec} />
-    </PanelBoundary>
-  );
-});
-
-/** Where a panel is shown: its element is put here, and taken to its next place when this goes. */
-function PanelPlace({ element, elements }: { element?: HTMLElement; elements: PanelElements }) {
-  const place = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    // The tab panel scrolls, as it is what the keyboard focuses.
-    if (element && place.current)
-      return elements.show(element, place.current, place.current.parentElement);
-  }, [element, elements]);
-  return <div ref={place} style={{ display: "contents" }} />;
-}
-
-/** Every panel the layout holds, each drawn once in its own element (see `panel-elements.ts`). */
-function PanelContents({ layout, context }: { layout: Layout; context: Context }) {
-  const { panels, ownOf, keepOnly, onPanelError } = context;
   useEffect(() => keepOnly(panelsOf(layout)), [layout, keepOnly]);
+  const inSight = panelsInSight(layout);
   return panelsOf(layout).map((panel) => {
     const spec = panels[panel];
-    const { element, header } = ownOf(panel);
-    if (!spec || !element) return null;
-    return createPortal(
-      <DockHeaderScope.Provider value={header}>
-        <PanelContent id={panel} spec={spec} onError={onPanelError} />
-      </DockHeaderScope.Provider>,
-      element,
-      panel,
+    return (
+      spec && (
+        <SpecPanel
+          key={panel}
+          id={panel}
+          spec={spec}
+          own={ownOf(panel)}
+          shown={inSight.includes(panel)}
+          onError={onError}
+        />
+      )
     );
   });
 }
+
+/** A panel of `DockView`'s, memoised: a change of the layout round it does not draw it again. */
+const SpecPanel = memo(function SpecPanel({
+  spec,
+  ...panel
+}: {
+  id: string;
+  spec: PanelSpec;
+  own: PanelOwn;
+  shown: boolean;
+  onError: PanelError;
+}) {
+  return (
+    <PanelInside {...panel} title={spec.title} whenHidden={spec.whenHidden}>
+      <PanelRender spec={spec} />
+    </PanelInside>
+  );
+});
 
 /** The panel's own drawing, inside its boundary: what it throws stops it alone. */
 function PanelRender({ spec }: { spec: PanelSpec }) {
@@ -761,7 +767,12 @@ function DrawnGroup({
       <div className={css.groupBody} inert={flag(group.folded)}>
         {group.panels.map((panel) => (
           <TabPanel key={panel} id={panel} className={css.panelBody} shouldForceMount>
-            <PanelPlace element={context.ownOf(panel).element} elements={context.elements} />
+            <ElementPlace
+              element={context.ownOf(panel).element}
+              elements={context.elements}
+              // The tab panel scrolls, as it is what the keyboard focuses.
+              scrolls
+            />
           </TabPanel>
         ))}
       </div>
@@ -1063,36 +1074,6 @@ function SidebarRail({
   );
 }
 
-/** A panel's element, and its composed header's. */
-interface PanelOwn {
-  element: HTMLElement | undefined;
-  header: ReturnType<typeof createDockHeaderChannel>;
-}
-
-/** What a dock keeps of each of its panels. */
-function createOwn(): Pick<Context, "elements" | "ownOf" | "keepOnly"> {
-  const elements = createPanelElements();
-  const owns = new Map<string, PanelOwn>();
-  return {
-    elements,
-    ownOf(panel) {
-      let own = owns.get(panel);
-      if (!own) {
-        own = { element: panelElement(), header: createDockHeaderChannel(panelElement()) };
-        owns.set(panel, own);
-      }
-      return own;
-    },
-    keepOnly(panels) {
-      for (const [panel, { element, header }] of owns) {
-        if (panels.includes(panel)) continue;
-        owns.delete(panel);
-        for (const gone of [element, header.state.get().host]) if (gone) elements.forget(gone);
-      }
-    },
-  };
-}
-
 const noSidebars: readonly DockSidebar[] = [];
 
 /** What a dock's parts share (see `Context`): the same object until its panels or its kind are others. */
@@ -1104,7 +1085,8 @@ function useDockContext({
   foldable = false,
   variant,
   onPanelError,
-}: DockViewProps): Context {
+  owns,
+}: DockViewProps & { owns: PanelOwns }): Context {
   const root = useRef<HTMLDivElement>(null);
   const reportTo = useRef(onPanelError);
   reportTo.current = onPanelError;
@@ -1112,7 +1094,6 @@ function useDockContext({
   const current = useRef(layout);
   current.current = layout;
   const drag = useRef(createStore<Drag | null>(null)).current;
-  const [own] = useState(createOwn);
   const changeTo = useRef(onLayoutChange);
   changeTo.current = onLayoutChange;
   const sections = variant === "sections";
@@ -1130,10 +1111,11 @@ function useDockContext({
       sections,
       drag,
       root,
-      ...own,
+      elements: owns.elements,
+      ownOf: owns.ownOf,
       onPanelError: reportPanel,
     }),
-    [panels, sidebars, foldable, sections, drag, own, reportPanel],
+    [panels, sidebars, foldable, sections, drag, owns, reportPanel],
   );
 }
 
@@ -1174,6 +1156,28 @@ const inPageOrder = (windows: readonly FloatingDock[]) =>
  * Alt+Shift+arrows move it.
  */
 export function DockView(props: DockViewProps) {
+  const { layout, panels } = props;
+  const [owns] = useState(createOwns);
+  return (
+    <DockFrame
+      {...props}
+      owns={owns}
+      contents={(onError) => (
+        <PanelContents layout={layout} panels={panels} owns={owns} onError={onError} />
+      )}
+    />
+  );
+}
+
+/** The dock round its panels: its rails, groups and windows, with a place for each panel's element. */
+export function DockFrame({
+  contents,
+  ...props
+}: DockViewProps & {
+  owns: PanelOwns;
+  /** What draws the panels, in their elements, told where an error of theirs goes. */
+  contents: (onError: PanelError) => ReactNode;
+}) {
   const { layout } = props;
   const context = useDockContext(props);
   const { root, sidebars, elements } = context;
@@ -1258,7 +1262,7 @@ export function DockView(props: DockViewProps) {
       ))}
       <DragOverlay context={context} />
       {/* After the groups: a panel's own effects find its element in place. */}
-      <PanelContents layout={layout} context={context} />
+      {contents(context.onPanelError)}
     </div>
   );
 }
