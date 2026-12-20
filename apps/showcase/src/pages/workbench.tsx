@@ -18,7 +18,7 @@ export function EditorPage() {
     >
       <Example
         title="A scene editor"
-        note="Drag a tab to another group or an edge; drop it on nothing to float it. ⇧⌘P lists every command; View ▸ Layouts switches between two and saves your own. The layout is kept between visits."
+        note="Drag a tab to another group or an edge; drop it on nothing to float it. ⇧⌘P lists every command; View ▸ Layouts switches between three and saves your own. A group's header ends in its minimise and maximise; held over its maximise, Shift makes it its column's, Alt its row's. The layout is kept between visits."
         layout="fill"
       >
         <div className={css.frame}>

@@ -465,7 +465,7 @@ function Editor({ layout, setLayout }: { layout: Layout; setLayout: (layout: Lay
         </StatusBar>
       }
     >
-      <Dock layout={layout} onLayoutChange={setLayout} sidebars={sidebars} foldable>
+      <Dock layout={layout} onLayoutChange={setLayout} sidebars={sidebars}>
         <DemoPanels />
       </Dock>
       <WindowLayer

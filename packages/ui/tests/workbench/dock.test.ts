@@ -321,7 +321,10 @@ describe("a dock layout", () => {
     // One open all the same is no strip.
     const side = groupOf(down, "explorer")!.id;
     expect(openGroup(down, side)).toBe(down);
-    expect(toggleFoldedGroup(down, "main").maximized).toBeNull();
+    // Folded while maximised, it is a strip after, whatever it was before.
+    const strip = toggleFoldedGroup(ide(), "main");
+    for (const layout of [down, toggleMaximizedGroup(strip, "main")])
+      expect(toggleFoldedGroup(layout, "main")).toEqual({ ...strip, maximized: null });
   });
 
   it("resizes a split by pixels: shares trade, fixed sizes take the change", () => {

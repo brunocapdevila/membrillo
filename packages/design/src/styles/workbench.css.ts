@@ -418,34 +418,20 @@ export const overflowButton = style({
   marginInline: vars.space["1"],
 });
 
-/**
- * A group's maximise, at its header's end: shown while the header is pointed at or holds focus,
- * always on a touch screen, and while the group is maximised, as the way back.
- */
-export const maximizeButton = style({
+/** A group's minimise and maximise, at its header's end: always there, quiet until it is pointed at or has focus. */
+const sizeButton = style({
   alignSelf: "center",
   flexShrink: 0,
   marginInline: vars.space["1"],
-  opacity: 0,
+  color: vars.color.fgSubtle,
   selectors: {
-    [`${groupHeader}:hover &, ${groupHeader}:focus-within &, &[data-maximized]`]: { opacity: 1 },
-  },
-  "@media": { "(hover: none)": { opacity: 1 } },
-});
-
-/** A group's minimise, before its maximise and shown as it is; on a strip, its way back, always there. */
-export const minimizeButton = style({
-  alignSelf: "center",
-  flexShrink: 0,
-  marginInlineStart: vars.space["1"],
-  opacity: 0,
-  selectors: {
-    [`${groupHeader}:hover &, ${groupHeader}:focus-within &, ${group}[data-folded] &`]: {
-      opacity: 1,
+    [`${groupHeader}:hover &, ${groupHeader}:focus-within &, &[data-maximized]`]: {
+      color: vars.color.fg,
     },
   },
-  "@media": { "(hover: none)": { opacity: 1 } },
 });
+export const minimizeButton = style([sizeButton]);
+export const maximizeButton = style([sizeButton]);
 globalStyle(`${minimizeButton} + ${maximizeButton}`, { marginInlineStart: 0 });
 
 /** The maximise's two arrows, drawn on a diagonal: turned an eighth, they go up and down, or across. */

@@ -658,9 +658,11 @@ export function revealPanel(layout: Layout, panel: string): Layout {
 
 /**
  * Folds a group to a strip, or opens it again: its size in its split kept for then. One maximised
- * is first restored.
+ * is first restored: a strip then, whether it was one before or not.
  */
 export function toggleFoldedGroup(layout: Layout, group: string): Layout {
+  if (layout.maximized === group && groupsOf(layout).some((g) => g.id === group && g.folded))
+    return restored(layout);
   const next = mapGroups(layout, (g) => {
     if (g.id !== group) return g;
     const { folded, ...rest } = g;

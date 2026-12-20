@@ -121,7 +121,7 @@ else is written inside a `Dock` does not show.
 
 ### Folding and maximising
 
-A group's header ends in its minimise and its maximise, shown while it is pointed at or has focus:
+A group's header ends in its minimise and its maximise (a sidebar's has its rail to fold it by):
 
 | Press               | What it does                                                                      |
 | ------------------- | --------------------------------------------------------------------------------- |

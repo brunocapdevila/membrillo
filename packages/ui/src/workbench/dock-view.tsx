@@ -124,9 +124,8 @@ export interface DockViewProps {
   /** Explicit sidebar regions and their persistent panel rails. */
   sidebars?: readonly DockSidebar[];
   /**
-   * Groups stacked in a column fold to their header, by a button in it
-   * (`TabGroup.folded`): an asset's own panels inside its tab, say. Off by default: there, and in
-   * a row, a group of a `panels` dock folds by its minimise, beside its maximise.
+   * In a `sections` dock, parts stacked in a column fold to their heading, by a chevron in it
+   * (`TabGroup.folded`). Off by default. A `panels` dock's groups all fold, by their minimise.
    */
   foldable?: boolean;
   /**
@@ -740,8 +739,8 @@ function DrawnGroup({
     maximized === "dock",
     folded,
   );
-  // A rail folds its own group; elsewhere one with others beside it, in a dock with no fold of its own here.
-  const minimizable = !context.sections && !foldable && !alone && railed === undefined;
+  // A rail folds its own group, a section its heading.
+  const minimizable = !context.sections && !alone && railed === undefined;
 
   return (
     <Tabs
@@ -1090,7 +1089,7 @@ function NodeView({ node, shares, style, ...placed }: Placed & { node: DockNode 
         context={context}
         floating={placed.floating}
         // Filling the dock, it has no fold: it is as it was once restored.
-        foldable={placed.foldable && extent !== "dock"}
+        foldable={context.sections && placed.foldable && extent !== "dock"}
         accordion={placed.accordion && extent !== "dock"}
         maximized={extent}
         strip={strip}
