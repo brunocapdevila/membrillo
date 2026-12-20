@@ -44,7 +44,9 @@ export {
   toggleSidebarPanel,
   type DockSidebar,
 } from "./dock-sidebar.ts";
+export { Dock, type DockPanelProps, type DockProps } from "./dock-declared.tsx";
 export { DockPanelHeader } from "./dock-header.tsx";
+export { usePanelShown, type WhenHidden } from "./dock-panels.tsx";
 export { DockView, focusedPanel, type DockViewProps, type PanelSpec } from "./dock-view.tsx";
 export {
   ErrorsIndicator,
