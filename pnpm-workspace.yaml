@@ -15,7 +15,8 @@ catalog:
   playwright: ^1.64.0
   react: ^19.3.0
   react-dom: ^19.3.0
-  typescript: ^7.0.2
+  # 7.0 only: `vp pack` (Vite+ 1.0) writes the declarations with it, and refuses 7.1.
+  typescript: ~7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@1.0.0
   vite-plus: 1.0.0
 allowBuilds:
