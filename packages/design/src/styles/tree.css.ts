@@ -1,6 +1,7 @@
 import { createVar, fallbackVar, style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { disabled, focusVisible, forcedSelected, hovered, selected } from "./states.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /**
  * A tree's look, as an object inspector's (@membrillo/ui's `InspectorLook`): `Tree`
@@ -148,7 +149,7 @@ export const treeChevron = style({
       boxSizing: "border-box",
       width: disc,
       height: disc,
-      borderRadius: vars.radius.full,
+      ...roundCorners(vars.radius.full),
       border: `${vars.border.thin} solid currentColor`,
       background: fallbackVar(treeGround, vars.color.surface["1"]),
     },
@@ -160,7 +161,7 @@ export const treeChevron = style({
       content: '""',
       width: ghost,
       height: ghost,
-      borderRadius: vars.radius.full,
+      ...roundCorners(vars.radius.full),
       background: vars.color.border,
     },
     [`${marked}[data-leaf="dash"] ${treeItem}:not([data-has-child-items]) &::before`]: {

@@ -1,6 +1,7 @@
 import { keyframes, style } from "@vanilla-extract/css";
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
 import { vars } from "../theme/contract.css.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /** Progress bars and meters: a label and value over a track the component fills. */
 export const progress = style({
@@ -23,7 +24,7 @@ export const progressTrack = style({
   height: 6,
   overflow: "hidden",
   background: vars.color.surface["4"],
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
 });
 
 const sweep = keyframes({
@@ -35,7 +36,7 @@ const sweep = keyframes({
 export const progressFill = recipe({
   base: {
     height: "100%",
-    borderRadius: vars.radius.full,
+    ...roundCorners(vars.radius.full),
     transition: `width ${vars.motion.duration.normal} ${vars.motion.easing.standard}`,
   },
   variants: {
@@ -66,7 +67,7 @@ export const spinner = style({
   height: "1em",
   border: `2px solid ${vars.color.surface["4"]}`,
   borderTopColor: vars.color.intent.accent.solid,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   animation: `${spin} 0.8s linear infinite`,
   "@media": { "(prefers-reduced-motion: reduce)": { animationDuration: "2.4s" } },
 });

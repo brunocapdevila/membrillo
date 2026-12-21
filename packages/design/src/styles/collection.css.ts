@@ -3,6 +3,7 @@ import { nestedRadius } from "../theme/radius.ts";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
 import { disabled, focusVisible, forcedSelected, hovered } from "./states.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /**
  * Collections on the page, not in a popover: list boxes, grid lists, tag
@@ -104,7 +105,7 @@ export const tag = style({
   color: vars.color.fg,
   background: vars.color.surface["2"],
   border: `${vars.border.thin} solid ${vars.color.border}`,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   outline: "none",
   cursor: "default",
   userSelect: "none",
@@ -132,7 +133,7 @@ export const tagRemove = style({
   color: "inherit",
   background: "transparent",
   border: "none",
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   opacity: vars.opacity.muted,
   outline: "none",
   selectors: {

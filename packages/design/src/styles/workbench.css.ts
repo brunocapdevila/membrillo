@@ -8,6 +8,7 @@ import {
   structureVars as structure,
   vars,
 } from "../theme/index.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /** Where the appearance's structure is tiles: the selector a rule for tiles alone starts from. */
 const tiles = structures.tiles;
@@ -272,7 +273,7 @@ export const gutter = style({
       display: "block",
       content: "",
       position: "absolute",
-      borderRadius: vars.radius.full,
+      ...roundCorners(vars.radius.full),
       background: vars.color.focusRing,
       opacity: 0,
       transition: `opacity ${vars.motion.duration.fast}`,
@@ -314,7 +315,7 @@ export const group = style({
   minWidth: 0,
   minHeight: 0,
   background: vars.color.role.panel,
-  // A tile's corners; what it holds kept inside them. A squircle where the browser draws one.
+  // A tile's corners (the theme's shape); what it holds kept inside them.
   borderRadius: structure.radius,
   overflow: "hidden",
   // Under forced colours no surface tells one group from the next: each draws its edge.
@@ -322,13 +323,6 @@ export const group = style({
     "(forced-colors: active)": {
       outline: `${vars.border.thin} solid CanvasText`,
       outlineOffset: `calc(-1 * ${vars.border.thin})`,
-    },
-  },
-  "@supports": {
-    "(corner-shape: squircle)": {
-      borderRadius: structure.squircleRadius,
-      // Not yet in csstype's properties.
-      ...({ cornerShape: "squircle" } as object),
     },
   },
   // In a window, the window's glass shows through.
@@ -549,16 +543,6 @@ export const dockTab = style([
       [`${tiles} &[data-selected]:only-child`]: { color: vars.color.fgMuted },
       [`${tiles} ${group}[data-focus-within] &[data-selected]:only-child`]: {
         color: vars.color.fg,
-      },
-    },
-    "@supports": {
-      "(corner-shape: squircle)": {
-        selectors: {
-          [`${tiles} &`]: {
-            borderRadius: nestedRadius(structure.squircleRadius, pillInset),
-            ...({ cornerShape: "squircle" } as object),
-          },
-        },
       },
     },
   },

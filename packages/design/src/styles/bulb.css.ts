@@ -1,6 +1,7 @@
 import { createVar } from "@vanilla-extract/css";
 import { recipe } from "@vanilla-extract/recipes";
 import { vars } from "../theme/contract.css.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 const light = createVar();
 
@@ -11,7 +12,7 @@ export const bulb = recipe({
     width: 14,
     height: 14,
     padding: 0,
-    borderRadius: "50%",
+    ...roundCorners("50%"),
     border: `${vars.border.thin} solid ${vars.color.borderStrong}`,
     background: vars.color.surface["3"],
     cursor: "pointer",

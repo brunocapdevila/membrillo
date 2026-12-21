@@ -2,6 +2,7 @@ import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
 import { disabled } from "./states.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /** A checkbox, radio or switch with its label: the indicator styles from the parent's state. */
 export const choice = style({
@@ -51,7 +52,7 @@ export const checkbox = style({
 
 export const radio = style({
   ...box,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   selectors: {
     [`${choice}[data-hovered] &`]: { borderColor: vars.color.fgMuted },
     [`${choice}[data-selected] &`]: {
@@ -70,7 +71,7 @@ export const switchTrack = style({
   height: "1rem",
   background: vars.color.surface["4"],
   border: `${vars.border.thin} solid ${vars.color.borderStrong}`,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   transitionProperty: "background-color, border-color",
   transitionDuration: vars.motion.duration.fast,
   selectors: {
@@ -89,7 +90,7 @@ export const switchThumb = style({
   width: "calc(1rem - 4px)",
   height: "calc(1rem - 4px)",
   background: vars.color.overlay,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   boxShadow: vars.shadow.low,
   transition: `transform ${vars.motion.duration.normal} ${vars.motion.easing.standard}`,
   selectors: { [`${choice}[data-selected] &`]: { transform: "translateX(0.75rem)" } },

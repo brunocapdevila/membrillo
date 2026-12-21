@@ -58,6 +58,8 @@ export interface Refs {
   shadowColor: string;
   edgeHighlight: string;
   densityScale: string;
+  /** What every radius is multiplied by: the theme's `corner.scale` where the browser draws `corner-shape`. */
+  cornerFit: string;
 }
 
 const intentNames = ["accent", "danger", "warning", "success", "info"] as const;
@@ -257,6 +259,7 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
     intent[name] = intentFrom(palette[name], hues[name], chroma(name), dark);
   }
   const scale = refs.densityScale;
+  const fit = (radius: string) => fitRadius(radius, refs);
   const raised = (level: keyof typeof elevations) =>
     `inset 0 1px 0 0 ${refs.edgeHighlight}, ${layeredShadow(refs.shadowColor, elevations[level])}`;
 
@@ -349,7 +352,23 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       row: `max(24px, ${sizeOf(28, scale)})`,
       icon: { sm: "12px", md: "16px", lg: "20px" },
     },
-    radius: { none: "0px", sm: "2px", md: "4px", lg: "8px", xl: "12px", full: "9999px" },
+    radius: {
+      none: "0px",
+      sm: fit("2px"),
+      md: fit("4px"),
+      lg: fit("8px"),
+      xl: fit("12px"),
+      full: "9999px",
+    },
+    /**
+     * How every rounded corner is drawn (CSS `corner-shape`, on every element where the browser
+     * draws it): `squircle`, `round`, `bevel`, any `superellipse(…)`. `scale` multiplies every
+     * radius there (`radius.sm` to `xl`), as a squircle's corner reads smaller than a circle's of
+     * the same radius; a theme setting `shape` alone gets 1, or the stock scale for `squircle`.
+     * Circles and capsules (`roundCorners`) stay round. Without `corner-shape`, round corners at
+     * the radius given.
+     */
+    corner: { shape: "squircle", scale: "1.5" },
     border: { thin: "1px", thick: "2px" },
     /**
      * How a line icon is drawn: its line's width on the screen (the same at every size), and
@@ -420,11 +439,16 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPart
 /** A design system: seeds to regenerate colours from, and tokens to set outright. */
 export type DesignSystemInput = DeepPartial<Tokens> & { seeds?: Partial<Seeds> };
 
+/** A radius as drawn: times the corner's scale (`Refs.cornerFit`). */
+const fitRadius = (radius: string, refs: Refs) =>
+  refs.cornerFit === "1" ? radius : `calc(${radius} * ${refs.cornerFit})`;
+
 /** Literal references, for resolving tokens outside a stylesheet. */
 export const literalRefs: Refs = {
   shadowColor: "black",
   edgeHighlight: "transparent",
   densityScale: "1",
+  cornerFit: "1",
 };
 
 type Tree = { [key: string]: string | Tree };
@@ -450,6 +474,13 @@ export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = litera
   const allSeeds = { ...stockSeeds, ...seeds };
   const derived = tokensFrom(allSeeds, refs);
   const tokens = mergeInto(derived as unknown as Tree, overrides as Tree) as unknown as Tokens;
+  // Radii set outright are scaled for the corner's shape as the stock ones; a circle's never.
+  for (const [key, radius] of Object.entries(overrides.radius ?? {}))
+    if (radius !== undefined && key !== "none" && key !== "full")
+      tokens.radius[key as keyof Tokens["radius"]] = fitRadius(radius, refs);
+  // A corner shape set alone is drawn at its radius, but a squircle a step larger, as stock.
+  if (overrides.corner?.shape !== undefined && overrides.corner.scale === undefined)
+    tokens.corner.scale = overrides.corner.shape === "squircle" ? derived.corner.scale : "1";
   // An overlay set outright is the glass's too, unless the glass is set as well.
   if (overrides.color?.overlay !== undefined && overrides.color.glass === undefined)
     tokens.color.glass = glassOf(tokens.color.overlay, allSeeds.glassOpacity);

@@ -29,7 +29,6 @@ const radius = createVar();
 const canvas = createVar();
 const between = createVar();
 const rule = createVar();
-const squircle = createVar();
 const header = createVar();
 const status = createVar();
 const statusText = createVar();
@@ -50,8 +49,6 @@ export const structure = styleVariants({
       [canvas]: vars.color.role.canvas,
       [rule]: "transparent",
       [between]: canvas,
-      // A squircle looks smaller than a circle's corner of the same radius: a step up the ramp.
-      [squircle]: vars.radius.xl,
       [header]: vars.color.role.panel,
       [status]: "transparent",
       [statusText]: vars.color.fgMuted,
@@ -61,8 +58,8 @@ export const structure = styleVariants({
 
 /**
  * What a structure says, for an app's shell to draw with; lines when none is set. `gap` between
- * panels (`inset` around them), `radius` a panel's corners (`squircleRadius` where the browser draws
- * `corner-shape: squircle`), `between` what shows in a gap,
+ * panels (`inset` around them), `radius` a panel's corners (drawn in the theme's `corner.shape`),
+ * `between` what shows in a gap,
  * `ground` under the panels, `bar` a bar's background around them, `rule` a bar's or a header's line,
  * `header` a panel's header, `status` and `statusText` the status bar.
  */
@@ -70,7 +67,8 @@ export const structureVars = {
   gap: fallbackVar(gap, vars.border.thin),
   inset: fallbackVar(gap, "0px"),
   radius: fallbackVar(radius, "0px"),
-  squircleRadius: fallbackVar(squircle, "0px"),
+  /** @deprecated `radius`: every corner is drawn in the theme's `corner.shape`, its radius scaled for it. */
+  squircleRadius: fallbackVar(radius, "0px"),
   between: fallbackVar(between, vars.color.separator),
   ground: fallbackVar(canvas, vars.color.surface["0"]),
   bar: fallbackVar(canvas, vars.color.surface["1"]),

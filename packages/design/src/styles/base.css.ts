@@ -1,5 +1,5 @@
 import { globalStyle } from "@vanilla-extract/css";
-import { vars } from "../theme/contract.css.ts";
+import { cornerFit, vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
 
 /**
@@ -7,7 +7,17 @@ import { focusRing } from "./focus.ts";
  * wrapped in `:where()`, so any class overrides it.
  */
 
-globalStyle("*, *::before, *::after", { boxSizing: "border-box" });
+globalStyle("*, *::before, *::after", {
+  boxSizing: "border-box",
+  // Every rounded corner in the theme's shape (`corner.shape`), its radii scaled for it, where the
+  // browser draws one. `corner-shape` is not yet in csstype's properties.
+  "@supports": {
+    "(corner-shape: squircle)": {
+      ...({ cornerShape: vars.corner.shape } as object),
+      vars: { [cornerFit]: vars.corner.scale },
+    },
+  },
+});
 
 globalStyle(":where(html)", { WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" });
 

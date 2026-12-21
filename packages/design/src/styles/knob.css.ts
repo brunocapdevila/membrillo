@@ -1,6 +1,7 @@
 import { createVar, fallbackVar, globalStyle, style, styleVariants } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /** A knob: its dial, its value under it, its label under that. */
 export const knob = style({
@@ -27,7 +28,7 @@ export const knobSizes = styleVariants({
 export const knobDial = style({
   width: "var(--knob-size)",
   height: "var(--knob-size)",
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   cursor: "ns-resize",
   touchAction: "none",
   outline: "none",

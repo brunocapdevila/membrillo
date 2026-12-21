@@ -1,6 +1,7 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /**
  * A mixing desk's fader: a cap riding a slot, upright (its name over it, its
@@ -71,7 +72,7 @@ export const faderTrack = style({
       content: "",
       position: "absolute",
       background: vars.color.surface["4"],
-      borderRadius: vars.radius.full,
+      ...roundCorners(vars.radius.full),
       boxShadow: `inset 0 1px 2px ${vars.color.borderStrong}`,
     },
     '&[data-orientation="vertical"]::before': {
@@ -110,7 +111,7 @@ export const faderTrack = style({
 export const faderFill = style({
   position: "absolute",
   background: vars.color.intent.accent.solid,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   opacity: 0.7,
   pointerEvents: "none",
   selectors: {
@@ -145,7 +146,7 @@ export const faderCap = style({
       content: "",
       position: "absolute",
       background: vars.color.intent.accent.solid,
-      borderRadius: vars.radius.full,
+      ...roundCorners(vars.radius.full),
     },
     [`${faderTrack}[data-orientation="vertical"] &::after`]: {
       insetInline: 3,

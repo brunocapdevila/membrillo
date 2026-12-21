@@ -28,11 +28,23 @@ const fonts = {
 };
 type Font = keyof typeof fonts | "preset";
 
+/** The corner shapes offered, as CSS `corner-shape` writes them. */
+const corners = {
+  squircle: "Squircle",
+  round: "Round",
+  "superellipse(4)": "Squarer",
+  bevel: "Bevel",
+  scoop: "Scoop",
+} as const;
+type Corners = keyof typeof corners;
+
 export interface Edits {
   base: Base;
   seeds: Seeds;
   /** The medium radius in pixels; the others keep their ratio to it. */
   radius: number;
+  /** How corners are drawn: the theme's `corner.shape`. */
+  corners: Corners;
   /** A factor on every type size. */
   typeScale: number;
   font: Font;
@@ -46,6 +58,7 @@ export const startFrom = (base: Base): Edits => ({
   base,
   seeds: { ...stockSeeds, ...presetOf(base).seeds },
   radius: parseFloat(radiiOf(base).md),
+  corners: (presetOf(base).corner?.shape as Corners | undefined) ?? "squircle",
   typeScale: 1,
   font: "preset",
   shadows: true,
@@ -70,6 +83,7 @@ export function inputOf(edits: Edits): DesignSystemInput {
     ...preset,
     seeds: edits.seeds,
     radius: { ...radii, ...radius },
+    corner: { shape: edits.corners },
     font: {
       ...preset.font,
       ...(family && { family: { ...preset.font?.family, ui: family, prose: family } }),
@@ -195,6 +209,17 @@ export function ThemeEditor({
           value={edits.radius}
           onChange={(radius) => onChange({ ...edits, radius })}
         />
+        <Select
+          label="Corners"
+          selectedKey={edits.corners}
+          onSelectionChange={(key) => onChange({ ...edits, corners: key as Corners })}
+        >
+          {Object.entries(corners).map(([shape, title]) => (
+            <Option key={shape} id={shape}>
+              {title}
+            </Option>
+          ))}
+        </Select>
         <Slider
           label="Type scale"
           minValue={0.8}
