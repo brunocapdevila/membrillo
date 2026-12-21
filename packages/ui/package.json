@@ -1,6 +1,6 @@
 {
   "name": "@membrillo/ui",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "React UI kit for editors and creative tools: a dockable workbench, inspector, command palette and menus, and accessible components on React Aria.",
   "keywords": [
     "accessibility",

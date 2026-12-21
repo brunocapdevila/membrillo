@@ -24,7 +24,77 @@ export interface Resource {
   modified?: number;
   /** Other words the filter finds it by, besides its name (its project, say). */
   searchWords?: string;
+  /**
+   * The key of the resource that carries this one, where it is part of another (a scene's baked
+   * light, a song's instrument): shown under it, behind its chevron, in its location and folder.
+   * One whose carrier is not among the resources is shown as any other.
+   */
+  within?: string;
 }
+
+/** What unfolds: the keys of the resources whose carried ones are shown. */
+export interface Unfolded {
+  has(key: string): boolean;
+}
+const noneUnfolded: Unfolded = { has: () => false };
+
+/**
+ * The resources each one carries (`within`), by its key, by name: only those whose carriers lead
+ * to one carried by none among them (a cycle of carriers is no carrying: each is shown as any).
+ */
+export const carriedOf = <R extends Resource>(resources: readonly R[]): Map<string, R[]> => {
+  const byKey = new Map(resources.map((resource) => [resource.key, resource]));
+  /** Whether its carriers, up from it, end at one carried by none, never coming round again. */
+  const rooted = (resource: R) => {
+    const met = new Set<string>();
+    for (let at: R | undefined = resource; at?.within !== undefined; at = byKey.get(at.within)) {
+      if (met.has(at.key)) return false;
+      met.add(at.key);
+    }
+    return true;
+  };
+  const carried = new Map<string, R[]>();
+  for (const resource of resources) {
+    const { within } = resource;
+    if (within === undefined || !byKey.has(within) || !rooted(resource)) continue;
+    const list = carried.get(within);
+    if (list) list.push(resource);
+    else carried.set(within, [resource]);
+  }
+  for (const list of carried.values()) list.sort(byName);
+  return carried;
+};
+
+/** Every resource but those shown under their carrier. */
+const ownOnly = <R extends Resource>(resources: readonly R[], carried: Map<string, R[]>) => {
+  if (carried.size === 0) return resources;
+  const under = new Set([...carried.values()].flat());
+  return resources.filter((resource) => !under.has(resource));
+};
+
+/** A resource, then what it carries when it is unfolded, each the same way down. */
+export const carriedRows = <R extends Resource>(
+  resource: R,
+  carried: ReadonlyMap<string, readonly R[]>,
+  unfolded: Unfolded,
+): Entry<R>[] => [
+  { kind: "resource", resource },
+  ...(unfolded.has(resource.key) ? (carried.get(resource.key) ?? []) : []).flatMap((one) =>
+    carriedRows(one, carried, unfolded),
+  ),
+];
+
+/** The entries, each unfolded carrier's resources right after it, down every level. */
+const withCarried = <R extends Resource>(
+  entries: Entry<R>[],
+  carried: Map<string, R[]>,
+  unfolded: Unfolded,
+): Entry<R>[] =>
+  carried.size === 0
+    ? entries
+    : entries.flatMap((entry) =>
+        entry.kind === "resource" ? carriedRows(entry.resource, carried, unfolded) : [entry],
+      );
 
 export interface ExplorerLocation {
   id: string;
@@ -194,6 +264,8 @@ export const entriesAt = <R extends Resource>(
   filter = "",
   /** Filtering looks in every location, from wherever the explorer is. */
   everywhere = false,
+  /** The carriers whose resources are shown under them, in a folder unfiltered: none by default. */
+  unfolded: Unfolded = noneUnfolded,
 ): Entry<R>[] => {
   const wanted = filter.trim();
   const shown = (list: readonly R[]): Entry<R>[] =>
@@ -211,9 +283,15 @@ export const entriesAt = <R extends Resource>(
         .filter((resource) => resource.location === location && under(folderOf(resource), folder))
         .sort(byName),
     );
+  // Unfiltered, a carried resource is under its carrier; found by the filter, it is in the list as any.
+  const carried = carriedOf(resources);
   return [
     ...foldersIn(resources, location, folder),
-    ...shown(resourcesIn(resources, location, folder)),
+    ...withCarried(
+      shown(resourcesIn(ownOnly(resources, carried), location, folder)),
+      carried,
+      unfolded,
+    ),
   ];
 };
 
@@ -260,6 +338,8 @@ export const treeOf = <R extends Resource>(
   resources: readonly R[],
   location: string,
   folder: string,
+  /** What is under its carrier, out of the folders: every carried one by default, none while filtering. */
+  carried: Map<string, R[]> = carriedOf(resources),
 ): TreeFolder<R> => {
   const top = tidy(folder);
   const root: TreeFolder<R> = {
@@ -280,7 +360,7 @@ export const treeOf = <R extends Resource>(
     made.set(path, child);
     return child;
   };
-  for (const resource of resources) {
+  for (const resource of ownOnly(resources, carried)) {
     const path = folderOf(resource);
     if (resource.location === location && under(path, top)) at(path).resources.push(resource);
   }
@@ -323,21 +403,32 @@ export interface GroupHeading {
 export function groupRows<R extends Resource>(
   entries: readonly Entry<R>[],
   folded: ReadonlySet<string>,
+  /** What is listed under its carrier (`carriedOf`): none by default, each listed as any. */
+  carried: ReadonlyMap<string, readonly R[]> = new Map(),
 ): (Entry<R> | GroupHeading)[] {
-  const kinds = new Map<string, Entry<R>[]>();
+  const kinds = new Map<string, { rows: Entry<R>[]; count: number }>();
   const folders: Entry<R>[] = [];
+  /** The kind each resource is listed under: a carried one under its carrier's, right after it, not counted. */
+  const listedAs = new Map<string, string>();
   for (const entry of entries) {
     if (entry.kind === "folder") {
       folders.push(entry);
       continue;
     }
-    const name = entry.resource.kind ?? "Other";
-    kinds.set(name, [...(kinds.get(name) ?? []), entry]);
+    const { within } = entry.resource;
+    const under = within !== undefined && carried.get(within)?.includes(entry.resource);
+    const carrier = under ? listedAs.get(within) : undefined;
+    const name = carrier ?? entry.resource.kind ?? "Other";
+    listedAs.set(entry.resource.key, name);
+    const kind = kinds.get(name) ?? { rows: [], count: 0 };
+    kind.rows.push(entry);
+    if (carrier === undefined) kind.count++;
+    kinds.set(name, kind);
   }
   return [
     ...folders,
-    ...[...kinds].flatMap(([name, rows]) => [
-      { kind: "group" as const, name, count: rows.length, folded: folded.has(name) },
+    ...[...kinds].flatMap(([name, { rows, count }]) => [
+      { kind: "group" as const, name, count, folded: folded.has(name) },
       ...(folded.has(name) ? [] : rows),
     ]),
   ];

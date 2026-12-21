@@ -331,6 +331,28 @@ export const picture = style({
   fontSize: "1.25rem",
   objectFit: "cover",
 });
+/** What another carries: a tile on the well's ground, a line at its start, after its carrier. */
+export const tileCarried = style({
+  background: vars.color.role.well,
+  boxShadow: `inset 2px 0 0 ${vars.color.borderStrong}`,
+});
+/** A carrier's chevron in its tile: at the end of its name's line. */
+export const tileUnfold = style({ display: "flex", marginInlineStart: "auto" });
+/** The chevron that shows or hides what a resource carries. */
+export const unfold = style({
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  width: "1rem",
+  height: "1rem",
+  border: "none",
+  padding: 0,
+  borderRadius: vars.radius.sm,
+  background: "none",
+  color: vars.color.fgMuted,
+  cursor: "pointer",
+  selectors: { "&:hover": { background: vars.color.state.hover, color: vars.color.fg } },
+});
 export const tileFoot = style({
   position: "relative",
   display: "flex",

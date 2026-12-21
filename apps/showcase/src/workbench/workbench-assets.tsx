@@ -33,6 +33,15 @@ const assets: Resource[] = [
   },
   { key: "sun", name: "sun.light", location: "project", folder: "lights", kind: "Light" },
   { key: "forest", name: "forest.scene", location: "project", folder: "", kind: "Scene" },
+  // Carried by the scene: shown under it, behind its chevron.
+  {
+    key: "forest#light",
+    name: "baked light",
+    location: "project",
+    folder: "",
+    kind: "Baked light",
+    within: "forest",
+  },
   { key: "mix", name: "mix.shader", location: "project", folder: "shaders", kind: "Shader" },
 ];
 
