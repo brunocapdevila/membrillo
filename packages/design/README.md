@@ -6,6 +6,10 @@ The membrillo design system without a framework: themeable tokens, recipes and s
 
 Import a recipe by its own file (`@membrillo/design/styles/button`), not the `./styles` barrel: with vanilla-extract every imported `.css.ts` ships its CSS. `./presets` is data only; `./presets/themes` builds every theme class at once, `./presets/lazy` loads only the one picked. An app's look, theme, mode and density are `./appearance`'s `createAppearance`.
 
+## Corners
+
+Every rounded corner is drawn in the theme's `corner.shape` (CSS `corner-shape`: stock `squircle`; `round`, `bevel`, any `superellipse(…)`), on every element, where the browser draws it; `corner.scale` multiplies every radius there (stock 1.5, as a squircle's corner reads smaller than a circle's). A theme sets them as any token (`createDesignSystem({ corner: { shape: "round" } })`); one setting `shape` alone gets scale 1, or 1.5 for `squircle`. Circles and capsules (`radius.full`, `50%`) stay round through `roundCorners(radius)`; an app's own does the same. Without `corner-shape`, round corners at the radius given.
+
 ## Entry points
 
 - `@membrillo/design/theme` → `./src/theme/index.ts`

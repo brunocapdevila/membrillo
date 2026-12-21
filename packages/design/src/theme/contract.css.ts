@@ -10,3 +10,10 @@ export const vars = createThemeContract(stockTokens);
  * unset, it is 1.
  */
 export const densityScale = createVar();
+
+/**
+ * What every radius is multiplied by: the theme's `corner.scale` where the
+ * browser draws `corner-shape` (the base styles set it), else 1. Not part of
+ * the contract: a theme sets `corner.scale`.
+ */
+export const cornerFit = createVar();

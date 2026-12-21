@@ -1,5 +1,5 @@
 import { fallbackVar } from "@vanilla-extract/css";
-import { densityScale, vars } from "./contract.css.ts";
+import { cornerFit, densityScale, vars } from "./contract.css.ts";
 import type { Refs } from "./tokens.ts";
 
 /**
@@ -11,4 +11,5 @@ export const themeRefs: Refs = {
   shadowColor: vars.color.shadow,
   edgeHighlight: vars.color.edgeHighlight,
   densityScale: fallbackVar(densityScale, "1"),
+  cornerFit: fallbackVar(cornerFit, "1"),
 };

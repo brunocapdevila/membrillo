@@ -1,6 +1,7 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 export const slider = style({
   display: "grid",
@@ -77,7 +78,7 @@ export const sliderTrack = style({
       height: 4,
       transform: "translateY(-50%)",
       background: vars.color.surface["4"],
-      borderRadius: vars.radius.full,
+      ...roundCorners(vars.radius.full),
     },
   },
 });
@@ -90,7 +91,7 @@ export const sliderFill = style({
   height: 4,
   transform: "translateY(-50%)",
   background: vars.color.intent.accent.solid,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   selectors: {
     [`${slider}[data-size="sm"] &`]: { height: 2 },
     // Filled from the bottom up; its place and height are the component's.
@@ -110,7 +111,7 @@ export const sliderThumb = style({
   height: 14,
   background: vars.color.overlay,
   border: `${vars.border.thick} solid ${vars.color.intent.accent.solid}`,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   boxShadow: vars.shadow.low,
   selectors: {
     "&[data-dragging]": { background: vars.color.intent.accent.solid },

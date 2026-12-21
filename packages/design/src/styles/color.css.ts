@@ -2,6 +2,7 @@ import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
 import { disabled } from "./states.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /**
  * Colour controls. React Aria paints the gradients and the swatches inline;
@@ -27,7 +28,7 @@ export const colorThumb = style({
   width: 16,
   height: 16,
   border: "2px solid white",
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   boxShadow: "0 0 0 1px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.35)",
   selectors: {
     "&[data-dragging]": { width: 20, height: 20 },
@@ -48,7 +49,7 @@ export const colorSlider = style({
 export const colorSliderTrack = style({
   gridColumn: "1 / -1",
   height: 14,
-  borderRadius: vars.radius.full,
+  ...roundCorners(vars.radius.full),
   boxShadow: `inset 0 0 0 1px rgb(0 0 0 / 0.1)`,
 });
 
@@ -56,7 +57,7 @@ export const colorSliderThumb = style([colorThumb, { top: "50%" }]);
 
 export const colorWheel = style({ flexShrink: 0 });
 
-export const colorWheelTrack = style({ borderRadius: vars.radius.full });
+export const colorWheelTrack = style(roundCorners(vars.radius.full));
 
 /** A swatch: a rounded square of colour, with a checkerboard under translucency. */
 export const colorSwatch = style({

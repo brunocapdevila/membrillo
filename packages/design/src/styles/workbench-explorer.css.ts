@@ -710,12 +710,6 @@ const panel = {
       outlineOffset: `calc(-1 * ${vars.border.thin})`,
     },
   },
-  "@supports": {
-    "(corner-shape: squircle)": {
-      borderRadius: structure.squircleRadius,
-      ...({ cornerShape: "squircle" } as object),
-    },
-  },
 } as const;
 globalStyle(tiles, {
   background: structure.ground,

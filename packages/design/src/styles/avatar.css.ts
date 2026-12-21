@@ -1,6 +1,7 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { forcedFocus } from "./focus.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /** Avatars in a row, each over the one before, as a shared document's people are shown. */
 export const avatarStack = style({
@@ -19,7 +20,7 @@ export const avatar = style([
     boxSizing: "border-box",
     width: "22px",
     height: "22px",
-    borderRadius: "50%",
+    ...roundCorners("50%"),
     display: "inline-grid",
     placeItems: "center",
     overflow: "hidden",

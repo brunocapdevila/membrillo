@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { resolveTokens, stockTokens } from "../src/theme/tokens.ts";
+import { literalRefs, resolveTokens, stockTokens } from "../src/theme/tokens.ts";
 
 describe("a design system", () => {
   it("falls back to stock for whatever it leaves out", () => {
@@ -45,16 +45,34 @@ describe("a design system", () => {
         shadowColor: "var(--shadow)",
         edgeHighlight: "var(--edge)",
         densityScale: "var(--density)",
+        cornerFit: "var(--fit)",
       },
     );
     expect(tokens.shadow.medium).toContain("var(--shadow)");
     expect(tokens.shadow.medium).toMatch(/^inset 0 1px 0 0 var\(--edge\)/);
     expect(tokens.space["2"]).toBe("calc(8px * var(--density))");
+    expect(tokens.radius.lg).toBe("calc(8px * var(--fit))");
+    expect(tokens.radius.full).toBe("9999px");
+    const set = resolveTokens(
+      { radius: { md: "6px", full: "50%" } },
+      { ...literalRefs, cornerFit: "var(--fit)" },
+    );
+    expect(set.radius.md).toBe("calc(6px * var(--fit))");
+    expect(set.radius.full).toBe("50%");
     expect(tokens.size.control.md).toBe("calc(26px * var(--density))");
     expect(tokens.size.row).toBe("max(24px, calc(28px * var(--density)))");
     expect(tokens.font.size.control).toBe(
       "max(12px, calc(0.8125rem * (0.5 + 0.5 * var(--density))))",
     );
+  });
+
+  it("draws every corner as a squircle a step larger by default; another shape set alone at its radius", () => {
+    expect(stockTokens.corner).toEqual({ shape: "squircle", scale: "1.5" });
+    expect(stockTokens.radius.lg).toBe("8px");
+    expect(resolveTokens({ corner: { shape: "round" } }).corner.scale).toBe("1");
+    expect(resolveTokens({ corner: { shape: "superellipse(3)" } }).corner.scale).toBe("1");
+    expect(resolveTokens({ corner: { shape: "squircle" } }).corner.scale).toBe("1.5");
+    expect(resolveTokens({ corner: { shape: "bevel", scale: "0.5" } }).corner.scale).toBe("0.5");
   });
 
   it("orders surfaces by nesting: darker in light mode, lighter in dark", () => {

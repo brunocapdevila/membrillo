@@ -49,3 +49,11 @@ export const radiusAround = (inner: string, insets: readonly string[]) =>
  */
 export const radiusThrough = (outer: string, insets: readonly string[]) =>
   insets.length === 0 ? outer : minus(outer, ...insets);
+
+/**
+ * A circle's or a capsule's corners (`radius.full`, `50%`): round whatever the theme's
+ * `corner.shape`, which would square them off.
+ */
+export const roundCorners = (radius: string) =>
+  // `corner-shape` is not yet in csstype's properties.
+  ({ borderRadius: radius, cornerShape: "round" }) as { borderRadius: string };
