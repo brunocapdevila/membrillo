@@ -62,7 +62,7 @@ change through `onLayoutChange`; `dock.ts` has the operations an app runs itself
 `movePanel`, `floatPanel`…). Tabs are dragged to join a group, split beside it, dock along an edge or float; a line
 between panels dragged with Shift keeps the proportions of the panels nested in them; F6
 steps between groups. A tab closes by the × after its name, there only on the one chosen so that choosing another never closes it,
-by the middle button, its menu or Delete. A panel that throws while it is drawn stops alone (`PanelBoundary`): in its place
+by the middle button, its menu or Delete. Given `onOpenApart`, a tab's menu also offers "Open in a new tab": the app opens the panel apart (a new browser tab of the app showing it), the layout as it was. A panel that throws while it is drawn stops alone (`PanelBoundary`): in its place
 "<title> stopped working.", what was thrown and a "Try again", the rest of the app going on. It stays stopped until "Try again", whatever the app draws
 around it: an app building its `panels` anew each render would otherwise run a failing panel again each time; `onPanelError` tells
 the app (its own reporting; React logs it too). A `WindowLayer`'s windows do the same, with its `onError`. What throws past every panel (the shell, a provider) is held by

@@ -143,6 +143,12 @@ export interface DockViewProps {
    * in its place, the rest going on. For the app's own reporting; React logs it too.
    */
   onPanelError?: PanelError;
+  /**
+   * Opens a panel apart from this dock, as the app sees fit (a new browser
+   * tab of the app showing it): given, a tab's menu offers "Open in a new
+   * tab". The layout does not change.
+   */
+  onOpenApart?: (panel: string) => void;
 }
 
 type Target =
@@ -173,6 +179,8 @@ interface Context extends Pick<PanelOwns, "elements" | "ownOf"> {
   root: RefObject<HTMLDivElement | null>;
   /** The app's `onPanelError`, the same function every render: a panel is not drawn again for it. */
   onPanelError: PanelError;
+  /** The app's `onOpenApart`, the same function every render; none when the app gives none. */
+  openApart: ((panel: string) => void) | undefined;
 }
 
 /** How near an area's edge, in pixels, a dragged tab docks along it. */
@@ -421,6 +429,7 @@ function TabMenu({ panel, group, context }: { panel: string; group: TabGroup; co
   const others = group.panels.filter((p) => p !== panel && closable(context, p));
   const right = group.panels.slice(at + 1).filter((p) => closable(context, p));
   const run = (key: React.Key) => {
+    if (key === "apart") return context.openApart?.(panel);
     const now = context.layout();
     const close = (list: string[]) => list.reduce(removePanel, now);
     const box = context.root.current?.getBoundingClientRect();
@@ -472,6 +481,7 @@ function TabMenu({ panel, group, context }: { panel: string; group: TabGroup; co
       ) : (
         <MenuItem id="dock">Dock in the main area</MenuItem>
       )}
+      {context.openApart && <MenuItem id="apart">Open in a new tab</MenuItem>}
       {area === mainArea && (
         <MenuItem id="maximize">
           {layout.maximized === group.id ? "Restore group" : "Maximise group"}
@@ -1240,12 +1250,17 @@ function useDockContext({
   foldable = false,
   variant,
   onPanelError,
+  onOpenApart,
   owns,
 }: DockViewProps & { owns: PanelOwns }): Context {
   const root = useRef<HTMLDivElement>(null);
   const reportTo = useRef(onPanelError);
   reportTo.current = onPanelError;
   const reportPanel = useRef<PanelError>((...error) => reportTo.current?.(...error)).current;
+  const apartTo = useRef(onOpenApart);
+  apartTo.current = onOpenApart;
+  const toApart = useRef((panel: string) => apartTo.current?.(panel)).current;
+  const openApart = onOpenApart ? toApart : undefined;
   const current = useRef(layout);
   current.current = layout;
   const drag = useRef(createStore<Drag | null>(null)).current;
@@ -1269,8 +1284,9 @@ function useDockContext({
       elements: owns.elements,
       ownOf: owns.ownOf,
       onPanelError: reportPanel,
+      openApart,
     }),
-    [panels, sidebars, foldable, sections, drag, owns, reportPanel],
+    [panels, sidebars, foldable, sections, drag, owns, reportPanel, openApart],
   );
 }
 
