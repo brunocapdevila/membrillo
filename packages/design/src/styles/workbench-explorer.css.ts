@@ -122,7 +122,10 @@ export const navigation = style({
   "@container": { [narrow]: { display: "flex", alignItems: "center", order: 1 } },
 });
 /** The views as a segment, on a wide bar. */
-export const viewToggles = style({ "@container": { [narrow]: { display: "none" } } });
+export const viewToggles = style({
+  // Doubled, as the menu's: over the group's own display whatever order the sheets load in.
+  "@container": { [narrow]: { selectors: { "&&": { display: "none" } } } },
+});
 /** The views as a menu, on a narrow bar. */
 export const viewMenu = style({
   selectors: { "&&": { display: "none" } },
