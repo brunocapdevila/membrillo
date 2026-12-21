@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -318,6 +319,43 @@ it("F6 from inside a panel steps to the next group", async () => {
   await userEvent.keyboard("{F6}");
   expect(group("below").contains(document.activeElement)).toBe(true);
 });
+
+it.each([
+  [
+    "a panel",
+    (dialog: ReactNode) => [
+      ...others([]),
+      <Dock.Panel key="view" id="view" title="View">
+        {dialog}
+      </Dock.Panel>,
+    ],
+  ],
+  [
+    "the dock, beside its panels",
+    (dialog: ReactNode) => [
+      ...others([]),
+      <Dock.Panel key="view" id="view" title="View" />,
+      dialog,
+    ],
+  ],
+])(
+  "a dialog opened from %s, on the page's top, keeps its keys from the dock",
+  async (_, inside) => {
+    const dialog = createPortal(
+      <div role="dialog" data-dialog>
+        <input aria-label="in dialog" />
+      </div>,
+      document.body,
+    );
+    const { of } = await shown(inside(<span key="dialog">{dialog}</span>));
+    const field = document.querySelector<HTMLInputElement>("[data-dialog] input")!;
+    await userEvent.click(field);
+    await userEvent.keyboard("{F6}");
+    // Not taken into the dock (Firefox gives an F6 nothing took to its own toolbar).
+    expect(of("[data-dock-group]")).not.toBeNull();
+    expect(host!.contains(document.activeElement)).toBe(false);
+  },
+);
 
 it("a panel that throws stops alone", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});

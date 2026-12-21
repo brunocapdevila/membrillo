@@ -18,6 +18,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type SyntheticEvent,
   type MouseEvent,
   type ReactNode,
   type RefObject,
@@ -1274,6 +1275,9 @@ function useDockContext({
 }
 
 /** F6 steps to the dock's next group, Shift+F6 to the one before. */
+/** Whether an event happened in the dock's own elements, not in one a panel drew on the page elsewhere. */
+const ownEvent = (event: SyntheticEvent) => event.currentTarget.contains(event.target as Node);
+
 function stepGroups(event: KeyboardEvent, { root, layout }: Context) {
   // A dock inside one of this one's panels steps among its own groups first.
   if (event.key !== "F6" || event.defaultPrevented) return;
@@ -1360,14 +1364,18 @@ export function DockFrame({
       className={css.dock}
       data-dock
       data-dock-area={mainArea}
-      onKeyDown={(event) => stepGroups(event, context)}
+      // React brings these from what a panel draws elsewhere too (a dialog on the page's top):
+      // the dock hears only what happens in it.
+      onKeyDown={(event) => ownEvent(event) && stepGroups(event, context)}
       onPointerDownCapture={(event) => {
+        if (!ownEvent(event)) return;
         // A press in a window's panel: the dock draws it (`PanelContents`), the window hears nothing.
         const pressed = floatingAt(context, event.target as Element);
         if (pressed && layout.floating.at(-1)?.id !== pressed)
           context.change(raiseFloating(context.layout(), pressed));
       }}
       onFocusCapture={(event) => {
+        if (!ownEvent(event)) return;
         const group = (event.target as Element).closest<HTMLElement>("[data-dock-group]");
         if (group) lastGroup = group.dataset.dockGroup;
       }}
