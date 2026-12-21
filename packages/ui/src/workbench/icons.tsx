@@ -17,6 +17,12 @@ export const ColumnsIcon = lucide("columns-3");
 /** A sidebar beside its content: the places. */
 export const PlacesIcon = lucide("panel-left");
 
+/** A funnel: the kinds the filter keeps. */
+export const FilterIcon = lucide("funnel");
+
+/** A cross: a chip let go. */
+export const CloseIcon = lucide("x");
+
 /** A drive: a location. */
 export const LocationIcon = lucide("hard-drive");
 

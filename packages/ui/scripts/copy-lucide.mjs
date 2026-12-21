@@ -6,13 +6,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const names = `
-activity arrow-up-right audio-lines audio-waveform ban bug cable chart-line check chevron-down
+activity arrow-up-right audio-lines audio-waveform ban brick-wall bug cable chart-line check chevron-down
 chevron-left chevron-right chevron-up circle circle-question-mark circle-stop circle-x columns-2
-columns-3 copy drum eighth-notes ellipsis eye eye-off file folder folder-open grid-2x2
-grip-vertical hard-drive headphones info keyboard keyboard-music layers layout-grid library
+columns-3 copy drum eighth-notes ellipsis eye eye-off file folder folder-open funnel grid-2x2 grid-3x3
+grip-vertical hard-drive headphones image info keyboard keyboard-music layers layout-grid library list-video
 life-buoy list list-tree lock magnet maximize-2 metronome mic midi-port minimize-2 minus monitor
-moon mouse-pointer-2 move palette panel-left panel-right pause pencil piano pin play plus redo-2
-repeat rows-2 rows-3 rows-4 search settings sliders-horizontal sliders-vertical speaker square
+moon mouse-pointer-2 move palette panel-left panel-right pause pen-tool pencil piano pin play plus redo-2
+repeat rows-2 rows-3 rows-4 search settings sliders-horizontal sliders-vertical sparkles speaker square
 square-play square-terminal star stethoscope sun trash triangle-exclamation-point undo-2
 volume-2 volume-x workflow wrench x zoom-in zoom-out
 `

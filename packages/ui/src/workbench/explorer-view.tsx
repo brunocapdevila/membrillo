@@ -50,6 +50,9 @@ import {
   carriedOf,
   entriesAt,
   found,
+  filtering as filtersBy,
+  kindsOf,
+  ofKinds,
   type ExplorerLocation,
   type ExplorerView as ViewName,
   type ExplorerSession,
@@ -189,6 +192,7 @@ export interface ResourceExplorerProps<R extends Resource> {
 const ownDoubleClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 const anyResource = () => true;
+const noKinds: readonly string[] = [];
 
 /** A resource alone as a selection: the same list each time, so its row is not drawn again for it. */
 const alones = new WeakMap<Resource, readonly Resource[]>();
@@ -445,7 +449,7 @@ function ResourceExplorer<R extends Resource>({
     // Reveal their folder in flat views without treating a layout change as a new choice.
     if (
       next !== "tree" &&
-      filter.trim() === "" &&
+      !filtering &&
       chosenEntry?.kind === "resource" &&
       place.kind === "folder"
     ) {
@@ -465,7 +469,8 @@ function ResourceExplorer<R extends Resource>({
     onViewChange?.(next);
   };
   const filter = state.filter;
-  const setFilter = (filter: string) => model.update({ filter });
+  const kinds = state.kinds ?? noKinds;
+  const filtering = filtersBy(filter, kinds);
   const chosen = state.chosen;
   const setChosen = (chosen: string | undefined) => model.update({ chosen });
   const chosenKeys = useMemo(() => new Set<Key>(state.selection), [state.selection]);
@@ -493,32 +498,28 @@ function ResourceExplorer<R extends Resource>({
   /** The tree's unfolded folders and the resources whose carried ones are shown, by their keys. */
   const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
   // Found by the filter, a carried resource is listed as any: none under its carrier then.
-  const filtering = filter.trim() !== "";
   const carried = useMemo(
     () => (filtering ? new Map<string, R[]>() : carriedOf(resources)),
     [filtering, resources],
   );
   const entries = useMemo(
-    () => entriesAt(resources, place, shelf, filter, searchEverywhere, open),
-    [resources, place, shelf, filter, searchEverywhere, open],
+    () => entriesAt(resources, place, shelf, filter, searchEverywhere, open, kinds),
+    [resources, place, shelf, filter, searchEverywhere, open, kinds],
   );
   // Found everywhere, the results are one list: a tree is of one location.
-  const layout = layoutOf(
-    searchEverywhere && filter.trim() && view === "tree" ? "list" : view,
-    place,
-  );
+  const layout = layoutOf(searchEverywhere && filtering && view === "tree" ? "list" : view, place);
   const treeShown = layout === "tree";
   const tree = useMemo(
     () =>
       treeShown && place.kind === "folder"
         ? treeOf(
-            resources.filter((resource) => found(resource, filter)),
+            resources.filter((resource) => found(resource, filter) && ofKinds(resource, kinds)),
             place.location,
             place.folder,
             carried,
           )
         : null,
-    [treeShown, resources, place, filter, carried],
+    [treeShown, resources, place, filter, kinds, carried],
   );
   const setOpen = (keys: ReadonlySet<Key>) => model.update({ expanded: [...keys].map(String) });
   /** The list's folded kinds, while the explorer is shown. */
@@ -538,7 +539,7 @@ function ResourceExplorer<R extends Resource>({
   // Reveal matching descendants without changing the user's unfiltered expansion state.
   const expanded = useMemo(
     () =>
-      tree && filter.trim() && place.kind === "folder"
+      tree && filtering && place.kind === "folder"
         ? new Set(
             rowsOf(tree, place.location, "all")
               .filter((entry) => entry.kind === "folder")
@@ -546,7 +547,7 @@ function ResourceExplorer<R extends Resource>({
               .filter((key) => !searchCollapsed.has(key)),
           )
         : open,
-    [tree, filter, place, open, searchCollapsed],
+    [tree, filtering, place, open, searchCollapsed],
   );
   /** What is shown: the entries, or the tree's rows as unfolded (what the foot counts). */
   const order = useMemo(
@@ -587,9 +588,12 @@ function ResourceExplorer<R extends Resource>({
     const resource = resourceByKey.get(String(key));
     return resource ? [resource] : [];
   });
-  const selection = customView
-    ? modelSelection
-    : modelSelection.filter((resource) => byKey.has(resource.key));
+  // What is acted on is what is seen: a custom view draws what it likes of the selection, but
+  // while the filter hides some of it, it too acts on the part shown (the hidden stays chosen).
+  const selection =
+    customView && !filtering
+      ? modelSelection
+      : modelSelection.filter((resource) => byKey.has(resource.key));
   const selectionFor = (resource: R) =>
     selection.some((item) => item.key === resource.key) ? selection : alone(resource);
   const contextMenu = (
@@ -689,6 +693,7 @@ function ResourceExplorer<R extends Resource>({
       view,
       chosen,
       filter,
+      kinds,
       expanded: [...open].map(String),
       scrollTop,
       selection: state.selection,
@@ -701,6 +706,7 @@ function ResourceExplorer<R extends Resource>({
     view,
     chosen,
     filter,
+    kinds,
     open,
     scrollTop,
     state.selection,
@@ -723,7 +729,8 @@ function ResourceExplorer<R extends Resource>({
     setChosen(undefined);
     setChosenKeys(new Set());
     tell(undefined);
-    setFilter("");
+    // The words were a search of the place left; the kinds chosen stay, a standing choice.
+    model.update({ filter: "" });
     setScrollTop(0);
   };
   const goTo = (next: Place, fromEntries = false) =>
@@ -772,7 +779,7 @@ function ResourceExplorer<R extends Resource>({
     told.current = key;
     if (!byKey.has(key)) {
       // Out of sight: no filter hides it, and the tree unfolds down to it or it goes to its folder.
-      if (filter !== "") setFilter("");
+      if (filtering) model.update({ filter: "", kinds: [] });
       if (searchCollapsed.size > 0) setSearchCollapsed(new Set());
       const unfold =
         layout === "tree" && place.kind === "folder" && place.location === resource.location
@@ -801,7 +808,7 @@ function ResourceExplorer<R extends Resource>({
     resource,
     chosen,
     byKey,
-    filter,
+    filtering,
     searchCollapsed,
     layout,
     place,
@@ -811,6 +818,16 @@ function ResourceExplorer<R extends Resource>({
     model,
     state.reveal,
   ]);
+  // Nothing filtering any more (the words cleared, the last kind let go): what was chosen is
+  // shown again where it is, the tree unfolded down to it, as `selected` shows one.
+  const filteredBefore = useRef(filtering);
+  useEffect(() => {
+    const was = filteredBefore.current;
+    filteredBefore.current = filtering;
+    if (!was || filtering || chosen === undefined) return;
+    if (byKey.has(chosen)) reveal.current = chosen;
+    else if (resourceByKey.has(chosen)) model.update({ reveal: chosen });
+  }, [filtering, chosen, byKey, resourceByKey, model]);
   // The resource `selected` went to scrolls into sight once it is drawn.
   useEffect(() => {
     if (reveal.current === undefined) return;
@@ -939,7 +956,7 @@ function ResourceExplorer<R extends Resource>({
   const starred = (resource: R) => shelf.favorites.includes(resource.key);
   // A list's first column is for pictures and folders: none of either, no column.
   const pictured = hasResourcePictures(pictureOf, previewOf, iconOf, entries);
-  const filtered = filter.trim() !== "" || place.kind !== "folder";
+  const filtered = filtering || place.kind !== "folder";
 
   const body = renderExplorerBody({
     order,
@@ -970,6 +987,15 @@ function ResourceExplorer<R extends Resource>({
     carried,
   });
 
+  // The kinds the filter offers, each with the icon of its first resource, if the app gives one.
+  const kindChoices = useMemo(
+    () =>
+      kindsOf(resources).map((choice) => {
+        const first = resources.find((resource) => resource.kind === choice.kind);
+        return { ...choice, icon: first && iconOf ? iconOf(first) : undefined };
+      }),
+    [resources, iconOf],
+  );
   const chrome = renderExplorerChrome({
     travels,
     places,
@@ -999,10 +1025,11 @@ function ResourceExplorer<R extends Resource>({
     enter,
     openLabel,
     views: state.views,
-    onFilterChange: (value) => {
-      model.filter(value);
-      tell(undefined);
-    },
+    // Filtering keeps what was chosen: shown again once nothing filters.
+    onFilterChange: model.filter,
+    kinds,
+    kindChoices,
+    onKindsChange: model.filterKinds,
   });
   const value: ExplorerContextValue<R> = {
     model,

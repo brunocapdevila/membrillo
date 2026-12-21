@@ -12,7 +12,16 @@ import {
   ToggleGroup,
 } from "../index.ts";
 import { DropZone } from "react-aria-components";
-import { ColumnsIcon, PlacesIcon, LocationIcon, GridIcon, ListIcon, TreeIcon } from "./icons.tsx";
+import {
+  CloseIcon,
+  ColumnsIcon,
+  FilterIcon,
+  PlacesIcon,
+  LocationIcon,
+  GridIcon,
+  ListIcon,
+  TreeIcon,
+} from "./icons.tsx";
 import {
   back,
   forward,
@@ -26,6 +35,7 @@ import {
   type Travels,
   type ExplorerLocation,
   type ExplorerView,
+  type KindChoice,
   type ShelfState,
 } from "./explorer.ts";
 import type { ExplorerViewDefinition } from "./explorer-model.ts";
@@ -47,6 +57,11 @@ interface ChromeProps<R extends Resource> {
   filter: string;
   autoFocusFilter: boolean;
   onFilterChange: (value: string) => void;
+  /** The kinds the filter keeps, every kind when none. */
+  kinds: readonly string[];
+  /** The kinds there are, each with its count and the icon the app gives it. */
+  kindChoices: readonly (KindChoice & { icon?: ReactNode })[];
+  onKindsChange: (kinds: readonly string[]) => void;
   onMove?: (
     records: readonly R[],
     destination: { location: string; folder: string },
@@ -262,7 +277,6 @@ function Search<R extends Resource>(props: ChromeProps<R>) {
   const { filter, autoFocusFilter, onFilterChange } = props;
   return (
     <>
-      {" "}
       <SearchField
         autoFocus={autoFocusFilter}
         className={css.filter}
@@ -271,6 +285,78 @@ function Search<R extends Resource>(props: ChromeProps<R>) {
         value={filter}
         onChange={onFilterChange}
       />
+      <KindFilter {...props} />
+    </>
+  );
+}
+/**
+ * The kinds the filter keeps: a menu of those there are, several at once, after the field; the
+ * chosen ones as chips on a line of their own, each let go by its ×. Of one kind or none, no menu.
+ */
+function KindFilter<R extends Resource>(props: ChromeProps<R>) {
+  const { kinds, kindChoices, onKindsChange } = props;
+  if (kindChoices.length < 2 && kinds.length === 0) return null;
+  const iconOfKind = (kind: string) => kindChoices.find((choice) => choice.kind === kind)?.icon;
+  return (
+    <>
+      <MenuTrigger>
+        <Button
+          size="sm"
+          intent="ghost"
+          iconOnly
+          className={css.kindButton}
+          aria-label={kinds.length ? `Kinds: ${kinds.join(", ")}` : "Kinds"}
+          data-active={kinds.length > 0 || undefined}
+        >
+          <FilterIcon />
+        </Button>
+        <Popover placement="bottom end">
+          <Menu
+            aria-label="Kinds"
+            selectionMode="multiple"
+            selectedKeys={kinds}
+            onSelectionChange={(keys) =>
+              onKindsChange(
+                keys === "all" ? kindChoices.map((choice) => choice.kind) : [...keys].map(String),
+              )
+            }
+          >
+            {kindChoices.map((choice) => (
+              <MenuItem key={choice.kind} id={choice.kind} textValue={choice.kind}>
+                {choice.icon !== undefined && (
+                  <span className={css.menuPlaceIcon} aria-hidden>
+                    {choice.icon}
+                  </span>
+                )}
+                {choice.kind}
+                <span className={css.kindCount}>{choice.count}</span>
+              </MenuItem>
+            ))}
+          </Menu>
+        </Popover>
+      </MenuTrigger>
+      {kinds.length > 0 && (
+        <div className={css.kindChips} role="group" aria-label="Kinds kept">
+          {kinds.map((kind) => (
+            <span key={kind} className={css.kindChip}>
+              {iconOfKind(kind) !== undefined && (
+                <span className={css.kindChipIcon} aria-hidden>
+                  {iconOfKind(kind)}
+                </span>
+              )}
+              {kind}
+              <button
+                type="button"
+                className={css.kindChipRemove}
+                aria-label={`Remove ${kind} from the filter`}
+                onClick={() => onKindsChange(kinds.filter((one) => one !== kind))}
+              >
+                <CloseIcon />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -14,6 +14,7 @@ import {
   layoutOf,
   matches,
   found,
+  kindsOf,
   parentOf,
   type Place,
   type Resource,
@@ -301,6 +302,40 @@ describe("resources carried by another", () => {
       { kind: "group", name: "Scene", count: 1, folded: false },
       { kind: "resource", resource: scene },
       { kind: "resource", resource: light },
+    ]);
+  });
+});
+
+describe("the kinds the filter keeps", () => {
+  const kinded = [
+    { ...resource("Forest", "worlds"), kind: "Scene" },
+    { ...resource("Crate", "props"), kind: "Prefab" },
+    { ...resource("Barrel", "props/old"), kind: "Prefab" },
+    resource("Notes"),
+  ];
+  it("are the kinds there are, by name, with their counts; none of no kind", () => {
+    expect(kindsOf(kinded)).toEqual([
+      { kind: "Prefab", count: 2 },
+      { kind: "Scene", count: 1 },
+    ]);
+  });
+  it("keep only resources of those kinds, from every folder under the place, as words do", () => {
+    expect(names(entriesAt(kinded, top, shelf, "", false, undefined, ["Prefab"]))).toEqual([
+      "Barrel",
+      "Crate",
+    ]);
+    expect(names(entriesAt(kinded, top, shelf, "cr", false, undefined, ["Prefab"]))).toEqual([
+      "Crate",
+    ]);
+    expect(names(entriesAt(kinded, top, shelf, "", false, undefined, ["Prefab", "Scene"]))).toEqual(
+      ["Barrel", "Crate", "Forest"],
+    );
+  });
+  it("with none, keep every resource: the place's folders and resources as unfiltered", () => {
+    expect(names(entriesAt(kinded, top, shelf, "", false, undefined, []))).toEqual([
+      "props/",
+      "worlds/",
+      "Notes",
     ]);
   });
 });
