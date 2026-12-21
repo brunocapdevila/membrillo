@@ -492,7 +492,12 @@ function ResourceExplorer<R extends Resource>({
   const place = here(travels);
   /** The tree's unfolded folders and the resources whose carried ones are shown, by their keys. */
   const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
-  const carried = useMemo(() => carriedOf(resources), [resources]);
+  // Found by the filter, a carried resource is listed as any: none under its carrier then.
+  const filtering = filter.trim() !== "";
+  const carried = useMemo(
+    () => (filtering ? new Map<string, R[]>() : carriedOf(resources)),
+    [filtering, resources],
+  );
   const entries = useMemo(
     () => entriesAt(resources, place, shelf, filter, searchEverywhere, open),
     [resources, place, shelf, filter, searchEverywhere, open],
@@ -510,9 +515,10 @@ function ResourceExplorer<R extends Resource>({
             resources.filter((resource) => found(resource, filter)),
             place.location,
             place.folder,
+            carried,
           )
         : null,
-    [treeShown, resources, place, filter],
+    [treeShown, resources, place, filter, carried],
   );
   const setOpen = (keys: ReadonlySet<Key>) => model.update({ expanded: [...keys].map(String) });
   /** The list's folded kinds, while the explorer is shown. */

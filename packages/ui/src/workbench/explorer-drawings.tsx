@@ -19,6 +19,7 @@ import {
 } from "react-aria-components";
 import { FoldChevron } from "./icons.tsx";
 import {
+  carriedRows,
   crumbsOf,
   groupRows,
   type GroupHeading,
@@ -144,13 +145,9 @@ export function rowsOf<R extends Resource>(
       const entry = folderEntry(location, folder);
       return [entry, ...(isOpen(entryKey(entry)) ? rowsOf(folder, location, open, carried) : [])];
     }),
-    ...tree.resources.flatMap((resource) => [
-      { kind: "resource" as const, resource },
-      ...(isOpen(resource.key) ? (carried.get(resource.key) ?? []) : []).map((one) => ({
-        kind: "resource" as const,
-        resource: one,
-      })),
-    ]),
+    ...tree.resources.flatMap((resource) =>
+      carriedRows(resource, carried, { has: (key) => isOpen(key) }),
+    ),
   ];
 }
 
@@ -501,7 +498,7 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
     carried,
     expanded,
   } = drawing;
-  const rows = grouped ? groupRows(entries, foldedGroups) : entries;
+  const rows = grouped ? groupRows(entries, foldedGroups, filtered ? new Map() : carried) : entries;
   const headings = rows.flatMap((row) => (row.kind === "group" ? [groupKey(row.name)] : []));
   // Grouped, the headings say each row's kind: no column for it.
   const kinded = !grouped;

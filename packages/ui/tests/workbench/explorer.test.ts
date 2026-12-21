@@ -297,7 +297,7 @@ describe("resources carried by another", () => {
       "scene",
     ]);
     const unfolded = entriesAt([scene, light], rooms, shelf, "", false, new Set(["scene"]));
-    expect(groupRows(unfolded, new Set())).toEqual([
+    expect(groupRows(unfolded, new Set(), carriedOf([scene, light]))).toEqual([
       { kind: "group", name: "Scene", count: 1, folded: false },
       { kind: "resource", resource: scene },
       { kind: "resource", resource: light },
