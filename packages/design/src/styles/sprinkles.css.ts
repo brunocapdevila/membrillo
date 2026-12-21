@@ -1,5 +1,6 @@
 import { createSprinkles, defineProperties } from "@vanilla-extract/sprinkles";
 import { vars } from "../theme/contract.css.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /**
  * Atomic classes over the tokens. Layout properties take viewport breakpoints
@@ -80,7 +81,8 @@ const appearance = defineProperties({
       thin: `${vars.border.thin} solid ${vars.color.border}`,
       strong: `${vars.border.thin} solid ${vars.color.borderStrong}`,
     },
-    borderRadius: vars.radius,
+    // A capsule's ends stay round whatever the theme's corner shape.
+    borderRadius: { ...vars.radius, full: roundCorners(vars.radius.full) },
     boxShadow: vars.shadow,
     fontFamily: vars.font.family,
     fontSize: vars.font.size,

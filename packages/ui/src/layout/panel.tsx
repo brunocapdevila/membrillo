@@ -1,5 +1,5 @@
 import { panel, panelPadding, type PanelVariants } from "@membrillo/design/styles/panel";
-import { nestedRadius, vars } from "@membrillo/design/theme";
+import { nestedRadius, roundCorners, vars } from "@membrillo/design/theme";
 import { createContext, useContext, type HTMLAttributes } from "react";
 
 type Depth = 0 | 1 | 2 | 3 | 4 | 5;
@@ -50,7 +50,8 @@ export function Panel({
     <EnclosingPanel.Provider value={inner}>
       <div
         {...props}
-        style={{ borderRadius, ...style }}
+        // A capsule's ends stay round whatever the theme's corner shape.
+        style={{ ...(radius === "full" ? roundCorners(borderRadius) : { borderRadius }), ...style }}
         className={className ? `${classes} ${className}` : classes}
       />
     </EnclosingPanel.Provider>

@@ -57,7 +57,7 @@ export const colorSliderThumb = style([colorThumb, { top: "50%" }]);
 
 export const colorWheel = style({ flexShrink: 0 });
 
-export const colorWheelTrack = style({ borderRadius: vars.radius.full });
+export const colorWheelTrack = style(roundCorners(vars.radius.full));
 
 /** A swatch: a rounded square of colour, with a checkerboard under translucency. */
 export const colorSwatch = style({
