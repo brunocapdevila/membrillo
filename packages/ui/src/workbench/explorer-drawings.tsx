@@ -65,6 +65,8 @@ interface ExplorerDrawing<R extends Resource> {
   grouped: boolean;
   foldedGroups: ReadonlySet<string>;
   toggleGroup: (kind: string) => void;
+  /** What each resource carries (`Resource.within`), by its key. */
+  carried: ReadonlyMap<string, readonly R[]>;
 }
 /**
  * What a row draws a resource with. The same object from one drawing of the
@@ -78,6 +80,8 @@ export interface RowParts<R extends Resource> {
   detailOf?: (resource: R) => ReactNode;
   badges: (resource: R, onPicture?: boolean) => ReactNode;
   actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
+  /** The chevron that shows or hides what a resource carries, and how many. */
+  unfold: (resource: R, count: number, open: boolean) => ReactNode;
 }
 
 /** A row's handlers, the same for the explorer's life: each acts on what is so when called. */
@@ -87,6 +91,8 @@ export interface RowHandlers<R extends Resource> {
     event: { preventDefault(): void; clientX: number; clientY: number },
   ) => void;
   toggleFavorite: (key: string) => void;
+  /** Shows what the resource of `key` carries, or hides it. */
+  toggleCarried: (key: string) => void;
 }
 
 interface ResourceRowProps<R extends Resource> {
@@ -96,6 +102,17 @@ interface ResourceRowProps<R extends Resource> {
   starred: boolean;
   selection: readonly R[];
 }
+
+/** What a resource carries and whether it is unfolded, or that it is carried, for its row. */
+const carriage = <R extends Resource>(
+  resource: R,
+  carried: ReadonlyMap<string, readonly R[]>,
+  open: ReadonlySet<Key>,
+) => ({
+  carrying: carried.get(resource.key)?.length ?? 0,
+  unfolded: open.has(resource.key),
+  carried: resource.within !== undefined && carried.has(resource.within),
+});
 
 export const entryKey = (entry: Entry) =>
   entry.kind === "folder" ? `folder:${entry.location}/${entry.folder}` : entry.resource.key;
@@ -114,21 +131,26 @@ const folderEntry = <R extends Resource>(location: string, folder: TreeFolder<R>
   name: folder.name,
 });
 
-/** The tree's rows as unfolded: each folder, its insides when open, then the resources. */
+/** The tree's rows as unfolded: each folder, its insides when open, then the resources, each one's carried when open. */
 export function rowsOf<R extends Resource>(
   tree: TreeFolder<R>,
   location: string,
   open: ReadonlySet<Key> | "all",
+  carried: ReadonlyMap<string, readonly R[]> = new Map(),
 ): Entry<R>[] {
+  const isOpen = (key: string) => open === "all" || open.has(key);
   return [
     ...tree.folders.flatMap((folder) => {
       const entry = folderEntry(location, folder);
-      return [
-        entry,
-        ...(open === "all" || open.has(entryKey(entry)) ? rowsOf(folder, location, open) : []),
-      ];
+      return [entry, ...(isOpen(entryKey(entry)) ? rowsOf(folder, location, open, carried) : [])];
     }),
-    ...tree.resources.map((resource) => ({ kind: "resource" as const, resource })),
+    ...tree.resources.flatMap((resource) => [
+      { kind: "resource" as const, resource },
+      ...(isOpen(resource.key) ? (carried.get(resource.key) ?? []) : []).map((one) => ({
+        kind: "resource" as const,
+        resource: one,
+      })),
+    ]),
   ];
 }
 
@@ -164,6 +186,10 @@ interface PieceProps<R extends Resource> {
   selection: readonly R[];
   level?: number;
   where?: string;
+  /** How many it carries, and whether they are shown; or that it is carried by the one before it. */
+  carrying?: number;
+  unfolded?: boolean;
+  carried?: boolean;
 }
 function RowPieceView<R extends Resource>({
   draw,
@@ -191,11 +217,14 @@ function treeLine<R extends Resource>({
   starred,
   selection,
   level,
+  carrying = 0,
+  unfolded = false,
 }: PieceProps<R>) {
-  const { picture, keyboardDrag, star, detailOf, badges, actionsOf } = parts;
+  const { picture, keyboardDrag, star, detailOf, badges, actionsOf, unfold } = parts;
   return (
     <div className={css.treeLine}>
       {treeGuides(level ?? 1)}
+      {carrying > 0 && unfold(resource, carrying, unfolded)}
       {keyboardDrag(resource)}
       {picture({ kind: "resource", resource }, css.treeThumb, false, true)}
       <span className={css.rowName} title={resource.description}>
@@ -211,14 +240,17 @@ function treeLine<R extends Resource>({
   );
 }
 
-/** A resource's row of the tree. */
+/** A resource's row of the tree, what it carries under it. */
 function TreeResourceRowView<R extends Resource>({
   resource,
   parts,
   handlers,
   starred,
   selection,
-}: ResourceRowProps<R>) {
+  carrying = 0,
+  unfolded = false,
+  children,
+}: ResourceRowProps<R> & { carrying?: number; unfolded?: boolean; children?: ReactNode }) {
   return (
     <TreeItem
       id={resource.key}
@@ -235,9 +267,12 @@ function TreeResourceRowView<R extends Resource>({
             starred={starred}
             selection={selection}
             level={level}
+            carrying={carrying}
+            unfolded={unfolded}
           />
         )}
       </TreeItemContent>
+      {children}
     </TreeItem>
   );
 }
@@ -266,9 +301,27 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     searchCollapsed,
     setSearchCollapsed,
     setOpen,
+    carried,
   } = drawing;
 
   const location = place.kind === "folder" ? place.location : "";
+  const resourceRow = (resource: R): ReactNode => {
+    const under = carried.get(resource.key) ?? [];
+    return (
+      <TreeResourceRow
+        key={resource.key}
+        resource={resource}
+        parts={parts}
+        handlers={handlers}
+        starred={starred(resource)}
+        selection={selectionFor(resource)}
+        carrying={under.length}
+        unfolded={expanded.has(resource.key)}
+      >
+        {under.map(resourceRow)}
+      </TreeResourceRow>
+    );
+  };
   const { picture, keyboardDrag } = parts;
   const items = (node: TreeFolder<R>): ReactNode[] => [
     ...node.folders.map((folder) => {
@@ -303,16 +356,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
         </TreeItem>
       );
     }),
-    ...node.resources.map((resource) => (
-      <TreeResourceRow
-        key={resource.key}
-        resource={resource}
-        parts={parts}
-        handlers={handlers}
-        starred={starred(resource)}
-        selection={selectionFor(resource)}
-      />
-    )),
+    ...node.resources.map(resourceRow),
   ];
   return (
     <Tree
@@ -357,10 +401,18 @@ function groupHeadingRow(entry: GroupHeading, columns: number) {
 function listPicture<R extends Resource>({ resource, parts }: PieceProps<R>) {
   return parts.picture({ kind: "resource", resource }, css.thumb, false, true);
 }
-function listName<R extends Resource>({ resource, parts }: PieceProps<R>) {
+function listName<R extends Resource>({
+  resource,
+  parts,
+  carrying = 0,
+  unfolded = false,
+  carried = false,
+}: PieceProps<R>) {
   return (
     <>
       <div className={css.nameRow}>
+        {carried && <span className={css.treeGuide} aria-hidden />}
+        {carrying > 0 && parts.unfold(resource, carrying, unfolded)}
         {parts.keyboardDrag(resource)}
         <span className={css.name}>{resource.name}</span>
         {parts.badges(resource)}
@@ -389,8 +441,18 @@ function ListResourceRowView<R extends Resource>({
   pictured,
   kinded,
   where,
-}: ResourceRowProps<R> & { pictured: boolean; kinded: boolean; where: string | undefined }) {
-  const piece = { resource, parts, starred, selection };
+  carrying,
+  unfolded,
+  carried,
+}: ResourceRowProps<R> & {
+  pictured: boolean;
+  kinded: boolean;
+  where: string | undefined;
+  carrying: number;
+  unfolded: boolean;
+  carried: boolean;
+}) {
+  const piece = { resource, parts, starred, selection, carrying, unfolded, carried };
   return (
     <Row
       id={resource.key}
@@ -436,6 +498,8 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
     grouped,
     foldedGroups,
     toggleGroup,
+    carried,
+    expanded,
   } = drawing;
   const rows = grouped ? groupRows(entries, foldedGroups) : entries;
   const headings = rows.flatMap((row) => (row.kind === "group" ? [groupKey(row.name)] : []));
@@ -477,6 +541,7 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
         pictured={pictured}
         kinded={kinded}
         where={filtered ? whereOf(entry.resource, locations) : undefined}
+        {...carriage(entry.resource, filtered ? new Map() : carried, expanded)}
       />
     );
   return (
@@ -515,8 +580,10 @@ function gridTile<R extends Resource>({
   starred,
   selection,
   where,
+  carrying = 0,
+  unfolded = false,
 }: PieceProps<R>) {
-  const { picture, keyboardDrag, star, detailOf, badges, actionsOf } = parts;
+  const { picture, keyboardDrag, star, detailOf, badges, actionsOf, unfold } = parts;
   return (
     <>
       {picture({ kind: "resource", resource }, css.picture)}
@@ -531,6 +598,9 @@ function gridTile<R extends Resource>({
         <span className={css.name} title={resource.name}>
           {resource.name}
         </span>
+        {carrying > 0 && (
+          <span className={css.tileUnfold}>{unfold(resource, carrying, unfolded)}</span>
+        )}
       </div>
       {resource.description && <span className={css.description}>{resource.description}</span>}
       {detailOf?.(resource)}
@@ -547,12 +617,20 @@ function GridResourceTileView<R extends Resource>({
   starred,
   selection,
   where,
-}: ResourceRowProps<R> & { where: string | undefined }) {
+  carrying,
+  unfolded,
+  carried,
+}: ResourceRowProps<R> & {
+  where: string | undefined;
+  carrying: number;
+  unfolded: boolean;
+  carried: boolean;
+}) {
   return (
     <GridListItem
       id={resource.key}
       textValue={resource.name}
-      className={css.tile}
+      className={carried ? `${css.tile} ${css.tileCarried}` : css.tile}
       onContextMenu={(event) => handlers.contextMenu(resource, event)}
     >
       <RowPiece
@@ -562,6 +640,8 @@ function GridResourceTileView<R extends Resource>({
         starred={starred}
         selection={selection}
         where={where}
+        carrying={carrying}
+        unfolded={unfolded}
       />
     </GridListItem>
   );
@@ -581,6 +661,8 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
     act,
     filtered,
     locations,
+    carried,
+    expanded,
   } = drawing;
   const { picture, keyboardDrag } = parts;
   return (
@@ -616,6 +698,7 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
             starred={starred(entry.resource)}
             selection={selectionFor(entry.resource)}
             where={filtered ? whereOf(entry.resource, locations) : undefined}
+            {...carriage(entry.resource, filtered ? new Map() : carried, expanded)}
           />
         ),
       )}

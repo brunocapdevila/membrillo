@@ -43,10 +43,11 @@ import {
   type RowParts,
 } from "./explorer-drawings.tsx";
 import * as css from "@membrillo/design/styles/workbench-explorer";
-import { FolderIcon } from "./icons.tsx";
+import { FoldChevron, FolderIcon } from "./icons.tsx";
 import {
   back,
   type Entry,
+  carriedOf,
   entriesAt,
   found,
   type ExplorerLocation,
@@ -229,6 +230,18 @@ function rowParts<R extends Resource>(given: {
           aria-label={resource ? `Move ${resource.name}` : "Move folder"}
         />
       ) : null,
+    unfold: (resource, count, open) => (
+      <AriaButton
+        className={css.unfold}
+        // A quick second click folds back: it opens nothing.
+        onDoubleClick={ownDoubleClick}
+        aria-expanded={open}
+        aria-label={`${open ? "Hide" : "Show"} what ${resource.name} carries (${count})`}
+        onPress={() => handlers.toggleCarried(resource.key)}
+      >
+        <FoldChevron open={open} />
+      </AriaButton>
+    ),
     star: (resource, on, focusable = true) => (
       <Star
         on={on}
@@ -477,9 +490,12 @@ function ResourceExplorer<R extends Resource>({
   };
   const main = useRef<HTMLDivElement>(null);
   const place = here(travels);
+  /** The tree's unfolded folders and the resources whose carried ones are shown, by their keys. */
+  const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
+  const carried = useMemo(() => carriedOf(resources), [resources]);
   const entries = useMemo(
-    () => entriesAt(resources, place, shelf, filter, searchEverywhere),
-    [resources, place, shelf, filter, searchEverywhere],
+    () => entriesAt(resources, place, shelf, filter, searchEverywhere, open),
+    [resources, place, shelf, filter, searchEverywhere, open],
   );
   // Found everywhere, the results are one list: a tree is of one location.
   const layout = layoutOf(
@@ -498,8 +514,6 @@ function ResourceExplorer<R extends Resource>({
         : null,
     [treeShown, resources, place, filter],
   );
-  /** The tree's unfolded folders, by their entries' keys. */
-  const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
   const setOpen = (keys: ReadonlySet<Key>) => model.update({ expanded: [...keys].map(String) });
   /** The list's folded kinds, while the explorer is shown. */
   const [foldedGroups, setFoldedGroups] = useState<ReadonlySet<string>>(() => new Set());
@@ -530,7 +544,10 @@ function ResourceExplorer<R extends Resource>({
   );
   /** What is shown: the entries, or the tree's rows as unfolded (what the foot counts). */
   const order = useMemo(
-    () => (tree ? rowsOf(tree, place.kind === "folder" ? place.location : "", expanded) : entries),
+    () =>
+      tree
+        ? rowsOf(tree, place.kind === "folder" ? place.location : "", expanded, carried)
+        : entries,
     [tree, entries, expanded, place],
   );
   const byKey = useMemo(() => new Map(order.map((entry) => [entryKey(entry), entry])), [order]);
@@ -869,14 +886,20 @@ function ResourceExplorer<R extends Resource>({
     const entry = byKey.get(String(key));
     if (entry) enter(entry);
   };
-  const latest = useRef({ contextMenu, onToggleFavorite });
+  const toggleCarried = (key: string) => {
+    const next = new Set(open);
+    if (!next.delete(key)) next.add(key);
+    setOpen(next);
+  };
+  const latest = useRef({ contextMenu, onToggleFavorite, toggleCarried });
   // Kept up in an effect, not as it draws: the handlers are called on events only.
   useLayoutEffect(() => {
-    latest.current = { contextMenu, onToggleFavorite };
+    latest.current = { contextMenu, onToggleFavorite, toggleCarried };
   });
   const [handlers] = useState((): RowHandlers<R> => ({
     contextMenu: (resource, event) => latest.current.contextMenu(resource, event),
     toggleFavorite: (key) => latest.current.onToggleFavorite(key),
+    toggleCarried: (key) => latest.current.toggleCarried(key),
   }));
   const movable = !!onMove;
   const parts = useMemo(
@@ -938,6 +961,7 @@ function ResourceExplorer<R extends Resource>({
     grouped,
     foldedGroups,
     toggleGroup,
+    carried,
   });
 
   const chrome = renderExplorerChrome({

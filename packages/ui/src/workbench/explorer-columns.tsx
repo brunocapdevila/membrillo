@@ -255,13 +255,17 @@ function Column({
   );
 }
 
+const noShelf = { favorites: [], recent: [] };
+const everyUnfolded = { has: () => true };
+
 export function ExplorerColumns() {
   const { model, state, locations, resources, entries } = useExplorer<Resource>();
   const columns =
     state.place.kind === "folder" && !state.filter.trim()
       ? crumbsOf(state.place, locations).map((crumb) => ({
           place: crumb.place,
-          entries: entriesAt(resources, crumb.place, { favorites: [], recent: [] }),
+          // A column has no chevrons: what a resource carries is listed right after it.
+          entries: entriesAt(resources, crumb.place, noShelf, "", false, everyUnfolded),
         }))
       : [{ place: state.place, entries }];
   const scroll = useColumnScroll("columns", true, columns.length);

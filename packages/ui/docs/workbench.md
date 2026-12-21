@@ -336,7 +336,10 @@ update)` applied to each.
   when the row is pointed at, chosen or focused (always on a touch screen), a star that is on
   always. The columns' rows are drawn the same (a folder by its icon, a `›` at its end), each
   column as wide as what it lists; in a row a name keeps its whole width and the app's detail
-  after it is cut first. The explorer's own props:
+  after it is cut first. A resource another carries (`within`, its carrier's key: a scene's baked light) is under
+  its carrier, behind a chevron on its row or at the end of its tile's name, unfolded as a folder is (the session's
+  `expanded`): indented in the tree and the list, on the well's ground after its carrier in the grid, right after it
+  in a column; found by the filter, it is listed as any. The explorer's own props:
 
 | Prop                        | What it does                                                                                                                                                                                                                                              |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

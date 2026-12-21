@@ -3,6 +3,7 @@ import {
   foldersTo,
   groupRows,
   back,
+  carriedOf,
   canGoBack,
   canGoForward,
   crumbsOf,
@@ -252,6 +253,54 @@ describe("groupRows", () => {
       folder,
       { kind: "group", name: "Effect", count: 2, folded: true },
       { kind: "group", name: "Texture", count: 1, folded: false },
+    ]);
+  });
+});
+
+describe("resources carried by another", () => {
+  const scene: Resource = {
+    key: "scene",
+    name: "Room",
+    location: "library",
+    folder: "rooms",
+    kind: "Scene",
+  };
+  const light: Resource = {
+    key: "scene#light",
+    name: "Baked light",
+    location: "library",
+    folder: "rooms",
+    kind: "Baked light",
+    within: "scene",
+  };
+  const lost: Resource = { ...light, key: "gone#light", name: "Old light", within: "gone" };
+  const all = [light, scene, lost, resource("Attic", "rooms")];
+  const rooms: Place = { kind: "folder", location: "library", folder: "rooms" };
+
+  it("shows a carried one under its carrier, once it is unfolded; one whose carrier is gone as any", () => {
+    expect(names(entriesAt(all, rooms, shelf))).toEqual(["Attic", "gone#light", "scene"]);
+    expect(names(entriesAt(all, rooms, shelf, "", false, new Set(["scene"])))).toEqual([
+      "Attic",
+      "gone#light",
+      "scene",
+      "scene#light",
+    ]);
+    // Found by the filter, it is listed as any.
+    expect(names(entriesAt(all, rooms, shelf, "light"))).toEqual(["scene#light", "gone#light"]);
+    expect(carriedOf(all)).toEqual(new Map([["scene", [light]]]));
+  });
+
+  it("leaves it out of the tree's folders, and lists it in its carrier's kind, uncounted", () => {
+    expect(treeOf(all, "library", "rooms").resources.map((one) => one.key)).toEqual([
+      "Attic",
+      "gone#light",
+      "scene",
+    ]);
+    const unfolded = entriesAt([scene, light], rooms, shelf, "", false, new Set(["scene"]));
+    expect(groupRows(unfolded, new Set())).toEqual([
+      { kind: "group", name: "Scene", count: 1, folded: false },
+      { kind: "resource", resource: scene },
+      { kind: "resource", resource: light },
     ]);
   });
 });
