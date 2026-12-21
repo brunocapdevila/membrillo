@@ -588,9 +588,12 @@ function ResourceExplorer<R extends Resource>({
     const resource = resourceByKey.get(String(key));
     return resource ? [resource] : [];
   });
-  const selection = customView
-    ? modelSelection
-    : modelSelection.filter((resource) => byKey.has(resource.key));
+  // What is acted on is what is seen: a custom view draws what it likes of the selection, but
+  // while the filter hides some of it, it too acts on the part shown (the hidden stays chosen).
+  const selection =
+    customView && !filtering
+      ? modelSelection
+      : modelSelection.filter((resource) => byKey.has(resource.key));
   const selectionFor = (resource: R) =>
     selection.some((item) => item.key === resource.key) ? selection : alone(resource);
   const contextMenu = (
