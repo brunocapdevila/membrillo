@@ -601,7 +601,11 @@ function gridTile<R extends Resource>({
       </div>
       {resource.description && <span className={css.description}>{resource.description}</span>}
       {detailOf?.(resource)}
-      {where !== undefined && <span className={css.muted}>{where}</span>}
+      {where !== undefined && (
+        <span className={`${css.muted} ${css.tileWhere}`} title={where}>
+          <bdi dir="ltr">{where}</bdi>
+        </span>
+      )}
     </>
   );
 }

@@ -3,6 +3,12 @@ import { focusRing } from "./focus.ts";
 import { structure as structures, structureVars as structure, vars } from "../theme/index.ts";
 import { group } from "./workbench.css.ts";
 
+/**
+ * The explorer measures itself, not the window: in a dock's side panel it is narrow on a wide
+ * screen. Narrow, its bar is the filter and a menu of views, then the path under them.
+ */
+const narrow = "membrillo-explorer (max-width: 40rem)";
+
 // The resource explorer: a top bar, a sidebar of places, the place's entries, a foot.
 export const browserColumns = style({ display: "flex", height: "100%", overflowX: "auto" });
 // A column is as wide as what it lists, within reason: a name is cut only when it alone is too long.
@@ -53,6 +59,8 @@ export const explorer = style({
   fontFamily: vars.font.family.ui,
   fontSize: vars.font.size.sm,
   outline: "none",
+  containerType: "inline-size",
+  containerName: "membrillo-explorer",
   "@media": {
     "(max-width: 40rem)": {
       gridTemplateAreas: `"top" "main" "foot"`,
@@ -96,7 +104,31 @@ export const top = style({
       backgroundRepeat: "no-repeat",
     },
   },
+  "@container": {
+    // Two rows: what the bar's items put first (the filter, the views) then the way back and the
+    // path. The break is the bar's own: a line of no height between them, half a gap on each side.
+    [narrow]: { rowGap: `calc(${vars.space["1"]} / 2)` },
+  },
 });
+globalStyle(`${top}::before`, {
+  "@container": { [narrow]: { content: '""', flexBasis: "100%", order: 0, height: 0 } },
+});
+// Narrow, the filter and every item after it come first; the way back and the path, next.
+globalStyle(`${top} > *`, { "@container": { [narrow]: { order: -1 } } });
+
+/** The arrows and the places menu: no box of their own on a wide bar, the path's row narrow. */
+export const navigation = style({
+  display: "contents",
+  "@container": { [narrow]: { display: "flex", alignItems: "center", order: 1 } },
+});
+/** The views as a segment, on a wide bar. */
+export const viewToggles = style({ "@container": { [narrow]: { display: "none" } } });
+/** The views as a menu, on a narrow bar. */
+export const viewMenu = style({
+  selectors: { "&&": { display: "none" } },
+  "@container": { [narrow]: { selectors: { "&&": { display: "inline-flex" } } } },
+});
+export const viewMenuChevron = style({ display: "inline-flex", transform: "rotate(90deg)" });
 
 /**
  * The path takes the bar's first line with the arrows before it, in a narrow panel: what is
@@ -111,6 +143,7 @@ export const crumbs = style({
   overflow: "hidden",
   whiteSpace: "nowrap",
   "@media": { "(max-width: 40rem)": { flexBasis: "calc(100% - 4rem)" } },
+  "@container": { [narrow]: { flex: "1 1 0", order: 1 } },
 });
 /** A crumb: as wide as its name, giving way only when the path is longer than the bar. */
 export const crumb = style({
@@ -178,7 +211,13 @@ export const dragPreview = style({
 export const dragPreviewName = style({ overflow: "hidden", textOverflow: "ellipsis" });
 export const dragPreviewCount = style({ color: vars.color.fgMuted });
 /** The filter grows into what its line leaves, from a few letters' width to a full field's. */
-export const filter = style({ flex: "1 1 4rem", minWidth: "4rem", maxWidth: "16rem" });
+export const filter = style({
+  flex: "1 1 4rem",
+  minWidth: "4rem",
+  maxWidth: "16rem",
+  // Narrow, the whole first row but the views.
+  "@container": { [narrow]: { flex: "1 1 0", maxWidth: "none", order: -2 } },
+});
 
 export const side = style({
   gridArea: "side",
@@ -400,6 +439,19 @@ export const name = style({
 /** A list row's name and badges: the name gives way, the badges stay. */
 export const nameRow = style({ display: "flex", alignItems: "center", minWidth: 0 });
 export const muted = style({ color: vars.color.fgMuted, fontSize: vars.font.size.xs });
+/**
+ * Where a tile found by the filter is: one line, cut at its start, so the folder it is in shows
+ * (the line runs right to left; the path inside it, isolated, reads left to right). Its title
+ * is the whole path.
+ */
+export const tileWhere = style({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  direction: "rtl",
+  // Its start is the right: a path that fits keeps to the left, under the name.
+  textAlign: "end",
+});
 export const description = style({
   color: vars.color.fgMuted,
   fontSize: vars.font.size.xs,
