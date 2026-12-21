@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   Button,
+  ChevronIcon,
   Menu,
   MenuItem,
   MenuSection,
@@ -108,8 +109,7 @@ function Navigation<R extends Resource>(props: ChromeProps<R>) {
     </MenuItem>
   );
   return (
-    <>
-      {" "}
+    <div className={css.navigation}>
       <Button
         size="sm"
         intent="ghost"
@@ -153,7 +153,7 @@ function Navigation<R extends Resource>(props: ChromeProps<R>) {
           </Popover>
         </MenuTrigger>
       )}
-    </>
+    </div>
   );
 }
 function Breadcrumbs<R extends Resource>(props: ChromeProps<R>) {
@@ -203,10 +203,11 @@ function Breadcrumbs<R extends Resource>(props: ChromeProps<R>) {
 }
 function ViewPicker<R extends Resource>(props: ChromeProps<R>) {
   const { view, views, setView } = props;
+  const current = views.find((item) => item.id === view);
   return (
     <>
-      {" "}
       <ToggleGroup
+        className={css.viewToggles}
         aria-label="View"
         selectionMode="single"
         disallowEmptySelection
@@ -227,6 +228,33 @@ function ViewPicker<R extends Resource>(props: ChromeProps<R>) {
           );
         })}
       </ToggleGroup>
+      {/* The same choice as a menu: a narrow bar shows this one instead (the style's). */}
+      <MenuTrigger>
+        <Button size="sm" intent="ghost" className={css.viewMenu} aria-label="View">
+          {viewIcon(view) ?? current?.label}
+          <span className={css.viewMenuChevron} aria-hidden>
+            <ChevronIcon />
+          </span>
+        </Button>
+        <Popover placement="bottom end">
+          <Menu
+            aria-label="View"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[view]}
+            onAction={(key) => setView(String(key))}
+          >
+            {views.map((item) => (
+              <MenuItem key={item.id} id={item.id} textValue={item.label}>
+                <span className={css.menuPlaceIcon} aria-hidden>
+                  {viewIcon(item.id)}
+                </span>
+                {item.label}
+              </MenuItem>
+            ))}
+          </Menu>
+        </Popover>
+      </MenuTrigger>
     </>
   );
 }
