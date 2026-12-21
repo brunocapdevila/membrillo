@@ -117,6 +117,8 @@ export interface ExplorerSession {
   view: ExplorerView;
   chosen?: string;
   filter: string;
+  /** The kinds the filter keeps (`Resource.kind`), every kind when none. */
+  kinds?: readonly string[];
   expanded: string[];
   scrollTop: number;
   selection?: readonly string[];
@@ -207,6 +209,30 @@ export const matches = (name: string, filter: string) => {
 export const found = (resource: Resource, filter: string) =>
   matches(`${resource.name} ${resource.searchWords ?? ""}`, filter);
 
+/** Whether a resource is of one of `kinds`; with none, every resource is. */
+export const ofKinds = (resource: Resource, kinds: readonly string[]) =>
+  kinds.length === 0 || kinds.includes(resource.kind ?? "");
+
+/** Whether something filters: words typed, or kinds chosen. */
+export const filtering = (filter: string, kinds: readonly string[] = []) =>
+  filter.trim() !== "" || kinds.length > 0;
+
+/** A kind the filter offers: its name, how many resources are of it. */
+export interface KindChoice {
+  kind: string;
+  count: number;
+}
+
+/** The kinds of `resources`, by name, each with its count; those of no kind left out. */
+export const kindsOf = (resources: readonly Resource[]): KindChoice[] => {
+  const counts = new Map<string, number>();
+  for (const resource of resources)
+    if (resource.kind) counts.set(resource.kind, (counts.get(resource.kind) ?? 0) + 1);
+  return [...counts]
+    .map(([kind, count]) => ({ kind, count }))
+    .sort((a, b) => a.kind.localeCompare(b.kind));
+};
+
 export type FolderEntry = Extract<Entry, { kind: "folder" }>;
 
 /** The folders right inside `folder` of `location`, by name: those its resources are in. */
@@ -254,8 +280,8 @@ const byKeys = <R extends Resource>(resources: readonly R[], keys: readonly stri
 
 /**
  * What `place` shows: its folders then its resources by name (favorites in
- * the order starred, recent the last opened first); filtered, only the
- * resources whose names match, from every folder under it.
+ * the order starred, recent the last opened first); filtered (words, or
+ * kinds), only the resources that match, from every folder under it.
  */
 export const entriesAt = <R extends Resource>(
   resources: readonly R[],
@@ -266,11 +292,14 @@ export const entriesAt = <R extends Resource>(
   everywhere = false,
   /** The carriers whose resources are shown under them, in a folder unfiltered: none by default. */
   unfolded: Unfolded = noneUnfolded,
+  /** The kinds kept: every kind when none. */
+  kinds: readonly string[] = [],
 ): Entry<R>[] => {
-  const wanted = filter.trim();
+  const wanted = filtering(filter, kinds);
+  const text = filter.trim();
   const shown = (list: readonly R[]): Entry<R>[] =>
     list
-      .filter((resource) => found(resource, wanted))
+      .filter((resource) => found(resource, text) && ofKinds(resource, kinds))
       .map((resource) => ({ kind: "resource", resource }));
   if (wanted && everywhere) return shown(resources.toSorted(byName));
   if (place.kind === "favorites") return shown(byKeys(resources, shelf.favorites));

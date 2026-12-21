@@ -333,7 +333,10 @@ update)` applied to each.
   folding heading per kind (folders first, no Kind column). `ResourceExplorerDialog` is the
   same in a modal (an app's Open…). Narrow (its own width under 40rem, as in a dock's side panel), its bar is
   two rows: the filter and the views as a menu, then back, forward and the path; a tile found by the filter
-  says its folder on one line, cut at its start. The tree's rows touch, a hairline down each level; a type's
+  says its folder on one line, cut at its start. After the filter, a funnel offers the resources' kinds
+  (`Resource.kind`, each with its count and the icon `iconOf` gives its first), several at once, shown as
+  chips; kinds filter as words do, and stay when the explorer goes elsewhere. What is chosen while it
+  filters stays chosen, and once nothing filters it is shown again where it is, the tree unfolded to it. The tree's rows touch, a hairline down each level; a type's
   icon (`iconOf`) sits bare, a picture keeps its box; a row's actions and its empty star show
   when the row is pointed at, chosen or focused (always on a touch screen), a star that is on
   always. The columns' rows are drawn the same (a folder by its icon, a `›` at its end), each

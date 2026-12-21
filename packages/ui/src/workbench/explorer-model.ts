@@ -39,7 +39,10 @@ export interface ExplorerModel {
   back(this: void): void;
   forward(this: void): void;
   choose(this: void, key: string | undefined): void;
+  /** Filters by words: what was chosen stays chosen, shown again once nothing filters. */
   filter(this: void, text: string): void;
+  /** Keeps only resources of `kinds` (every kind when none), as `filter` does words. */
+  filterKinds(this: void, kinds: readonly string[]): void;
   setView(this: void, id: ExplorerView): void;
   registerView(this: void, view: ExplorerViewDefinition): () => void;
   reconcileViews(this: void): void;
@@ -105,6 +108,7 @@ export function createExplorerModel({
     view: resume?.view ?? "grid",
     chosen: resume?.chosen,
     filter: resume?.filter ?? "",
+    kinds: resume?.kinds ?? [],
     expanded: resume?.expanded ?? [],
     scrollTop: resume?.scrollTop ?? 0,
     selection: resume?.selection ?? (resume?.chosen ? [resume.chosen] : []),
@@ -154,15 +158,8 @@ export function createExplorerModel({
     forward: () => travel(forward(state.travels)),
     choose: (key) =>
       update({ chosen: key, reveal: key, selection: key === undefined ? [] : [key] }),
-    filter: (text) =>
-      update({
-        filter: text,
-        chosen: undefined,
-        reveal: undefined,
-        selection: [],
-        searchCollapsed: [],
-        scrollTop: 0,
-      }),
+    filter: (text) => update({ filter: text, searchCollapsed: [], scrollTop: 0 }),
+    filterKinds: (kinds) => update({ kinds: [...kinds], searchCollapsed: [], scrollTop: 0 }),
     setView: (view) => {
       if (registrations.size && !registrations.has(view)) return;
       update({ view });

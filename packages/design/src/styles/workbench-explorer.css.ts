@@ -2,6 +2,7 @@ import { globalStyle, style } from "@vanilla-extract/css";
 import { focusRing } from "./focus.ts";
 import { structure as structures, structureVars as structure, vars } from "../theme/index.ts";
 import { group } from "./workbench.css.ts";
+import { roundCorners } from "../theme/radius.ts";
 
 /**
  * The explorer measures itself, not the window: in a dock's side panel it is narrow on a wide
@@ -132,6 +133,60 @@ export const viewMenu = style({
   "@container": { [narrow]: { selectors: { "&&": { display: "inline-flex" } } } },
 });
 export const viewMenuChevron = style({ display: "inline-flex", transform: "rotate(90deg)" });
+
+/** The kinds' menu after the filter: lit while it keeps some kinds. */
+export const kindButton = style({
+  selectors: { "&[data-active]": { color: vars.color.intent.accent.text } },
+});
+/** A kind's count in the kinds' menu, at the item's end. */
+export const kindCount = style({
+  marginInlineStart: "auto",
+  paddingInlineStart: vars.space["3"],
+  color: vars.color.fgMuted,
+  fontVariantNumeric: "tabular-nums",
+});
+/**
+ * The kinds kept, as chips on a line of their own: under the bar's row when wide, between the
+ * filter's row and the path's when narrow.
+ */
+export const kindChips = style({
+  flexBasis: "100%",
+  order: 99,
+  display: "flex",
+  flexWrap: "wrap",
+  gap: vars.space["1"],
+  "@container": { [narrow]: { order: 0 } },
+});
+export const kindChip = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: vars.space["1"],
+  minHeight: "1.375rem",
+  paddingInlineStart: vars.space["2"],
+  ...roundCorners(vars.radius.full),
+  background: vars.color.intent.accent.surface,
+  color: vars.color.intent.accent.text,
+  fontSize: vars.font.size.xs,
+});
+export const kindChipIcon = style({ display: "inline-flex" });
+globalStyle(`${kindChipIcon} svg`, { width: "0.875rem", height: "0.875rem" });
+export const kindChipRemove = style({
+  display: "grid",
+  placeItems: "center",
+  width: "1.375rem",
+  height: "1.375rem",
+  border: "none",
+  padding: 0,
+  ...roundCorners(vars.radius.full),
+  background: "none",
+  color: "inherit",
+  cursor: "pointer",
+  selectors: {
+    "&:hover": { background: vars.color.state.hover },
+    "&:focus-visible": { ...focusRing, outlineOffset: "-2px" },
+  },
+});
+globalStyle(`${kindChipRemove} svg`, { width: "0.75rem", height: "0.75rem" });
 
 /**
  * The path takes the bar's first line with the arrows before it, in a narrow panel: what is

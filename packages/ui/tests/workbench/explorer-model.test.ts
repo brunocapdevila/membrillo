@@ -51,14 +51,18 @@ describe("the observable explorer", () => {
       scrollTop: 120,
     });
     model.filter("loop");
+    // What was chosen stays chosen while it filters, shown again once nothing does.
     expect(model.snapshot()).toMatchObject({
       filter: "loop",
-      chosen: undefined,
-      selection: [],
+      chosen: "one",
+      selection: ["one", "two"],
       scrollTop: 0,
     });
+    model.filterKinds(["Sound"]);
+    expect(model.snapshot()).toMatchObject({ filter: "loop", kinds: ["Sound"], chosen: "one" });
     model.goTo(child);
-    expect(model.snapshot()).toMatchObject({ place: child, filter: "" });
+    // The words were a search of the place left; the kinds stay, a standing choice.
+    expect(model.snapshot()).toMatchObject({ place: child, filter: "", kinds: ["Sound"] });
     model.back();
     expect(model.snapshot().place).toEqual(root);
     model.forward();
