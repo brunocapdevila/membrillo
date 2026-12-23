@@ -647,6 +647,20 @@ export const treeFolderToggle = style({
   cursor: "pointer",
   selectors: { "&:hover": { background: vars.color.state.hover } },
 });
+/**
+ * A resource's picture as the button that shows what it carries: in the place every row's picture
+ * has, no chevron before it. Its line is drawn heavier, and a picture of its own is ringed, so it
+ * is told from one that carries nothing.
+ */
+export const treeCarrier = style([
+  treeFolderToggle,
+  {
+    selectors: {
+      "&:not(:has(svg))": { boxShadow: `0 0 0 ${vars.border.thick} ${vars.color.borderStrong}` },
+    },
+  },
+]);
+globalStyle(`${treeCarrier} svg`, { strokeWidth: `calc(${vars.icon.stroke} * 2)` });
 /** A folder's name: as light as what it holds (its icon says it is a folder). */
 export const treeFolderName = style({ fontWeight: vars.font.weight.extralight });
 /**

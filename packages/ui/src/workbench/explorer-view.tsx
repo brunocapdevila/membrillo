@@ -234,16 +234,17 @@ function rowParts<R extends Resource>(given: {
           aria-label={resource ? `Move ${resource.name}` : "Move folder"}
         />
       ) : null,
-    unfold: (resource, count, open) => (
+    unfold: (resource, count, open, drawn) => (
       <AriaButton
-        className={css.unfold}
+        className={drawn ? css.treeCarrier : css.unfold}
+        data-open={open || undefined}
         // A quick second click folds back: it opens nothing.
         onDoubleClick={ownDoubleClick}
         aria-expanded={open}
         aria-label={`${open ? "Hide" : "Show"} what ${resource.name} carries (${count})`}
         onPress={() => handlers.toggleCarried(resource.key)}
       >
-        <FoldChevron open={open} />
+        {drawn ?? <FoldChevron open={open} />}
       </AriaButton>
     ),
     star: (resource, on, focusable = true) => (

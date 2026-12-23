@@ -82,7 +82,7 @@ export interface RowParts<R extends Resource> {
   badges: (resource: R, onPicture?: boolean) => ReactNode;
   actionsOf?: (resource: R, selection: readonly R[]) => ReactNode;
   /** The chevron that shows or hides what a resource carries, and how many. */
-  unfold: (resource: R, count: number, open: boolean) => ReactNode;
+  unfold: (resource: R, count: number, open: boolean, drawn?: ReactNode) => ReactNode;
 }
 
 /** A row's handlers, the same for the explorer's life: each acts on what is so when called. */
@@ -218,12 +218,13 @@ function treeLine<R extends Resource>({
   unfolded = false,
 }: PieceProps<R>) {
   const { picture, keyboardDrag, star, detailOf, badges, actionsOf, unfold } = parts;
+  const drawn = picture({ kind: "resource", resource }, css.treeThumb, false, true);
   return (
     <div className={css.treeLine}>
       {treeGuides(level ?? 1)}
-      {carrying > 0 && unfold(resource, carrying, unfolded)}
       {keyboardDrag(resource)}
-      {picture({ kind: "resource", resource }, css.treeThumb, false, true)}
+      {/* What carries is its own twisty, as a folder is: its picture in every row's place. */}
+      {carrying > 0 ? unfold(resource, carrying, unfolded, drawn) : drawn}
       <span className={css.rowName} title={resource.description}>
         {resource.name}
       </span>
