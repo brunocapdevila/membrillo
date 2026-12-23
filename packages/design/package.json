@@ -1,6 +1,6 @@
 {
   "name": "@membrillo/design",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
   "keywords": [
     "css",
