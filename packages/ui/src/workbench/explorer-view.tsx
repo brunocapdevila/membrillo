@@ -71,6 +71,7 @@ import {
 } from "./explorer.ts";
 
 import { createExplorerModel, type ExplorerModel } from "./explorer-model.ts";
+import { useDialogDrag } from "./dialog-drag.ts";
 
 export { useExplorer, type ExplorerContextValue } from "./explorer-context.ts";
 import { ExplorerContext, useExplorer, type ExplorerContextValue } from "./explorer-context.ts";
@@ -1100,7 +1101,7 @@ function ResourceExplorer<R extends Resource>({
   );
 }
 
-/** The explorer in a modal dialog, as an app's Open… shows it; Cancel and Escape close it. */
+/** The explorer in a modal dialog, as an app's Open… shows it: dragged by its bar; Cancel and Escape close it. */
 export function ResourceExplorerDialog<R extends Resource>({
   isOpen,
   onClose,
@@ -1136,9 +1137,19 @@ function ExplorerDialogFrame({
       onOpenChange={(open) => !open && onClose()}
     >
       <Dialog aria-label={title} style={{ outline: "none" }}>
-        {children}
+        <DraggedByBar>{children}</DraggedByBar>
       </Dialog>
     </Modal>
+  );
+}
+
+/** The dialog's content, its bar what the dialog is dragged by. */
+function DraggedByBar({ children }: { children?: ReactNode }) {
+  const drag = useDialogDrag(`.${css.top}`, (inside) => inside.closest(`.${css.explorerModal}`));
+  return (
+    <div {...drag} data-explorer-dialog>
+      {children}
+    </div>
   );
 }
 
