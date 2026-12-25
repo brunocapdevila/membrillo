@@ -14,12 +14,19 @@
  * `selected` chooses one for it.
  */
 import { useAnchoredSelection } from "./explorer-anchor.ts";
-import { Badge, Button, Dialog, Modal } from "../index.ts";
+import {
+  ActionMenu,
+  Badge,
+  Button,
+  Dialog,
+  type ItemActionGroup,
+  ItemMenu,
+  Modal,
+} from "../index.ts";
 import {
   Button as AriaButton,
   type Key,
   type Selection,
-  ToggleButton,
   useDragAndDrop,
 } from "react-aria-components";
 import {
@@ -110,8 +117,11 @@ export interface ResourceExplorerProps<R extends Resource> {
   /** Contextual actions for the current selection, such as auditioning a sound. */
   selectionActions?: (resources: readonly R[]) => ReactNode;
   onRename?: (resource: R) => void;
-  onContextMenu?: (resources: readonly R[], position: { x: number; y: number }) => void;
-  actionsOf?: (resource: R, selection: readonly R[], options?: { label?: string }) => ReactNode;
+  /**
+   * What some resources offer, asked for as their menu opens: by a row's ⋯ or a right-click on it,
+   * with the selection the row is in. The explorer's own Star comes first.
+   */
+  menuOf?: (resources: readonly R[]) => readonly ItemActionGroup[];
   onMove?: (
     resources: readonly R[],
     destination: { location: string; folder: string },
@@ -203,6 +213,10 @@ function alone<R extends Resource>(resource: R): readonly R[] {
   return list as readonly R[];
 }
 
+/** What the ⋯ of a resource is called: of all those chosen, when it is one of them. */
+const menuLabel = (resource: Resource, selection: readonly Resource[]) =>
+  selection.length > 1 ? `Actions for ${selection.length} items` : `Actions for ${resource.name}`;
+
 /**
  * What a row draws a resource with, from what the explorer was given: made
  * again only when one of those is another, so a row is drawn again only for
@@ -219,13 +233,17 @@ function rowParts<R extends Resource>(given: {
   badgesOf: ResourceExplorerProps<R>["badgesOf"];
   presentationChanges: ResourceExplorerProps<R>["presentationChanges"];
   detailOf: ResourceExplorerProps<R>["detailOf"];
-  actionsOf: ResourceExplorerProps<R>["actionsOf"];
 }): RowParts<R> {
   const { main, movable, canMove, handlers, pictureOf, previewOf, iconOf } = given;
-  const { badgesOf, presentationChanges, detailOf, actionsOf } = given;
+  const { badgesOf, presentationChanges, detailOf } = given;
   return {
     detailOf,
-    actionsOf,
+    menu: (resource, selection) => (
+      <ItemMenu
+        label={menuLabel(resource, selection)}
+        menu={() => <ActionMenu label="Actions" groups={handlers.menuOf(selection)} />}
+      />
+    ),
     keyboardDrag: (resource) =>
       movable ? (
         <AriaButton
@@ -248,14 +266,12 @@ function rowParts<R extends Resource>(given: {
         {drawn ?? <FoldChevron open={open} />}
       </AriaButton>
     ),
-    star: (resource, on, focusable = true) => (
-      <Star
-        on={on}
-        name={resource.name}
-        toggle={() => handlers.toggleFavorite(resource.key)}
-        focusable={focusable}
-      />
-    ),
+    starred: (on) =>
+      on ? (
+        <span className={css.starred} role="img" aria-label="Starred">
+          ★
+        </span>
+      ) : null,
     badges: (resource, onPicture = false) => (
       <ResourceBadges
         resource={resource}
@@ -325,52 +341,6 @@ function useNarrowExplorer() {
   return narrow;
 }
 
-/**
- * A resource's star. In a list or a tree row, a control of the row, reached
- * by the arrows like the rest of it. On a grid's tile, for the pointer only:
- * react-aria moves through a tile's controls with Tab and keeps every key
- * there, so a star in the tab order would stop Tab and the explorer's keys
- * at every tile; ⌘D and the foot's Star do it from the keyboard.
- */
-function Star({
-  on,
-  name,
-  toggle,
-  focusable,
-}: {
-  on: boolean;
-  name: string;
-  toggle: () => void;
-  focusable: boolean;
-}) {
-  const label = on ? `Unstar ${name}` : `Star ${name}`;
-  if (!focusable)
-    return (
-      <span
-        className={css.star}
-        aria-hidden
-        aria-pressed={on}
-        title={label}
-        // The tile's press would choose it: the star's is its own.
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          toggle();
-        }}
-        onDoubleClick={ownDoubleClick}
-      >
-        {on ? "★" : "☆"}
-      </span>
-    );
-  return (
-    <span onDoubleClick={ownDoubleClick} style={{ display: "contents" }}>
-      <ToggleButton className={css.star} isSelected={on} onChange={toggle} aria-label={label}>
-        {on ? "★" : "☆"}
-      </ToggleButton>
-    </span>
-  );
-}
-
 function ResourceExplorer<R extends Resource>({
   children,
   model: suppliedModel,
@@ -386,8 +356,7 @@ function ResourceExplorer<R extends Resource>({
   onSelectionChange,
   selectionActions,
   onRename,
-  onContextMenu,
-  actionsOf,
+  menuOf,
   onMove,
   canMove = anyResource,
   canDelete = anyResource,
@@ -598,12 +567,7 @@ function ResourceExplorer<R extends Resource>({
       : modelSelection.filter((resource) => byKey.has(resource.key));
   const selectionFor = (resource: R) =>
     selection.some((item) => item.key === resource.key) ? selection : alone(resource);
-  const contextMenu = (
-    resource: R,
-    event: { preventDefault(): void; clientX: number; clientY: number },
-  ) => {
-    if (!onContextMenu) return;
-    event.preventDefault();
+  const pointAt = (resource: R) => {
     // Right-click must establish a stable return target before its menu takes focus.
     main.current
       ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(resource.key)}"]`)
@@ -613,7 +577,23 @@ function ResourceExplorer<R extends Resource>({
     setChosenKeys(new Set(targets.map((item) => item.key)));
     tell(resource);
     onSelectionChange?.(targets);
-    onContextMenu(targets, { x: event.clientX, y: event.clientY });
+  };
+  const groupsOf = (targets: readonly R[]): readonly ItemActionGroup[] => {
+    const all = targets.every((resource) => shelf.favorites.includes(resource.key));
+    return [
+      [
+        {
+          id: "explorer:star",
+          label: all ? "Unstar" : "Star",
+          // Those not starred yet; all of them are: each unstarred.
+          run: () => {
+            for (const { key } of targets)
+              if (all || !shelf.favorites.includes(key)) onToggleFavorite(key);
+          },
+        },
+      ],
+      ...(menuOf?.(targets) ?? []),
+    ];
   };
   const dragType = "application/x-milundo-resource";
   const { dragAndDropHooks } = useDragAndDrop({
@@ -916,14 +896,14 @@ function ResourceExplorer<R extends Resource>({
     if (!next.delete(key)) next.add(key);
     setOpen(next);
   };
-  const latest = useRef({ contextMenu, onToggleFavorite, toggleCarried });
+  const latest = useRef({ pointAt, groupsOf, toggleCarried });
   // Kept up in an effect, not as it draws: the handlers are called on events only.
   useLayoutEffect(() => {
-    latest.current = { contextMenu, onToggleFavorite, toggleCarried };
+    latest.current = { pointAt, groupsOf, toggleCarried };
   });
   const [handlers] = useState((): RowHandlers<R> => ({
-    contextMenu: (resource, event) => latest.current.contextMenu(resource, event),
-    toggleFavorite: (key) => latest.current.onToggleFavorite(key),
+    pointAt: (resource) => latest.current.pointAt(resource),
+    menuOf: (targets) => latest.current.groupsOf(targets),
     toggleCarried: (key) => latest.current.toggleCarried(key),
   }));
   const movable = !!onMove;
@@ -940,7 +920,6 @@ function ResourceExplorer<R extends Resource>({
         badgesOf,
         presentationChanges,
         detailOf,
-        actionsOf,
       }),
     [
       movable,
@@ -952,7 +931,6 @@ function ResourceExplorer<R extends Resource>({
       badgesOf,
       presentationChanges,
       detailOf,
-      actionsOf,
     ],
   );
   const starred = (resource: R) => shelf.favorites.includes(resource.key);
@@ -1059,16 +1037,21 @@ function ResourceExplorer<R extends Resource>({
     favorite: (resource) => onToggleFavorite(resource.key),
     canMove,
     move: onMove,
-    actions: (resource, options) => actionsOf?.(resource, selectionFor(resource), options),
+    actions: (resource, options) => (
+      <ItemMenu
+        label={options?.label ?? menuLabel(resource, selectionFor(resource))}
+        menu={() => <ActionMenu label="Actions" groups={groupsOf(selectionFor(resource))} />}
+      />
+    ),
     detail: (resource) => detailOf?.(resource),
     badges: (resource) => parts.badges(resource),
-    star: (resource) => parts.star(resource, starred(resource)),
+    starred: (resource) => parts.starred(starred(resource)),
     picture: (resource) =>
       parts.picture({ kind: "resource", resource }, css.treeThumb, false, true),
     preview: (resource) =>
       selectionPreviewOf?.(resource) ??
       selectionPicture(resource, pictureOf, iconOf, presentationChanges),
-    contextMenu,
+    pointAt,
     frameProps: {
       "data-explorer": true,
       className: [
@@ -1274,7 +1257,7 @@ function DefaultResourceExplorer<R extends Resource>({
             <Explorer.Breadcrumbs />
             <Explorer.Search />
             <Explorer.ViewPicker />
-            {props.actionsOf && <Explorer.Actions />}
+            {props.menuOf && <Explorer.Actions />}
           </Explorer.Toolbar>
           <Explorer.Places />
           {props.fill ? (

@@ -9,6 +9,13 @@ export {
 } from "./navigation/icon-rail.tsx";
 export { ContextMenu, type ContextMenuProps } from "./actions/context-menu.tsx";
 export {
+  ActionMenu,
+  ItemMenu,
+  menuHost,
+  type ItemAction,
+  type ItemActionGroup,
+} from "./actions/item-menu.tsx";
+export {
   Menu,
   SearchMenu,
   MenuItem,

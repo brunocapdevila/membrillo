@@ -1,11 +1,12 @@
 /**
- * A row of the tree in a narrow panel: its badge and its actions stay inside it however deep it is
- * and however long its name, which gives way; and a name there is room for is not cut for a detail.
+ * A row of the explorer: its name has all of it but its badges, nothing kept for what is not shown;
+ * its ⋯ comes over the name's end as it is pointed at; and a right-click opens the same menu.
  */
 import { StrictMode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it } from "vite-plus/test";
+import { afterEach, expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 import {
   createExplorerModel,
   Explorer,
@@ -36,22 +37,37 @@ const top: ExplorerPlace = { kind: "folder", location: "assets", folder: "" };
 const badges = ["M"];
 const detail = "changed a long while ago, by someone else";
 
-/** The tree in a panel `width` wide, each row with a badge, a menu and a long detail. */
-const shown = async (width: number) => {
+interface Shown {
+  width?: number;
+  view?: "tree" | "list" | "grid" | "columns";
+  badged?: boolean;
+  detailed?: boolean;
+  starred?: readonly string[];
+}
+
+const shown = async ({
+  width = 300,
+  view = "tree",
+  badged = false,
+  detailed = false,
+  starred = [],
+}: Shown = {}) => {
   const model = createExplorerModel({
     start: top,
     resume: {
-      place: top,
-      view: "tree",
+      place: view === "tree" ? top : { kind: "folder", location: "assets", folder },
+      view,
       filter: "",
       expanded: ["Examples", folder].map((path) => `folder:assets/${path}`),
       scrollTop: 0,
     },
   });
+  await page.viewport(1000, 600);
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;top:0;left:0;width:${width}px;height:500px;display:flex`;
   document.body.append(host);
   const root = createRoot(host);
+  const [star, rename] = [vi.fn(), vi.fn()];
   flushSync(() =>
     root.render(
       <StrictMode>
@@ -61,12 +77,15 @@ const shown = async (width: number) => {
           places={false}
           resources={resources}
           locations={[{ id: "assets", label: "Assets" }]}
-          shelf={{ favorites: [], recent: [] }}
-          onToggleFavorite={() => {}}
+          shelf={{ favorites: [...starred], recent: [] }}
+          onToggleFavorite={star}
           onOpen={() => {}}
-          badgesOf={() => badges}
-          detailOf={() => detail}
-          actionsOf={() => <button type="button">more</button>}
+          selectionMode="multiple"
+          {...(badged && { badgesOf: () => badges })}
+          {...(detailed && { detailOf: () => detail })}
+          menuOf={(chosen) => [
+            [{ id: "rename", label: "Rename", run: () => rename(chosen.map(({ key }) => key)) }],
+          ]}
           start={top}
         >
           <Explorer.Frame>
@@ -81,41 +100,97 @@ const shown = async (width: number) => {
     host.remove();
   };
   await until(() => host.querySelector('[data-key="short"]') !== null, "the rows");
+  const row = (key: string) => host.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
   const part = (key: string, name: string) =>
-    host.querySelector<HTMLElement>(`[data-key="${key}"] [class*="${name}"]`)!;
-  return { host, part };
+    row(key).querySelector<HTMLElement>(`[class*="${name}"]`)!;
+  const dots = (key: string) => part(key, "itemMenu__");
+  return { row, part, dots, star, rename };
 };
 const right = (element: Element) => element.getBoundingClientRect().right;
+const items = () =>
+  [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+const opacity = (element: Element) => getComputedStyle(element).opacity;
 
-it.each([240, 300, 420])(
-  "keeps a row's badge and actions inside a panel %i wide",
-  async (width) => {
-    const { host, part } = await shown(width);
-    for (const key of ["long", "short"]) {
-      const edge = right(host.querySelector(`[data-key="${key}"]`)!);
-      const marks = host.querySelectorAll(`[data-key="${key}"] [class*="rowQuiet"]`);
-      expect(marks.length).toBeGreaterThan(0);
-      for (const mark of [part(key, "rowBadges"), ...marks])
-        expect(right(mark)).toBeLessThanOrEqual(edge + 0.5);
-    }
-    expect(part("long", "rowName").getBoundingClientRect().width).toBeGreaterThan(20);
+it("gives a long name the whole row, nothing kept for a menu out of sight", async () => {
+  const { row, part, dots } = await shown();
+  const { paddingRight } = getComputedStyle(part("long", "treeLine"));
+  // Up to the row's own padding.
+  expect(right(row("long")) - right(part("long", "rowName"))).toBeLessThanOrEqual(
+    Number.parseFloat(paddingRight) + 0.5,
+  );
+  expect(opacity(dots("long"))).toBe("0");
+  await userEvent.hover(row("long"));
+  await until(() => opacity(dots("long")) === "1", "the dots");
+  // Over the name's end, and inside the row.
+  expect(right(dots("long"))).toBeLessThanOrEqual(right(row("long")) + 0.5);
+  expect(dots("long").getBoundingClientRect().left).toBeLessThan(right(part("long", "rowName")));
+  expect(opacity(dots("short"))).toBe("0");
+});
+
+it.each([240, 300, 420])("keeps a badge and the dots inside a panel %i wide", async (width) => {
+  const { row, part, dots } = await shown({ width, badged: true, detailed: true });
+  for (const key of ["long", "short"]) {
+    expect(right(part(key, "rowBadges"))).toBeLessThanOrEqual(right(row(key)) + 0.5);
+    // Before the badge, which stays in sight.
+    expect(right(dots(key))).toBeLessThanOrEqual(
+      part(key, "rowBadges").getBoundingClientRect().left + 0.5,
+    );
+  }
+});
+
+it("cuts the detail to nothing before a letter of the name, and gives it its width where there is", async () => {
+  const narrow = await shown({ detailed: true });
+  const name = narrow.part("short", "rowName");
+  expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  const cut = narrow.part("short", "rowDetail");
+  expect(cut.scrollWidth).toBeGreaterThan(cut.clientWidth);
+  cleanup!();
+  const wide = await shown({ width: 900, detailed: true });
+  const whole = wide.part("short", "rowDetail");
+  expect(whole.scrollWidth).toBeLessThanOrEqual(whole.clientWidth);
+});
+
+it.each(["tree", "list", "grid", "columns"] as const)(
+  "opens the same menu by a right-click and by the dots: %s",
+  async (view) => {
+    const { row, dots, star, rename } = await shown({ width: 700, view });
+    await userEvent.click(row("short"), { button: "right" });
+    await until(() => items().length > 0, "the menu");
+    const offered = items();
+    expect(offered).toEqual(["Star", "Rename"]);
+    // One menu, and the row it was on chosen.
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+    expect(row("short").getAttribute("aria-selected")).toBe("true");
+    await userEvent.click(document.querySelectorAll('[role="menuitem"]')[1]!);
+    expect(rename).toHaveBeenCalledWith(["short"]);
+    await until(() => items().length === 0, "it closed");
+
+    await userEvent.hover(row("long"));
+    await userEvent.click(dots("long").querySelector("button")!);
+    await until(() => items().length > 0, "the menu again");
+    expect(items()).toEqual(offered);
+    await userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]!);
+    expect(star).toHaveBeenCalledWith("long");
   },
 );
 
-it("cuts the detail to nothing before a letter of the name", async () => {
-  const { part } = await shown(300);
-  const name = part("short", "rowName");
-  expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
-  expect(name.getBoundingClientRect().width).toBeGreaterThan(60);
-  const told = part("short", "rowDetail");
-  expect(told.scrollWidth).toBeGreaterThan(told.clientWidth);
+it("opens it from the keyboard, on the row that has the focus", async () => {
+  const { row } = await shown();
+  await userEvent.click(row("short"));
+  await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+  await until(() => items().length > 0, "the menu");
+  await userEvent.keyboard("{Escape}");
+  await until(() => items().length === 0, "it closed");
+  await until(() => row("short").contains(document.activeElement), "the focus back on the row");
 });
 
-it("gives a detail there is room for its whole width, at the row's end beside the badge", async () => {
-  const { part } = await shown(900);
-  const told = part("short", "rowDetail");
-  expect(told.scrollWidth).toBeLessThanOrEqual(told.clientWidth);
-  const between = told.getBoundingClientRect().left - right(part("short", "rowBadges"));
-  expect(between).toBeLessThan(20);
-  expect(part("short", "rowBadges").getBoundingClientRect().left).toBeGreaterThan(400);
+it("says a resource is starred, and offers to unstar it", async () => {
+  const { row, star } = await shown({ starred: ["short"] });
+  expect(row("short").querySelector('[aria-label="Starred"]')).not.toBeNull();
+  expect(row("long").querySelector('[aria-label="Starred"]')).toBeNull();
+  await userEvent.click(row("short"), { button: "right" });
+  await until(() => items().length > 0, "the menu");
+  expect(items()[0]).toBe("Unstar");
+  await userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]!);
+  expect(star).toHaveBeenCalledWith("short");
 });
