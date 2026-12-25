@@ -8,7 +8,14 @@ export const tabs = style({ display: "flex", flexDirection: "column", minHeight:
 
 /** Tabs drawn as a line under the selected one (pages), or as boxes (documents, dock groups). */
 export const tabList = recipe({
-  base: { display: "flex", alignItems: "flex-end", minWidth: 0, overflowX: "auto" },
+  base: {
+    display: "flex",
+    alignItems: "flex-end",
+    minWidth: 0,
+    overflowX: "auto",
+    // A bar would lie over the tabs' names: the one selected is scrolled to, the rest a swipe away.
+    scrollbarWidth: "none",
+  },
   variants: {
     variant: {
       line: {
