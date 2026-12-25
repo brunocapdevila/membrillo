@@ -1,5 +1,6 @@
 import * as css from "@membrillo/design/styles/item-menu";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MenuTrigger } from "react-aria-components";
 import { Icon } from "../icons/icon.tsx";
 import { Popover } from "../overlays/popover.tsx";
@@ -100,23 +101,33 @@ export function ItemMenu({
   useEffect(() => {
     const host = hostOf(slot.current);
     if (!host) return;
-    /** The text being edited as the button went down: pressing one starts editing it. */
-    let editing: Element | null = null;
+    /**
+     * What had the focus as a right press went down, which moves it: its `contextmenu` comes after.
+     * None for one made by a key, which leaves the focus where it is.
+     */
+    let pressed: { focused: Element | null } | undefined;
     const openAt = (event: Event, x: number, y: number) => {
       event.preventDefault();
       told.current?.();
       setAt({ x, y });
       setOpen(true);
     };
-    const onPointerDown = () => (editing = host.ownerDocument.activeElement);
+    const onPointerDown = (event: Event) => {
+      const { button, ctrlKey } = event as PointerEvent;
+      const opens = button === 2 || (button === 0 && ctrlKey);
+      pressed = opens ? { focused: host.ownerDocument.activeElement } : undefined;
+    };
     const onContextMenu = (event: Event) => {
       const { target, clientX, clientY } = event as MouseEvent;
+      const editing = pressed ? pressed.focused : host.ownerDocument.activeElement;
+      pressed = undefined;
       if (event.defaultPrevented || hostOf(target as Element) !== host) return;
       const field = (target as Element).closest(textField);
       if (field !== null && field === editing) return;
       openAt(event, clientX, clientY);
     };
     const onKeyDown = (event: Event) => {
+      pressed = undefined;
       const { key, shiftKey, target } = event as KeyboardEvent;
       if (key !== "ContextMenu" && !(key === "F10" && shiftKey)) return;
       if (event.defaultPrevented || hostOf(target as Element) !== host) return;
@@ -140,6 +151,18 @@ export function ItemMenu({
       data-hosted={hosted ? "" : undefined}
       data-open={open || undefined}
     >
+      {/* On the page itself: inside a dialog that was dragged, "fixed" is from the dialog's corner.
+          Before the popover, which measures it as it opens. */}
+      {at &&
+        createPortal(
+          <span
+            ref={anchor}
+            aria-hidden="true"
+            className={css.itemMenuAnchor}
+            style={{ left: at.x, top: at.y }}
+          />,
+          document.body,
+        )}
       <MenuTrigger
         isOpen={open}
         onOpenChange={(next) => {
@@ -164,12 +187,6 @@ export function ItemMenu({
           <Opened menu={menu} />
         </Popover>
       </MenuTrigger>
-      <span
-        ref={anchor}
-        aria-hidden="true"
-        className={css.itemMenuAnchor}
-        style={at && { left: at.x, top: at.y }}
-      />
     </span>
   );
 }
