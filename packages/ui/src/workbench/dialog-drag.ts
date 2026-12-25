@@ -1,8 +1,8 @@
 import { type PointerEvent, useEffect, useRef } from "react";
 import { keepVisible } from "./windows.ts";
 
-/** What answers a press of its own: a drag never starts on one. */
-const pressed = "button, input, select, textarea, a, [role], [contenteditable]";
+/** What answers a press of its own: a drag never starts on one. A group only holds some. */
+const pressed = 'button, input, select, textarea, a, [role]:not([role="group"]), [contenteditable]';
 
 /**
  * A dialog moved by its bar. The props go on an element round the dialog's content, `dialogOf`
