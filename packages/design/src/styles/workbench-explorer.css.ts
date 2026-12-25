@@ -667,22 +667,24 @@ globalStyle(`${treeCarrier} svg`, { strokeWidth: `calc(${vars.icon.stroke} * 2)`
 /** A folder's name: as light as what it holds (its icon says it is a folder). */
 export const treeFolderName = style({ fontWeight: vars.font.weight.extralight });
 /**
- * A resource's name in a row, and what the app says after it (`detailOf`): the name keeps its
- * whole width and the detail has what is left, cut down to nothing before a letter of the name
- * is. (A name that shrank at all, by a hundredth of a pixel, would show its ellipsis.) Only a
- * name too long for the row by itself is cut.
+ * A resource's name in a row, and what the app says after it (`detailOf`): the detail grows from
+ * nothing into what is left, to its own width at most, so it is cut before a letter of the name
+ * is. (Were both to shrink, the name would by a hundredth of a pixel, and show its ellipsis.)
+ * A name too long for the row gives way to its badges, its actions and its star, which stay
+ * inside it however deep the row is.
  */
 export const rowName = style({
-  flex: "0 0 auto",
-  maxWidth: "calc(100% - 4.5rem)",
+  flex: "0 1 auto",
+  minWidth: 0,
   marginInlineEnd: "auto",
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 });
 export const rowDetail = style({
-  flex: "0 1 auto",
+  flex: "1 1 0",
   minWidth: 0,
+  maxWidth: "max-content",
   paddingInlineStart: vars.space["2"],
   overflow: "hidden",
   textOverflow: "ellipsis",
