@@ -94,6 +94,9 @@ export const top = style({
   padding: vars.space["2"],
   borderBottom: `${vars.border.thin} solid ${vars.color.separator}`,
   selectors: {
+    // In a dialog, the bar is what moves it.
+    "[data-explorer-dialog] &": { cursor: "grab", userSelect: "none", touchAction: "none" },
+    "[data-explorer-dialog][data-dragging] &": { cursor: "grabbing" },
     // The entries scrolled under it, the bar shows its edge: the rows pass under a line rather
     // than vanish under the filter. Drawn as a background, under the border, so a theme whose
     // separator is a line keeps that line and one with none (stock) gets the border's.
