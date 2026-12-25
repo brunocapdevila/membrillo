@@ -12,6 +12,7 @@ import { crumbsOf, entriesAt, type Entry, type Place, type Resource } from "./ex
 import { useExplorer } from "./explorer-context.ts";
 import { ExplorerEdge } from "./explorer-edge.tsx";
 import * as css from "@membrillo/design/styles/workbench-explorer";
+import { menuHost } from "../actions/item-menu.tsx";
 import { FolderIcon } from "./icons.tsx";
 
 const keyOf = (entry: Entry) =>
@@ -205,10 +206,9 @@ function Column({
             textValue={entry.kind === "folder" ? entry.name : entry.resource.name}
             className={css.browserColumnRow}
             onContextMenu={
-              entry.kind === "resource"
-                ? (event) => browser.contextMenu(entry.resource, event)
-                : undefined
+              entry.kind === "resource" ? () => browser.pointAt(entry.resource) : undefined
             }
+            {...(entry.kind === "resource" && menuHost)}
           >
             {entry.kind === "folder" ? (
               <>
@@ -242,10 +242,12 @@ function Column({
                 <span className={css.rowName} title={entry.resource.description}>
                   {entry.resource.name}
                 </span>
-                {browser.badges(entry.resource)}
                 <span className={css.rowDetail}>{browser.detail(entry.resource)}</span>
-                <span className={css.rowQuiet}>{browser.actions(entry.resource)}</span>
-                <span className={css.rowQuiet}>{browser.star(entry.resource)}</span>
+                <span className={css.rowEnd}>
+                  {browser.actions(entry.resource)}
+                  {browser.starred(entry.resource)}
+                  {browser.badges(entry.resource)}
+                </span>
               </>
             )}
           </GridListItem>

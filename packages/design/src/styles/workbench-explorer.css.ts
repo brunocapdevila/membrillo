@@ -1,5 +1,6 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 import { focusRing } from "./focus.ts";
+import { itemEnd, itemMenu } from "./item-menu.css.ts";
 import { structure as structures, structureVars as structure, vars } from "../theme/index.ts";
 import { group } from "./workbench.css.ts";
 import { roundCorners } from "../theme/radius.ts";
@@ -462,13 +463,8 @@ export const tileFoot = style({
   fontSize: vars.font.size.xs,
   lineHeight: 1.3,
 });
-/**
- * What a tile offers (its star, its actions): on its picture's top corners (the star at the start, the actions at the end), no ground under them, out of sight until
- * the tile is pointed at, chosen or holds the focus, so its name keeps the tile's width. A star
- * that is on stays, and a menu that is open; where nothing hovers (a touch screen) they are
- * always there.
- */
-export const tileQuiet = style({
+/** The top corners of a tile's picture: that it is starred at the start, its ⋯ at the end. */
+export const tileEnds = style({
   position: "absolute",
   top: `calc(${vars.space["0.5"]} + 1px)`,
   insetInline: `calc(${vars.space["0.5"]} + 1px)`,
@@ -477,18 +473,10 @@ export const tileQuiet = style({
   justifyContent: "flex-end",
   // A strip over the picture's top that takes no pointer: only its marks do.
   pointerEvents: "none",
-  // Hidden, not only clear: a mark out of sight takes no press.
-  visibility: "hidden",
-  selectors: {
-    [`${tile}:hover &, ${tile}:focus-within &, ${tile}[data-selected] &`]: {
-      visibility: "visible",
-    },
-    '&:has([aria-pressed="true"]), &:has([aria-expanded="true"])': { visibility: "visible" },
-    "&:empty": { display: "none" },
-  },
-  "@media": { "(hover: none)": { visibility: "visible" } },
 });
-globalStyle(`${tileQuiet} > *`, { pointerEvents: "auto" });
+globalStyle(`${tileEnds} > *`, { pointerEvents: "auto" });
+// In its corner, over the picture: nothing it could stand before.
+globalStyle(`${tileEnds} > ${itemMenu}[data-hosted]`, { position: "static", padding: 0 });
 
 export const name = style({
   flex: 1,
@@ -667,22 +655,24 @@ globalStyle(`${treeCarrier} svg`, { strokeWidth: `calc(${vars.icon.stroke} * 2)`
 /** A folder's name: as light as what it holds (its icon says it is a folder). */
 export const treeFolderName = style({ fontWeight: vars.font.weight.extralight });
 /**
- * A resource's name in a row, and what the app says after it (`detailOf`): the name keeps its
- * whole width and the detail has what is left, cut down to nothing before a letter of the name
- * is. (A name that shrank at all, by a hundredth of a pixel, would show its ellipsis.) Only a
- * name too long for the row by itself is cut.
+ * A resource's name in a row, and what the app says after it (`detailOf`): the detail grows from
+ * nothing into what is left, to its own width at most, so it is cut before a letter of the name
+ * is. (Were both to shrink, the name would by a hundredth of a pixel, and show its ellipsis.)
+ * A name too long for the row gives way to its badges, which stay inside it however deep it is.
+ * Nothing else has room kept for it.
  */
 export const rowName = style({
-  flex: "0 0 auto",
-  maxWidth: "calc(100% - 4.5rem)",
+  flex: "0 1 auto",
+  minWidth: 0,
   marginInlineEnd: "auto",
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 });
 export const rowDetail = style({
-  flex: "0 1 auto",
+  flex: "1 1 0",
   minWidth: 0,
+  maxWidth: "max-content",
   paddingInlineStart: vars.space["2"],
   overflow: "hidden",
   textOverflow: "ellipsis",
@@ -690,28 +680,13 @@ export const rowDetail = style({
   selectors: { "&:empty": { display: "none" } },
 });
 /**
- * What a row offers (its actions, its star), out of sight until the row is pointed at, chosen or
- * holds the focus: on every line they are two columns of marks. A star that is on stays, and so
- * does a menu that is open. Where nothing hovers (a touch screen) they are always there.
+ * What stays at a row's end: its badges, and that it is starred. Its ⋯ stands over the end of the
+ * name before them while the row is pointed at. With none of them it is no width at all, and takes
+ * back the row's gap before it: the name has the whole row.
  */
-export const rowQuiet = style({
-  display: "inline-flex",
-  alignItems: "center",
-  flexShrink: 0,
-  opacity: 0,
-  selectors: {
-    [`${treeRow}:hover &, ${browserColumnRow}:hover &`]: { opacity: 1 },
-    [`${treeRow}[aria-selected="true"] &, ${browserColumnRow}[data-selected="true"] &`]: {
-      opacity: 1,
-    },
-    [`${treeRow}:focus-within &, ${browserColumnRow}:focus-within &`]: { opacity: 1 },
-    '&:has([aria-pressed="true"])': { opacity: 1 },
-    '&:has([aria-expanded="true"])': { opacity: 1 },
-    // An app with no actions for a row leaves no gap for them.
-    "&:empty": { display: "none" },
-  },
-  "@media": { "(hover: none)": { opacity: 1 } },
-});
+export const rowEnd = style([itemEnd, { marginInlineStart: `calc(-1 * ${vars.space["1"]})` }]);
+/** The same at the end of a list's last cell. */
+export const cellEnd = style({ position: "absolute", insetBlock: 0, insetInlineEnd: 0 });
 export const twisty = style({
   display: "grid",
   placeItems: "center",
@@ -724,14 +699,12 @@ export const twisty = style({
   cursor: "pointer",
 });
 
-export const star = style({
-  border: "none",
-  padding: "0 2px",
-  background: "none",
-  color: vars.color.fgMuted,
-  cursor: "pointer",
-  fontSize: vars.font.size.sm,
-  selectors: { '&[aria-pressed="true"]': { color: vars.color.intent.accent.text } },
+/** That a resource is starred: said, not pressed (Star is in its menu, and ⌘D). */
+export const starred = style({
+  flexShrink: 0,
+  marginInlineStart: vars.space["1"],
+  color: vars.color.intent.accent.text,
+  fontSize: vars.font.size.xs,
 });
 
 export const foot = style({
@@ -888,5 +861,5 @@ globalStyle(
   { background: vars.color.focusRing },
 );
 
-// A tile's star at its picture's top start corner: the actions have the end.
-globalStyle(`${tileQuiet} > ${star}`, { marginInlineEnd: "auto" });
+// The mark at the start corner: the ⋯ has the end.
+globalStyle(`${tileEnds} > ${starred}`, { marginInlineEnd: "auto" });
