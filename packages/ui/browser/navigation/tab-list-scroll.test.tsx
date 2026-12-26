@@ -34,4 +34,6 @@ it("scrolls to the tab selected, with no bar over the names", async () => {
   const selected = list.querySelector('[aria-selected="true"]')!.getBoundingClientRect();
   expect(selected.right).toBeLessThanOrEqual(list.getBoundingClientRect().right + 1);
   expect(getComputedStyle(list).scrollbarWidth).toBe("none");
+  // Anything else that scrolls has the system's thin one.
+  expect(getComputedStyle(host).scrollbarWidth).toBe("thin");
 });
