@@ -135,6 +135,14 @@ export {
   toggleGroup,
   toolbar,
 } from "./toolbar.css.ts";
-export { tree, treeChevron, treeItem, treeTrailing } from "./tree.css.ts";
+export {
+  tree,
+  treeActions,
+  treeChevron,
+  treeItem,
+  treeMark,
+  treeName,
+  treeTrailing,
+} from "./tree.css.ts";
 export { prose } from "./prose.css.ts";
 export { splitGutter, splitPane, splitView } from "./split.css.ts";
