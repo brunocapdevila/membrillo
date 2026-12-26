@@ -1,4 +1,4 @@
-import { createVar, fallbackVar, style } from "@vanilla-extract/css";
+import { createVar, fallbackVar, globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { disabled, focusVisible, forcedSelected, hovered, selected } from "./states.ts";
 import { roundCorners } from "../theme/radius.ts";
@@ -10,8 +10,10 @@ import { roundCorners } from "../theme/radius.ts";
  */
 /** The room a mark takes, its gap after it, and what a level indents by: a level's labels line up. */
 const markWidth = "1rem";
-const step = `calc(${markWidth} + ${vars.space["1"]})`;
-const start = vars.space["1"];
+const gap = createVar();
+const step = `calc(${markWidth} + ${gap})`;
+/** From a row's edge to the first level's marks. */
+const start = createVar();
 
 /** A disc's size, a node's mark; a leaf's ghost dot is two thirds of it. */
 const disc = "0.5625rem";
@@ -35,6 +37,16 @@ export const tree = style({
   outline: "none",
   fontSize: vars.font.size.control,
   overflow: "auto",
+  vars: { [gap]: vars.space["1"], [start]: vars.space["1"] },
+  selectors: {
+    // The whole of a panel's body: rows from edge to edge, never wider than it, the panel's own
+    // room kept in them; closer, and deeper a level, as the workbench explorer's beside it.
+    "&[data-panel]": {
+      gridTemplateColumns: "minmax(0, 1fr)",
+      fontSize: vars.font.size.sm,
+      vars: { [gap]: vars.space["2"], [start]: `calc(${vars.space["3"]} + ${vars.space["2"]})` },
+    },
+  },
 });
 
 /** Selectors under a tree's look: `${under("layout", "flat")} &`. */
@@ -50,7 +62,7 @@ export const treeItem = style([
   {
     display: "flex",
     alignItems: "center",
-    gap: vars.space["1"],
+    gap,
     minHeight: vars.size.row,
     // Light, every row a tree has, folders and leaves: a long list tires the eye less; the
     // current one and the sections above it stand out heavier.
@@ -68,6 +80,7 @@ export const treeItem = style([
         vars: { [lines]: "calc(var(--tree-item-level, 1) - 1)" },
         paddingInlineStart: `calc(${start} + (var(--tree-item-level, 1) - 1) * ${step})`,
       },
+      [`${tree}[data-panel] &`]: { minHeight: `calc(${vars.size.row} - 6px)`, borderRadius: 0 },
       [`${under("layout", "threaded")} &`]: { vars: { [lines]: "var(--tree-item-level, 1)" } },
       // A node's guide line runs down its children's rows under its mark, and threaded, its
       // siblings' marks sit on theirs: each row draws the lines it is under.
@@ -116,6 +129,13 @@ export const treeItem = style([
       [focusVisible]: {
         outline: `${vars.border.thin} solid ${vars.color.focusRing}`,
         outlineOffset: "-1px",
+      },
+      // What is dragged would go under this row.
+      "&[data-drop-target]": {
+        outline: `${vars.border.thick} solid ${vars.color.intent.accent.solid}`,
+        outlineOffset: -2,
+        vars: { [treeGround]: vars.color.intent.accent.surface },
+        background: vars.color.intent.accent.surface,
       },
       [disabled]: { opacity: vars.opacity.disabled },
     },
@@ -187,9 +207,37 @@ export const treeChevron = style({
   },
 });
 
+/**
+ * A row's icon in its mark's place (`TreeItem`'s `mark`): over the guide line on the row's own
+ * ground, a little of it above and below, so the line stops short of the drawing.
+ */
+export const treeMark = style({
+  position: "relative",
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  boxSizing: "content-box",
+  width: markWidth,
+  height: markWidth,
+  padding: 0,
+  paddingBlock: vars.space["0.5"],
+  color: "inherit",
+  background: fallbackVar(treeGround, vars.color.surface["1"]),
+  border: "none",
+});
+
+/** A row's name: one line, cut short where the tree is narrow, never wrapped over the next rows. */
+export const treeName = style({
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
 /** What a row says at its end (a count, a time): pushed right, muted, its digits aligned. */
 export const treeTrailing = style({
   marginInlineStart: "auto",
+  flexShrink: 0,
   paddingInlineStart: vars.space["2"],
   // With the row's own, clear of a scrollbar laid over the tree's edge: macOS draws one over the
   // content, 9 px wide as it scrolls.
@@ -199,4 +247,42 @@ export const treeTrailing = style({
   fontVariantNumeric: "tabular-nums",
   whiteSpace: "nowrap",
   selectors: { [`${treeItem}[data-selected] &`]: { color: "inherit" } },
+});
+
+/**
+ * A row's buttons, at its end (`TreeItem`'s `actions`): no room of their own, so the name has the
+ * whole row. They show over its end, on the row's own ground, while it is pointed at or the keyboard
+ * is on it. One that is on (`data-on`: an eye closed, a padlock shut) stays in sight, and its row's
+ * buttons keep their room; so do they while the name is a field, and where nothing hovers.
+ */
+const attended = ":is(:hover, [data-focus-visible], :has([data-focus-visible]))";
+const inLine = {
+  position: "relative",
+  insetInlineEnd: "auto",
+  marginInlineStart: "auto",
+} as const;
+export const treeActions = style({
+  position: "absolute",
+  insetBlock: "1px",
+  insetInlineEnd: vars.space["2"],
+  display: "flex",
+  alignItems: "center",
+  flexShrink: 0,
+  selectors: {
+    [`${treeItem}${attended} &`]: {
+      background: fallbackVar(treeGround, vars.color.surface["1"]),
+    },
+    [`${treeItem}:has([data-on], input) &`]: { ...inLine, background: "transparent" },
+  },
+  "@media": { "(hover: none)": inLine },
+});
+globalStyle(`${treeActions} button`, { opacity: 0 });
+globalStyle(`${treeItem}${attended} ${treeActions} button, ${treeActions} button[data-on]`, {
+  opacity: 1,
+});
+globalStyle(`${treeActions} button`, { "@media": { "(hover: none)": { opacity: 1 } } });
+// On a selected row, its text's colour: the buttons' own grey is lost on the accent.
+globalStyle(`${treeItem}[data-selected] ${treeActions} button`, { color: "inherit" });
+globalStyle(`${treeItem}[data-selected] ${treeActions} button[aria-pressed="true"]`, {
+  background: "transparent",
 });
