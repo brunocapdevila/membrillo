@@ -191,8 +191,9 @@ export const treeChevron = style({
 export const treeTrailing = style({
   marginInlineStart: "auto",
   paddingInlineStart: vars.space["2"],
-  // Clear of a scrollbar laid over the tree's edge (macOS draws them over content, taking no room).
-  paddingInlineEnd: vars.space["3"],
+  // With the row's own, clear of a scrollbar laid over the tree's edge: macOS draws one over the
+  // content, 9 px wide as it scrolls.
+  paddingInlineEnd: vars.space["1"],
   color: vars.color.fgMuted,
   fontSize: vars.font.size.xs,
   fontVariantNumeric: "tabular-nums",
