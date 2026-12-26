@@ -28,7 +28,9 @@ export interface ExplorerContextValue<R extends Resource = Resource> {
     destination: { location: string; folder: string },
   ) => void | Promise<void>;
   /** The ⋯ of the resource, or of the selection it is in; its right-click too, inside a `menuHost`. */
-  actions(this: void, resource: R, options?: { label?: string }): ReactNode;
+  actions(this: void, resource: R): ReactNode;
+  /** The ⋯ of all that is chosen and in sight: nothing where none is. It chooses nothing. */
+  selectionMenu(this: void, label: string): ReactNode;
   detail(resource: R): ReactNode;
   badges(resource: R): ReactNode;
   /** That the resource is starred, as a row says it: nothing where it is not (`favorite` turns it). */

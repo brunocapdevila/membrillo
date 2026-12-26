@@ -573,11 +573,12 @@ function ResourceExplorer<R extends Resource>({
     main.current
       ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(resource.key)}"]`)
       ?.focus({ preventScroll: true });
-    const targets = selectionFor(resource);
+    // Among what is chosen: all of it stays so, what a filter hides too.
+    if (selection.some((item) => item.key === resource.key)) return;
     setChosen(resource.key);
-    setChosenKeys(new Set(targets.map((item) => item.key)));
+    setChosenKeys(new Set([resource.key]));
     tell(resource);
-    onSelectionChange?.(targets);
+    onSelectionChange?.([resource]);
   };
   const groupsOf = (targets: readonly R[]): readonly ItemActionGroup[] => {
     const all = targets.every((resource) => shelf.favorites.includes(resource.key));
@@ -1027,9 +1028,16 @@ function ResourceExplorer<R extends Resource>({
     favorite: (resource) => onToggleFavorite(resource.key),
     canMove,
     move: onMove,
-    actions: (resource, options) => (
+    selectionMenu: (label) =>
+      selection.length > 0 && (
+        <ItemMenu
+          label={label}
+          menu={() => <ActionMenu label="Actions" groups={groupsOf(selection)} />}
+        />
+      ),
+    actions: (resource) => (
       <ItemMenu
-        label={options?.label ?? menuLabel(resource, selectionFor(resource))}
+        label={menuLabel(resource, selectionFor(resource))}
         onOpen={() => pointAt(resource)}
         menu={() => <ActionMenu label="Actions" groups={groupsOf(selectionFor(resource))} />}
       />
@@ -1202,15 +1210,13 @@ const ExplorerPlaces = () => useExplorer().places;
 const ExplorerBuiltin = () => useExplorer().body;
 const ExplorerFooter = () => useExplorer().footer;
 function ExplorerActions({ label = "Selection actions" }: { label?: string }) {
-  const { selection, actions } = useExplorer();
-  for (const resource of selection) {
-    const menu = actions(resource, { label });
-    if (menu) return menu;
-  }
+  const { selectionMenu } = useExplorer();
   return (
-    <Button size="xs" intent="ghost" aria-label={label} isDisabled>
-      <span aria-hidden>⋯</span>
-    </Button>
+    selectionMenu(label) || (
+      <Button size="xs" intent="ghost" aria-label={label} isDisabled>
+        <span aria-hidden>⋯</span>
+      </Button>
+    )
   );
 }
 export const Explorer = {
