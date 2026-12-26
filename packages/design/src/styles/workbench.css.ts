@@ -493,7 +493,8 @@ export const dockTab = style([
     whiteSpace: "nowrap",
     borderInlineEnd: `${vars.border.thin} solid ${structure.rule}`,
     outline: "none",
-    cursor: "default",
+    // The sign of its right-click menu: a tab has no room for a ⋯.
+    cursor: "context-menu",
     userSelect: "none",
     selectors: {
       // Without a close button after its label, the label's own room on its end too.
@@ -563,6 +564,7 @@ export const tabClose = style({
   borderRadius: vars.radius.sm,
   color: vars.color.fgMuted,
   visibility: "hidden",
+  cursor: "default",
   selectors: {
     [`${dockTab}[data-selected] &`]: { visibility: "visible" },
     "&:hover": { background: vars.color.state.hover, color: vars.color.fg },

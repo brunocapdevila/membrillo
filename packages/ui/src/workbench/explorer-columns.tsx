@@ -205,9 +205,6 @@ function Column({
             id={keyOf(entry)}
             textValue={entry.kind === "folder" ? entry.name : entry.resource.name}
             className={css.browserColumnRow}
-            onContextMenu={
-              entry.kind === "resource" ? () => browser.pointAt(entry.resource) : undefined
-            }
             {...(entry.kind === "resource" && menuHost)}
           >
             {entry.kind === "folder" ? (

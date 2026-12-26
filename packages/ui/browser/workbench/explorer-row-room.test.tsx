@@ -169,8 +169,34 @@ it.each(["tree", "list", "grid", "columns"] as const)(
     await userEvent.click(dots("long").querySelector("button")!);
     await until(() => items().length > 0, "the menu again");
     expect(items()).toEqual(offered);
+    // Chosen by its dots as by a right-click: what the menu acts on is what is lit.
+    expect(row("long").getAttribute("aria-selected")).toBe("true");
+    expect(row("short").getAttribute("aria-selected")).toBe("false");
     await userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]!);
     expect(star).toHaveBeenCalledWith("long");
+  },
+);
+
+it.each(["the dots", "a right-click"])(
+  "acts on all that is chosen, and keeps it chosen, by %s on one of them",
+  async (by) => {
+    const { row, dots, rename } = await shown();
+    await userEvent.click(row("short"));
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    const chosen = () =>
+      ["short", "long"].map((key) => row(key).getAttribute("aria-selected")).join();
+    if (chosen() !== "true,true") {
+      await userEvent.click(row("long"));
+      await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    }
+    expect(chosen()).toBe("true,true");
+    await userEvent.hover(row("long"));
+    if (by === "the dots") await userEvent.click(dots("long").querySelector("button")!);
+    else await userEvent.click(row("long"), { button: "right" });
+    await until(() => items().length > 0, "the menu");
+    expect(chosen()).toBe("true,true");
+    await userEvent.click(document.querySelectorAll('[role="menuitem"]')[1]!);
+    expect(rename.mock.calls[0]![0]).toHaveLength(2);
   },
 );
 

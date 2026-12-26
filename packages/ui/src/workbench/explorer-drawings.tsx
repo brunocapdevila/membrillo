@@ -52,7 +52,6 @@ interface ExplorerDrawing<R extends Resource> {
   onMove: unknown;
   dragAndDropHooks: ReturnType<typeof useDragAndDrop>["dragAndDropHooks"];
   parts: RowParts<R>;
-  handlers: RowHandlers<R>;
   starred: (resource: R) => boolean;
   /** The selection a resource's actions are for: the same list while it is the same. */
   selectionFor: (resource: R) => readonly R[];
@@ -90,7 +89,7 @@ export interface RowParts<R extends Resource> {
 
 /** A row's handlers, the same for the explorer's life: each acts on what is so when called. */
 export interface RowHandlers<R extends Resource> {
-  /** Right-clicked: chosen, unless it is among what is, before its menu acts on that. */
+  /** Its menu opens: chosen, unless it is among what is, before the menu acts on that. */
   pointAt: (resource: R) => void;
   /** What some resources offer, asked for as their menu opens. */
   menuOf: (resources: readonly R[]) => readonly ItemActionGroup[];
@@ -101,7 +100,6 @@ export interface RowHandlers<R extends Resource> {
 interface ResourceRowProps<R extends Resource> {
   resource: R;
   parts: RowParts<R>;
-  handlers: RowHandlers<R>;
   starred: boolean;
   selection: readonly R[];
 }
@@ -244,7 +242,6 @@ function treeLine<R extends Resource>({
 function TreeResourceRowView<R extends Resource>({
   resource,
   parts,
-  handlers,
   starred,
   selection,
   carrying = 0,
@@ -252,13 +249,7 @@ function TreeResourceRowView<R extends Resource>({
   children,
 }: ResourceRowProps<R> & { carrying?: number; unfolded?: boolean; children?: ReactNode }) {
   return (
-    <TreeItem
-      id={resource.key}
-      textValue={resource.name}
-      className={css.treeRow}
-      onContextMenu={() => handlers.pointAt(resource)}
-      {...menuHost}
-    >
+    <TreeItem id={resource.key} textValue={resource.name} className={css.treeRow} {...menuHost}>
       <TreeItemContent>
         {({ level }) => (
           <RowPiece
@@ -294,7 +285,6 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     onMove,
     dragAndDropHooks,
     parts,
-    handlers,
     starred,
     selectionFor,
     act,
@@ -313,7 +303,6 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
         key={resource.key}
         resource={resource}
         parts={parts}
-        handlers={handlers}
         starred={starred(resource)}
         selection={selectionFor(resource)}
         carrying={under.length}
@@ -438,7 +427,6 @@ function listEnd<R extends Resource>({ resource, parts, selection }: PieceProps<
 function ListResourceRowView<R extends Resource>({
   resource,
   parts,
-  handlers,
   starred,
   selection,
   pictured,
@@ -457,13 +445,7 @@ function ListResourceRowView<R extends Resource>({
 }) {
   const piece = { resource, parts, starred, selection, carrying, unfolded, carried };
   return (
-    <Row
-      id={resource.key}
-      textValue={resource.name}
-      className={css.listRow}
-      onContextMenu={() => handlers.pointAt(resource)}
-      {...menuHost}
-    >
+    <Row id={resource.key} textValue={resource.name} className={css.listRow} {...menuHost}>
       {pictured ? (
         <Cell className={css.cell}>
           <RowPiece draw={listPicture} {...piece} />
@@ -489,7 +471,6 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
     onMove,
     dragAndDropHooks,
     parts,
-    handlers,
     starred,
     selectionFor,
     act,
@@ -535,7 +516,6 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
         key={entry.resource.key}
         resource={entry.resource}
         parts={parts}
-        handlers={handlers}
         starred={starred(entry.resource)}
         selection={selectionFor(entry.resource)}
         pictured={pictured}
@@ -616,7 +596,6 @@ function gridTile<R extends Resource>({
 function GridResourceTileView<R extends Resource>({
   resource,
   parts,
-  handlers,
   starred,
   selection,
   where,
@@ -634,7 +613,6 @@ function GridResourceTileView<R extends Resource>({
       id={resource.key}
       textValue={resource.name}
       className={carried ? `${css.tile} ${css.tileCarried}` : css.tile}
-      onContextMenu={() => handlers.pointAt(resource)}
       {...menuHost}
     >
       <RowPiece
@@ -659,7 +637,6 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
     onMove,
     dragAndDropHooks,
     parts,
-    handlers,
     starred,
     selectionFor,
     act,
@@ -698,7 +675,6 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
             key={entry.resource.key}
             resource={entry.resource}
             parts={parts}
-            handlers={handlers}
             starred={starred(entry.resource)}
             selection={selectionFor(entry.resource)}
             where={filtered ? whereOf(entry.resource, locations) : undefined}
