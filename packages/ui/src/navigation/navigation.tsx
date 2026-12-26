@@ -260,7 +260,7 @@ export function TreeItem({
   children?: ReactNode;
 }) {
   const chevron = useInspectorLook().node === "chevron";
-  const marked = mark !== undefined && !chevron;
+  const marked = Boolean(mark) && !chevron;
   return (
     <AriaTreeItem {...props} textValue={title} className={withClass(treeItem, className)}>
       <TreeItemContent>

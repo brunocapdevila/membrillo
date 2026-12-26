@@ -33,16 +33,16 @@ const lines = createVar();
 
 export const tree = style({
   display: "grid",
+  // As wide as it is given, never as its longest name.
+  gridTemplateColumns: "minmax(0, 1fr)",
   alignContent: "start",
   outline: "none",
   fontSize: vars.font.size.control,
   overflow: "auto",
   vars: { [gap]: vars.space["1"], [start]: vars.space["1"] },
   selectors: {
-    // The whole of a panel's body: rows from edge to edge, never wider than it, the panel's own
-    // room kept in them; closer, and deeper a level, as the workbench explorer's beside it.
+    // The whole of a panel's body: rows from edge to edge, the panel's own room kept in them; closer, and deeper a level, as the workbench explorer's beside it.
     "&[data-panel]": {
-      gridTemplateColumns: "minmax(0, 1fr)",
       fontSize: vars.font.size.sm,
       vars: { [gap]: vars.space["2"], [start]: `calc(${vars.space["3"]} + ${vars.space["2"]})` },
     },
@@ -97,10 +97,10 @@ export const treeItem = style([
       [`${under("guide", "hover")}:not(:hover) &::before`]: { content: "none" },
       // Every other row shown a shade apart, so a row is followed across to its value; below
       // the band roots', the hover's and the selection's.
-      [`${tree}[data-layout] &:nth-child(even):not([data-hovered], [data-selected], [data-current])`]:
+      [`${tree}[data-layout] &:nth-child(even):not([data-hovered], [data-selected], [data-current], [data-drop-target])`]:
         { vars: { [treeGround]: stripe }, background: stripe },
       // Roots headed by a band: a top-level node's row a step up the ramp.
-      [`${tree}:is([data-roots="band"], [data-roots="box"]) &[data-level="1"][data-has-child-items]:not([data-hovered], [data-selected])`]:
+      [`${tree}:is([data-roots="band"], [data-roots="box"]) &[data-level="1"][data-has-child-items]:not([data-hovered], [data-selected], [data-drop-target])`]:
         {
           vars: { [treeGround]: vars.color.surface["2"] },
           background: vars.color.surface["2"],
@@ -130,8 +130,8 @@ export const treeItem = style([
         outline: `${vars.border.thin} solid ${vars.color.focusRing}`,
         outlineOffset: "-1px",
       },
-      // What is dragged would go under this row.
-      "&[data-drop-target]": {
+      // What is dragged would go under this row: said over its hover too.
+      "&&&[data-drop-target]": {
         outline: `${vars.border.thick} solid ${vars.color.intent.accent.solid}`,
         outlineOffset: -2,
         vars: { [treeGround]: vars.color.intent.accent.surface },
@@ -252,7 +252,7 @@ export const treeTrailing = style({
 /**
  * A row's buttons, at its end (`TreeItem`'s `actions`): no room of their own, so the name has the
  * whole row. They show over its end, on the row's own ground, while it is pointed at or the keyboard
- * is on it. One that is on (`data-on`: an eye closed, a padlock shut) stays in sight, and its row's
+ * is on it, and one whose menu is open. One that is on (`data-on`: an eye closed, a padlock shut) stays in sight, and its row's
  * buttons keep their room; so do they while the name is a field, and where nothing hovers.
  */
 const attended = ":is(:hover, [data-focus-visible], :has([data-focus-visible]))";
@@ -272,14 +272,20 @@ export const treeActions = style({
     [`${treeItem}${attended} &`]: {
       background: fallbackVar(treeGround, vars.color.surface["1"]),
     },
+    "&:has(button[aria-expanded=true])": {
+      background: fallbackVar(treeGround, vars.color.surface["1"]),
+    },
     [`${treeItem}:has([data-on], input) &`]: { ...inLine, background: "transparent" },
+    // After a count, which takes the room between already.
+    [`${treeItem} ${treeTrailing} + &`]: { marginInlineStart: 0 },
   },
   "@media": { "(hover: none)": inLine },
 });
 globalStyle(`${treeActions} button`, { opacity: 0 });
-globalStyle(`${treeItem}${attended} ${treeActions} button, ${treeActions} button[data-on]`, {
-  opacity: 1,
-});
+globalStyle(
+  `${treeItem}${attended} ${treeActions} button, ${treeActions} button:is([data-on], [aria-expanded="true"])`,
+  { opacity: 1 },
+);
 globalStyle(`${treeActions} button`, { "@media": { "(hover: none)": { opacity: 1 } } });
 // On a selected row, its text's colour: the buttons' own grey is lost on the accent.
 globalStyle(`${treeItem}[data-selected] ${treeActions} button`, { color: "inherit" });

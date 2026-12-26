@@ -1,4 +1,5 @@
 /** A tree in a panel: its rows from edge to edge, an icon in the fold's place, buttons that take no room until wanted. */
+import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -86,4 +87,71 @@ it("keeps one that is on in sight, the name clear of it", async () => {
   const { name, button } = await shown(true);
   expect(getComputedStyle(button()).opacity).toBe("1");
   expect(box(name("long")).right).toBeLessThanOrEqual(box(button()).left);
+});
+
+/** Rows of a tree 300 px wide, and one of them by its key. */
+async function drawn(rows: ReactNode, panel = false) {
+  host = document.body.appendChild(document.createElement("div"));
+  host.style.width = "300px";
+  root = createRoot(host);
+  root.render(
+    <I18nProvider locale="en-GB">
+      <Tree aria-label="Rows" panel={panel}>
+        {rows}
+      </Tree>
+    </I18nProvider>,
+  );
+  const row = (key: string) => host!.querySelector<HTMLElement>(`[role="row"][data-key="${key}"]`)!;
+  await expect.poll(() => row("one")).toBeTruthy();
+  return row;
+}
+const hide = (on: boolean) => (
+  <Button size="xs" aria-label="Hide" data-on={on || undefined}>
+    o
+  </Button>
+);
+const says = (row: HTMLElement, text: string) =>
+  [...row.querySelectorAll("span")].find((span) => span.textContent === text)!;
+
+it("keeps a count beside the buttons that stay, at the row's end", async () => {
+  const row = await drawn(<TreeItem id="one" title="One" trailing="12" actions={hide(true)} />);
+  const button = row("one").querySelector('button[aria-label="Hide"]')!;
+  expect(box(button).left - box(says(row("one"), "12")).right).toBeLessThan(20);
+});
+
+it("outside a panel too, a long name is cut short, no row wider than the tree", async () => {
+  const row = await drawn(<TreeItem id="one" title={long.repeat(3)} trailing="12" />);
+  expect(box(row("one")).width).toBe(300);
+  expect(box(says(row("one"), "12")).right).toBeLessThanOrEqual(box(host!).right);
+});
+
+it("fills a row something is dragged onto, striped or not", async () => {
+  const row = await drawn([
+    <TreeItem key="one" id="one" title="One" />,
+    <TreeItem key="two" id="two" title="Two" />,
+  ]);
+  const grounds = ["one", "two"].map((key) => {
+    row(key).setAttribute("data-drop-target", "true");
+    return getComputedStyle(row(key)).backgroundColor;
+  });
+  expect(grounds[1]).toBe(grounds[0]);
+});
+
+it("keeps a button in sight while what it opens is open", async () => {
+  const row = await drawn(<TreeItem id="one" title="One" actions={hide(false)} />);
+  const button = row("one").querySelector('button[aria-label="Hide"]')!;
+  await userEvent.unhover(row("one"));
+  expect(getComputedStyle(button).opacity).toBe("0");
+  button.setAttribute("aria-expanded", "true");
+  expect(getComputedStyle(button).opacity).toBe("1");
+});
+
+it.each([null, false])("draws the fold's own mark for one given as %s", async (mark) => {
+  const row = await drawn(
+    <TreeItem id="one" title="One" mark={mark}>
+      <TreeItem id="two" title="Two" />
+    </TreeItem>,
+  );
+  const fold = row("one").querySelector('button[slot="chevron"], button')!;
+  expect(getComputedStyle(fold, "::before").content).toBe('""');
 });
