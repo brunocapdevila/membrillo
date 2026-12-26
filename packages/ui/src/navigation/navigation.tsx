@@ -13,7 +13,15 @@ import {
   toolbar,
 } from "@membrillo/design/styles/toolbar";
 import { useInspectorLook } from "../look/look.ts";
-import { tree, treeChevron, treeItem, treeTrailing } from "@membrillo/design/styles/tree";
+import {
+  tree,
+  treeActions,
+  treeChevron,
+  treeItem,
+  treeMark,
+  treeName,
+  treeTrailing,
+} from "@membrillo/design/styles/tree";
 import {
   createContext,
   useContext,
@@ -181,8 +189,16 @@ export function FoldoutGroup({ className, ...props }: DisclosureGroupProps) {
   return <AriaDisclosureGroup {...props} className={withClass(disclosureGroup, className)} />;
 }
 
-/** A tree, its nesting drawn in the app's look (`InspectorLookContext`), as its inspectors draw theirs. */
-export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
+/**
+ * A tree, its nesting drawn in the app's look (`InspectorLookContext`), as its inspectors draw theirs.
+ * `panel`: it is what a panel of the workbench holds, its rows from edge to edge of it and as close
+ * as the explorer's; put it in a body with no room of its own at the sides.
+ */
+export function Tree<T extends object>({
+  className,
+  panel,
+  ...props
+}: TreeProps<T> & { panel?: boolean }) {
   const look = useInspectorLook();
   // As on a desktop: a click selects that row alone, ⌘ or Shift adds to the selection.
   return (
@@ -190,6 +206,7 @@ export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
       selectionBehavior="replace"
       {...props}
       className={withClass(tree, className)}
+      data-panel={panel || undefined}
       data-layout={look.layout}
       data-node={look.node}
       data-leaf={look.leaf}
@@ -219,12 +236,17 @@ const noButtonContext = {};
  * says at its end (`trailing`: a count, a time), pushed right; nest
  * TreeItems inside. `label` stands in the title's place (a field renaming
  * the row), the title still its text for typing ahead and assistive tech.
+ * `mark` is an icon in its fold's place (its disc, its dot), which folds it still; where the look
+ * folds by chevrons it stands after one, as `icon` does. `actions`: buttons over the row's end while
+ * it is pointed at, taking no room; one with `data-on` stays.
  */
 export function TreeItem({
   title,
   label,
   icon,
+  mark,
   trailing,
+  actions,
   children,
   className,
   ...props
@@ -232,27 +254,38 @@ export function TreeItem({
   title: string;
   label?: ReactNode;
   icon?: ReactNode;
+  mark?: ReactNode;
   trailing?: ReactNode;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const chevron = useInspectorLook().node === "chevron";
+  const marked = mark !== undefined && !chevron;
   return (
     <AriaTreeItem {...props} textValue={title} className={withClass(treeItem, className)}>
       <TreeItemContent>
         {({ hasChildItems }) => (
           <>
             {hasChildItems ? (
-              <AriaButton slot="chevron" className={treeChevron}>
-                {chevron && <ChevronIcon />}
+              <AriaButton slot="chevron" className={marked ? treeMark : treeChevron}>
+                {chevron ? <ChevronIcon /> : mark}
               </AriaButton>
             ) : (
-              <span className={treeChevron} aria-hidden />
+              <span className={marked ? treeMark : treeChevron} aria-hidden>
+                {marked && mark}
+              </span>
             )}
+            {chevron && mark}
             {icon}
-            {label ?? <span>{title}</span>}
+            {label ?? <span className={treeName}>{title}</span>}
             {trailing !== undefined && (
               <ButtonContext.Provider value={noButtonContext}>
                 <span className={treeTrailing}>{trailing}</span>
+              </ButtonContext.Provider>
+            )}
+            {actions !== undefined && (
+              <ButtonContext.Provider value={noButtonContext}>
+                <span className={treeActions}>{actions}</span>
               </ButtonContext.Provider>
             )}
           </>
