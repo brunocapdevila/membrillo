@@ -120,3 +120,16 @@ it("closes by the middle button, chosen or not", async () => {
   await settled();
   expect(now()).toEqual(["one*"]);
 });
+
+it("says by the pointer that it has a right-click menu, but on its close button", async () => {
+  await shown([]);
+  const tab = host!.querySelector<HTMLElement>("[data-dock-group=a] [role=tab]")!;
+  const cursor = (element: Element) => getComputedStyle(element).cursor;
+  expect(cursor(tab)).toBe("context-menu");
+  expect(cursor(tab.querySelector("[data-panel]")!)).toBe("context-menu");
+  const close = tab.querySelector('[class*="tabClose"]');
+  if (close) expect(cursor(close)).toBe("default");
+  await userEvent.click(tab, { button: "right" });
+  await expect.poll(() => document.querySelector('[role="menuitem"]')).not.toBeNull();
+  await userEvent.keyboard("{Escape}");
+});

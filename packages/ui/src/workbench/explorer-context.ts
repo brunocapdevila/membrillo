@@ -35,8 +35,6 @@ export interface ExplorerContextValue<R extends Resource = Resource> {
   starred(resource: R): ReactNode;
   picture(resource: R): ReactNode;
   preview(resource: R): ReactNode;
-  /** Chooses the resource, unless it is among what is chosen: for a row's `onContextMenu`. */
-  pointAt(resource: R): void;
   frameProps: HTMLAttributes<HTMLDivElement>;
   contentProps: HTMLAttributes<HTMLDivElement> & {
     ref: RefObject<HTMLDivElement | null>;

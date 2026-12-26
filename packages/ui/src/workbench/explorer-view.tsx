@@ -241,6 +241,7 @@ function rowParts<R extends Resource>(given: {
     menu: (resource, selection) => (
       <ItemMenu
         label={menuLabel(resource, selection)}
+        onOpen={() => handlers.pointAt(resource)}
         menu={() => <ActionMenu label="Actions" groups={handlers.menuOf(selection)} />}
       />
     ),
@@ -568,7 +569,7 @@ function ResourceExplorer<R extends Resource>({
   const selectionFor = (resource: R) =>
     selection.some((item) => item.key === resource.key) ? selection : alone(resource);
   const pointAt = (resource: R) => {
-    // Right-click must establish a stable return target before its menu takes focus.
+    // Its menu, as it opens, needs a stable place to give the focus back to.
     main.current
       ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(resource.key)}"]`)
       ?.focus({ preventScroll: true });
@@ -921,17 +922,7 @@ function ResourceExplorer<R extends Resource>({
         presentationChanges,
         detailOf,
       }),
-    [
-      movable,
-      canMove,
-      handlers,
-      pictureOf,
-      previewOf,
-      iconOf,
-      badgesOf,
-      presentationChanges,
-      detailOf,
-    ],
+    [movable, canMove, pictureOf, previewOf, iconOf, badgesOf, presentationChanges, detailOf],
   );
   const starred = (resource: R) => shelf.favorites.includes(resource.key);
   // A list's first column is for pictures and folders: none of either, no column.
@@ -950,7 +941,6 @@ function ResourceExplorer<R extends Resource>({
     onMove,
     dragAndDropHooks,
     parts,
-    handlers,
     starred,
     selectionFor,
     act,
@@ -1040,6 +1030,7 @@ function ResourceExplorer<R extends Resource>({
     actions: (resource, options) => (
       <ItemMenu
         label={options?.label ?? menuLabel(resource, selectionFor(resource))}
+        onOpen={() => pointAt(resource)}
         menu={() => <ActionMenu label="Actions" groups={groupsOf(selectionFor(resource))} />}
       />
     ),
@@ -1051,7 +1042,6 @@ function ResourceExplorer<R extends Resource>({
     preview: (resource) =>
       selectionPreviewOf?.(resource) ??
       selectionPicture(resource, pictureOf, iconOf, presentationChanges),
-    pointAt,
     frameProps: {
       "data-explorer": true,
       className: [
