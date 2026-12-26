@@ -34,6 +34,9 @@ it("scrolls to the tab selected, with no bar over the names", async () => {
   const selected = list.querySelector('[aria-selected="true"]')!.getBoundingClientRect();
   expect(selected.right).toBeLessThanOrEqual(list.getBoundingClientRect().right + 1);
   expect(getComputedStyle(list).scrollbarWidth).toBe("none");
-  // Anything else that scrolls has the system's thin one.
-  expect(getComputedStyle(host).scrollbarWidth).toBe("thin");
+  // Anything else that scrolls has the system's thin one: as an element that asks for it itself,
+  // for a test browser may hide every bar whatever the page says (Playwright's Firefox).
+  const asking = host.appendChild(document.createElement("div"));
+  asking.style.setProperty("scrollbar-width", "thin", "important");
+  expect(getComputedStyle(host).scrollbarWidth).toBe(getComputedStyle(asking).scrollbarWidth);
 });
