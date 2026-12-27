@@ -48,6 +48,8 @@ function nativeColours(selector: string) {
     accentColor: vars.color.intent.accent.solid,
     scrollbarColor: `${vars.color.borderStrong} transparent`,
   });
+  // Thin (its width does not inherit), and weighing nothing: a scroller with its own wins.
+  globalStyle(`:where(${selector}, ${selector} *)`, { scrollbarWidth: "thin" });
 }
 
 /**
