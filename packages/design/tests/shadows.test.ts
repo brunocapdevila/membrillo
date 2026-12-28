@@ -33,4 +33,9 @@ describe("a layered shadow", () => {
     );
     expect(layers).toEqual([[2, 4, 5, 0]]);
   });
+
+  it("never piles up to black round a window", () => {
+    const { layers, opacity } = elevations.high;
+    expect(1 - (1 - opacity) ** layers).toBeLessThan(0.7);
+  });
 });

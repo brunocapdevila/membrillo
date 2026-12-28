@@ -1,8 +1,13 @@
 import { assignVars, createGlobalTheme, createTheme, globalStyle } from "@vanilla-extract/css";
 import { vars } from "./contract.css.ts";
 import { themeRefs } from "./theme-refs.css.ts";
-import { contrastLevel } from "./modes.css.ts";
-import { contrastLevelTokens, resolveTokens, type DesignSystemInput } from "./tokens.ts";
+import { contrastLevel, density } from "./modes.css.ts";
+import {
+  contrastLevelTokens,
+  resolveTokens,
+  type DesignSystemInput,
+  type Tokens,
+} from "./tokens.ts";
 
 /**
  * Making a design system: call these from a `.css.ts` file. Whatever the input
@@ -40,6 +45,24 @@ function touchTargets(selector: string, controls: Record<"xs" | "sm" | "md" | "l
 }
 
 /**
+ * A density class below the theme's element: the measures density scales are worked out again
+ * there, since a variable is worked out where it is set; text keeps its size. Weighing nothing, so a theme on the
+ * same element wins.
+ */
+function nestedDensity(selector: string, { space, size }: Tokens) {
+  const classes = Object.values(density).map((name) => `.${name}`);
+  const below = `:where(${selector}) :where(${classes.join(", ")})`;
+  globalStyle(below, {
+    vars: {
+      ...assignVars(vars.space, space),
+      ...assignVars(vars.size.control, size.control),
+      [vars.size.row]: size.row,
+    },
+  });
+  touchTargets(below, size.control);
+}
+
+/**
  * What the browser draws itself takes the system's colours: native checkboxes, radios and ranges
  * its accent, scrollbars its quiet border on the surface they cross. Both inherit, so set once.
  */
@@ -66,10 +89,16 @@ function contrastLevels(selector: string, input: DesignSystemInput) {
       ...assignVars(vars.color.role, tokens.role),
       [vars.color.overlay]: tokens.overlay,
       [vars.color.glass]: tokens.glass,
+      [vars.color.seeThrough]: tokens.seeThrough,
       [vars.color.fgSubtle]: tokens.hint,
       [vars.color.text.hint]: tokens.hint,
     };
   };
+  // Who asks for strong contrast reads on a solid ground, whoever set the theme's surfaces.
+  const strong = `:where(.${contrastLevel.strong})`;
+  globalStyle(`${selector}${strong}, ${strong} ${selector}`, {
+    vars: { [vars.color.seeThrough]: vars.color.role.panel },
+  });
   for (const level of ["soft", "strong"] as const) {
     const set = under(level);
     if (!set) return;
@@ -92,6 +121,7 @@ export function createDesignSystem(input: DesignSystemInput = {}, debugId?: stri
   const className = createTheme(vars, tokens, debugId);
   reduceMotion(`.${className}`);
   touchTargets(`.${className}`, tokens.size.control);
+  nestedDensity(`.${className}`, tokens);
   nativeColours(`.${className}`);
   contrastLevels(`.${className}`, input);
   return className;
@@ -111,6 +141,7 @@ export function createGlobalDesignSystem(
   globalStyle(selector, { colorScheme: "light dark" });
   reduceMotion(selector);
   touchTargets(selector, tokens.size.control);
+  nestedDensity(selector, tokens);
   nativeColours(selector);
   contrastLevels(selector, input);
 }

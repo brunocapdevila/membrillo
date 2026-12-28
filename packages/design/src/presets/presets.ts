@@ -139,7 +139,14 @@ export const liquid: DesignSystemInput = {
  * vision, glare and projectors.
  */
 export const contrast: DesignSystemInput = {
-  seeds: { neutralChroma: 0, accentHue: 255, accentChroma: 0.2, surfaceStep: 0.012 },
+  // `seeThroughOpacity`: nothing shows through what is read.
+  seeds: {
+    neutralChroma: 0,
+    accentHue: 255,
+    accentChroma: 0.2,
+    surfaceStep: 0.012,
+    seeThroughOpacity: 1,
+  },
   color: {
     fg: lightDark("oklch(0 0 0)", "oklch(1 0 0)"),
     fgMuted: lightDark("oklch(0.3 0 0)", "oklch(0.86 0 0)"),

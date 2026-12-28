@@ -51,5 +51,6 @@ export function layeredShadow(color: string, { layers, offset, opacity, spread }
 export const elevations = {
   low: { layers: 3, offset: 2, opacity: 0.34, spread: -2.5 },
   medium: { layers: 4, offset: 10, opacity: 0.36, spread: -2.5 },
-  high: { layers: 8, offset: 50, opacity: 0.34, spread: -2.5 },
+  // Its many layers pile up near the edge: each is light, or a window stands in a black halo.
+  high: { layers: 8, offset: 36, opacity: 0.12, spread: -2.5 },
 } satisfies Record<string, LayeredShadow>;

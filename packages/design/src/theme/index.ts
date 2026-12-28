@@ -16,6 +16,7 @@ export {
   sidesOf,
 } from "./contrast.ts";
 export { nestedRadius, radiusAround, radiusThrough, roundCorners, type Sides } from "./radius.ts";
+export { seeThrough, seeThroughBehind } from "./see-through.ts";
 export { elevations, layeredShadow, type LayeredShadow } from "./shadows.ts";
 export {
   resolveTokens,

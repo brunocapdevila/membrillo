@@ -35,6 +35,8 @@ export interface Seeds {
   contrast: number;
   /** Opacity of floating surfaces' glass, 0 to 1: 1 is the opaque overlay. */
   glassOpacity: number;
+  /** Opacity of a window that lets what it is over show (`seeThrough`), 0 to 1: 1 is solid. */
+  seeThroughOpacity: number;
 }
 
 export const stockSeeds: Seeds = {
@@ -51,6 +53,7 @@ export const stockSeeds: Seeds = {
   surfaceStep: 0.022,
   contrast: 1,
   glassOpacity: 1,
+  seeThroughOpacity: 0.87,
 };
 
 /** References other tokens are built on: literals in pure code, `var()`s in a theme. */
@@ -258,6 +261,7 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
     palette[name] = ramp(hues[name], chroma(name));
     intent[name] = intentFrom(palette[name], hues[name], chroma(name), dark);
   }
+  const role = rolesFrom(seeds);
   const scale = refs.densityScale;
   const fit = (radius: string) => fitRadius(radius, refs);
   const raised = (level: keyof typeof elevations) =>
@@ -293,7 +297,7 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
       focusRing: palette.accent[500],
       selection: `color-mix(in oklch, ${palette.accent[500]} 30%, transparent)`,
       surface: surfacesFrom(seeds),
-      role: rolesFrom(seeds),
+      role,
       /**
        * A state over any surface: a tint of the text's colour, so a hovered row is never the
        * resting tone of the region beside it. Drawn over a role, never in place of one.
@@ -311,6 +315,11 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
        * behind show through, frosted by `backdrop.glass`.
        */
       glass: glassOf(overlayFrom(seeds), seeds.glassOpacity),
+      /**
+       * A window that lets a little of what it is over show (`Window`'s `seeThrough`): the panel's
+       * tone, or the theme's glass where that lets more through. Drawn by `seeThrough`.
+       */
+      seeThrough: glassOf(role.panel, Math.min(seeds.seeThroughOpacity, seeds.glassOpacity)),
       /** The edge of a glass surface: stock's border; a liquid one catches the light. */
       glassEdge: lightDark(neutral[200], neutral[800]),
       scrim: oklch(0, 0, 0, 0.45),
@@ -379,7 +388,7 @@ export function tokensFrom(seeds: Seeds, refs: Refs) {
      * `backdrop-filter`s: behind the glass of floating surfaces. None on a modal's scrim: a
      * filter there would be the modal's backdrop root, and its glass would frost only the scrim.
      */
-    backdrop: { glass: "none" },
+    backdrop: { glass: "none", seeThrough: "blur(14px) saturate(1.3)" },
     font: {
       family: {
         ui: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -487,6 +496,12 @@ export function resolveTokens(input: DesignSystemInput = {}, refs: Refs = litera
   // Surfaces set outright are the roles too, unless those are set as well: the theme keeps its look.
   if (overrides.color?.surface !== undefined && overrides.color.role === undefined)
     tokens.color.role = rolesOfSurfaces(tokens.color.surface);
+  // See-through is the panel's tone, however the panel was set.
+  if (overrides.color?.seeThrough === undefined)
+    tokens.color.seeThrough = glassOf(
+      tokens.color.role.panel,
+      Math.min(allSeeds.seeThroughOpacity, allSeeds.glassOpacity),
+    );
   // Text set outright under its older names is the levels too, unless those are set as well.
   const text = overrides.color?.text;
   if (overrides.color?.fg !== undefined && text?.primary === undefined)
@@ -526,7 +541,13 @@ export function contrastLevelTokens(
     { ...input, seeds: { ...input.seeds, contrast: seed * contrastLevels[level] } },
     refs,
   );
-  return { role: color.role, overlay: color.overlay, glass: color.glass, hint: color.text.hint };
+  return {
+    role: color.role,
+    overlay: color.overlay,
+    glass: color.glass,
+    seeThrough: level === "strong" ? color.role.panel : color.seeThrough,
+    hint: color.text.hint,
+  };
 }
 
 export const stockTokens = resolveTokens();

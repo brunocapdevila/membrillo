@@ -4,6 +4,7 @@ import { menuItem } from "./menu.css.ts";
 import { forcedSelected } from "./states.ts";
 import {
   nestedRadius,
+  seeThroughBehind,
   structure as structures,
   structureVars as structure,
   vars,
@@ -128,6 +129,9 @@ export const window = style({
   boxShadow: vars.shadow.high,
   selectors: { "&[data-maximized]": { inset: 0, borderRadius: 0 } },
 });
+
+/** With `window`: one that lets a little of what it floats over show. */
+export const windowSeeThrough = style(seeThroughBehind);
 
 const windowInner = nestedRadius(vars.radius.lg, "0px", vars.border.thin);
 
