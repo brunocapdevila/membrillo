@@ -247,8 +247,11 @@ describe("contrast", () => {
             expect(on(subtle, glass, behind)).toBeGreaterThanOrEqual(3);
           }
           // Over anything, body text; muted text can fade over a backdrop of the other mode's lightness.
-          for (const behind of ["oklch(0 0 0)", "oklch(1 0 0)"])
+          const seeThrough = sidesOf(tokens.color.seeThrough)[side];
+          for (const behind of ["oklch(0 0 0)", "oklch(1 0 0)"]) {
             expect(on(fg, glass, behind)).toBeGreaterThanOrEqual(4.5);
+            expect(on(fg, seeThrough, behind)).toBeGreaterThanOrEqual(4.5);
+          }
         }
       });
 

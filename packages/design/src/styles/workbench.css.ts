@@ -4,7 +4,7 @@ import { menuItem } from "./menu.css.ts";
 import { forcedSelected } from "./states.ts";
 import {
   nestedRadius,
-  seeThrough,
+  seeThroughBehind,
   structure as structures,
   structureVars as structure,
   vars,
@@ -131,7 +131,7 @@ export const window = style({
 });
 
 /** With `window`: one that lets a little of what it floats over show. */
-export const windowSeeThrough = style(seeThrough);
+export const windowSeeThrough = style(seeThroughBehind);
 
 const windowInner = nestedRadius(vars.radius.lg, "0px", vars.border.thin);
 

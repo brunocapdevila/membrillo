@@ -545,7 +545,6 @@ export function contrastLevelTokens(
     role: color.role,
     overlay: color.overlay,
     glass: color.glass,
-    // Who asks for strong contrast reads on a solid ground.
     seeThrough: level === "strong" ? color.role.panel : color.seeThrough,
     hint: color.text.hint,
   };

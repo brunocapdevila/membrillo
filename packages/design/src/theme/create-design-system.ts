@@ -46,10 +46,10 @@ function touchTargets(selector: string, controls: Record<"xs" | "sm" | "md" | "l
 
 /**
  * A density class below the theme's element: the measures density scales are worked out again
- * there, since a variable is worked out where it is set. Weighing nothing, so a theme on the
+ * there, since a variable is worked out where it is set; text keeps its size. Weighing nothing, so a theme on the
  * same element wins.
  */
-function nestedDensity(selector: string, { space, size, font }: Tokens) {
+function nestedDensity(selector: string, { space, size }: Tokens) {
   const classes = Object.values(density).map((name) => `.${name}`);
   const below = `:where(${selector}) :where(${classes.join(", ")})`;
   globalStyle(below, {
@@ -57,7 +57,6 @@ function nestedDensity(selector: string, { space, size, font }: Tokens) {
       ...assignVars(vars.space, space),
       ...assignVars(vars.size.control, size.control),
       [vars.size.row]: size.row,
-      [vars.font.size.control]: font.size.control,
     },
   });
   touchTargets(below, size.control);
@@ -95,6 +94,11 @@ function contrastLevels(selector: string, input: DesignSystemInput) {
       [vars.color.text.hint]: tokens.hint,
     };
   };
+  // Who asks for strong contrast reads on a solid ground, whoever set the theme's surfaces.
+  const strong = `:where(.${contrastLevel.strong})`;
+  globalStyle(`${selector}${strong}, ${strong} ${selector}`, {
+    vars: { [vars.color.seeThrough]: vars.color.role.panel },
+  });
   for (const level of ["soft", "strong"] as const) {
     const set = under(level);
     if (!set) return;
