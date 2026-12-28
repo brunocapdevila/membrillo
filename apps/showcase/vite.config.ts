@@ -6,6 +6,7 @@
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
+import { cssLayers } from "@membrillo/design/css-layers";
 import { exampleCode } from "./example-code.ts";
 
 export default defineConfig({
@@ -16,5 +17,6 @@ export default defineConfig({
     exampleCode(/[/\\]pages[/\\]components(-more)?\.tsx$/),
     react(),
     vanillaExtractPlugin(),
+    cssLayers(),
   ],
 });

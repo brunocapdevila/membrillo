@@ -1,5 +1,12 @@
-import { assignVars, createGlobalTheme, createTheme, globalStyle } from "@vanilla-extract/css";
+import {
+  assignVars,
+  createGlobalTheme,
+  createTheme,
+  globalStyle as anyLayerStyle,
+} from "@vanilla-extract/css";
+import type { GlobalStyleRule } from "@vanilla-extract/css";
 import { vars } from "./contract.css.ts";
+import { inThemeLayer, layers } from "./layers.ts";
 import { themeRefs } from "./theme-refs.css.ts";
 import { contrastLevel, density } from "./modes.css.ts";
 import {
@@ -13,6 +20,10 @@ import {
  * Making a design system: call these from a `.css.ts` file. Whatever the input
  * leaves out falls back to the stock tokens.
  */
+
+/** Every rule of a design system is in the `theme` layer, as its tokens are. */
+const globalStyle = (selector: string, rule: Omit<GlobalStyleRule, "@layer">) =>
+  anyLayerStyle(selector, inThemeLayer(rule));
 
 /** Motion stops for those who ask for less of it. */
 function reduceMotion(selector: string) {
@@ -94,31 +105,33 @@ function contrastLevels(selector: string, input: DesignSystemInput) {
       [vars.color.text.hint]: tokens.hint,
     };
   };
-  // Who asks for strong contrast reads on a solid ground, whoever set the theme's surfaces.
-  const strong = `:where(.${contrastLevel.strong})`;
-  globalStyle(`${selector}${strong}, ${strong} ${selector}`, {
-    vars: { [vars.color.seeThrough]: vars.color.role.panel },
-  });
+  const soft = under("soft");
+  const chosen = {
+    soft,
+    // Who asks for strong contrast reads on a solid ground, whoever set the theme's surfaces.
+    strong: { [vars.color.seeThrough]: vars.color.role.panel, ...under("strong") },
+  };
   for (const level of ["soft", "strong"] as const) {
-    const set = under(level);
-    if (!set) return;
+    const set = chosen[level];
+    if (!set) continue;
     // Weighing what the theme's own rule weighs, and written after it: it wins over its theme,
     // and never over another theme's rule by weight (one with surfaces of its own has no level).
-    const chosen = `:where(.${contrastLevel[level]})`;
-    globalStyle(`${selector}${chosen}, ${chosen} ${selector}`, { vars: set });
+    const on = `:where(.${contrastLevel[level]})`;
+    globalStyle(`${selector}${on}, ${on} ${selector}`, { vars: set });
   }
+  if (!soft) return;
   const anyLevel = Object.values(contrastLevel)
     .map((name) => `.${name}`)
     .join(", ");
   globalStyle(`${selector}:where(:not(${anyLevel}, :is(${anyLevel}) *))`, {
-    "@media": { "(prefers-contrast: less)": { vars: under("soft")! } },
+    "@media": { "(prefers-contrast: less)": { vars: soft } },
   });
 }
 
 /** A design system as a class: apply it to any element to theme what is inside. */
 export function createDesignSystem(input: DesignSystemInput = {}, debugId?: string): string {
   const tokens = resolveTokens(input, themeRefs);
-  const className = createTheme(vars, tokens, debugId);
+  const className = createTheme(vars, { "@layer": layers.theme, ...tokens }, debugId);
   reduceMotion(`.${className}`);
   touchTargets(`.${className}`, tokens.size.control);
   nestedDensity(`.${className}`, tokens);
@@ -137,7 +150,7 @@ export function createGlobalDesignSystem(
   selector = ":where(:root)",
 ) {
   const tokens = resolveTokens(input, themeRefs);
-  createGlobalTheme(selector, vars, tokens);
+  createGlobalTheme(selector, vars, { "@layer": layers.theme, ...tokens });
   globalStyle(selector, { colorScheme: "light dark" });
   reduceMotion(selector);
   touchTargets(selector, tokens.size.control);
