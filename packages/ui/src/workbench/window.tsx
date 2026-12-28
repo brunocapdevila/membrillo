@@ -19,6 +19,8 @@ export interface WindowProps {
   onMinimize?: () => void;
   onToggleMaximize?: () => void;
   maximized?: boolean;
+  /** Lets a little of what it floats over show, frosted; solid where the theme or the system asks. */
+  seeThrough?: boolean;
   zIndex?: number;
   children: ReactNode;
 }
@@ -109,6 +111,7 @@ export function Window({
   onMinimize,
   onToggleMaximize,
   maximized = false,
+  seeThrough = false,
   zIndex,
   children,
 }: WindowProps) {
@@ -129,7 +132,7 @@ export function Window({
   };
   return (
     <section
-      className={css.window}
+      className={seeThrough ? `${css.window} ${css.windowSeeThrough}` : css.window}
       data-maximized={maximized || undefined}
       style={
         maximized
