@@ -77,7 +77,9 @@ describe("the cascade layers", () => {
     };
     packedCssLayers().generateBundle({}, bundle);
     expect(bundle.button.source).toBe(layered);
-    expect(bundle.theme.source).toBe(recipe);
+    // In its layer already: only the order is said, or `concentric`'s sheet, loaded first, would
+    // place `utilities` under `components`.
+    expect(bundle.theme.source).toBe(`${layerOrder}\n${recipe}`);
 
     const vite = cssLayers();
     expect(vite.transform(recipe, `${styles}/button.css.ts.vanilla.css?direct`)?.code).toBe(
