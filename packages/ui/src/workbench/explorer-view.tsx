@@ -425,7 +425,8 @@ function ResourceExplorer<R extends Resource>({
     // Reveal their folder in flat views without treating a layout change as a new choice.
     if (
       next !== "tree" &&
-      !filtering &&
+      // As typed, drawn yet or not.
+      !filtersBy(model.snapshot().filter, kinds) &&
       chosenEntry?.kind === "resource" &&
       place.kind === "folder"
     ) {
@@ -733,6 +734,17 @@ function ResourceExplorer<R extends Resource>({
     onSessionChange,
   ]);
 
+  // Closed before what the last words find was drawn: they are told all the same.
+  useEffect(
+    () => () => {
+      const last = lastSession.current;
+      const { filter, scrollTop } = model.snapshot();
+      if (last && last.session.filter !== filter)
+        last.tell?.({ ...last.session, filter, scrollTop });
+    },
+    [model],
+  );
+
   /**
    * Goes somewhere: what was chosen and the filter are the place left's.
    * Going nowhere (the place it is, Back at the first) changes nothing.
@@ -740,16 +752,17 @@ function ResourceExplorer<R extends Resource>({
   const travel = (move: (travels: Travels) => Travels, fromEntries = false) => {
     const next = move(travels);
     if (next === travels) return;
-    setTravels(next);
-    if (samePlace(here(next), place)) return;
+    if (samePlace(here(next), place)) {
+      setTravels(next);
+      return;
+    }
+    // In one: the new place is never drawn with the words that were a search of the place left. The
+    // kinds chosen stay, a standing choice.
+    model.update({ travels: next, chosen: undefined, selection: [], filter: "" });
     onPlaceChange?.(here(next));
     // From the entries (a folder opened, or a key pressed on them), focus follows to the new ones.
     refocus.current = fromEntries || (main.current?.contains(document.activeElement) ?? false);
-    setChosen(undefined);
-    setChosenKeys(new Set());
     tell(undefined);
-    // The words were a search of the place left; the kinds chosen stay, a standing choice.
-    model.update({ filter: "" });
     setScrollTop(0);
   };
   const goTo = (next: Place, fromEntries = false) =>
@@ -1111,7 +1124,9 @@ function ResourceExplorer<R extends Resource>({
       ref: main,
       onScroll: (event) => {
         markScrolled(event.currentTarget);
-        if (!letGo.current) setScrollTop(event.currentTarget.scrollTop);
+        // Still the rows of the words before: what the ones typed find starts at its top.
+        const words = model.snapshot().filter;
+        if (!letGo.current && words === filter) setScrollTop(event.currentTarget.scrollTop);
       },
     },
     ...chrome,
