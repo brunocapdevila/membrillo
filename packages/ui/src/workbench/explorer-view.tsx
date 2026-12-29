@@ -49,6 +49,7 @@ import {
   type RowHandlers,
   type RowParts,
 } from "./explorer-drawings.tsx";
+import { type RowPlace, showRow } from "./explorer-rows.tsx";
 import * as css from "@membrillo/design/styles/workbench-explorer";
 import { FoldChevron, FolderIcon } from "./icons.tsx";
 import {
@@ -466,6 +467,7 @@ function ResourceExplorer<R extends Resource>({
     }
   };
   const main = useRef<HTMLDivElement>(null);
+  const placeOf = useRef<RowPlace>(undefined);
   const place = here(travels);
   /** The tree's unfolded folders and the resources whose carried ones are shown, by their keys. */
   const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
@@ -730,6 +732,15 @@ function ResourceExplorer<R extends Resource>({
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
+    // The chosen one, far down, is not drawn yet: gone to, then given the focus.
+    if (
+      chosen !== undefined &&
+      placeOf.current?.(chosen) &&
+      !main.current?.querySelector(`[data-key="${CSS.escape(chosen)}"]`)
+    ) {
+      showRow(main.current, chosen, placeOf.current, (row) => row.focus({ preventScroll: true }));
+      return;
+    }
     (
       main.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
       main.current?.querySelector<HTMLElement>('[role="row"][aria-selected]') ??
@@ -815,10 +826,11 @@ function ResourceExplorer<R extends Resource>({
   // The resource `selected` went to scrolls into sight once it is drawn.
   useEffect(() => {
     if (reveal.current === undefined) return;
-    const row = main.current?.querySelector(`[data-key="${CSS.escape(reveal.current)}"]`);
-    if (!row) return;
+    const key = reveal.current;
+    const row = main.current?.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    if (!row && !placeOf.current?.(key)) return;
     reveal.current = undefined;
-    row.scrollIntoView({ block: "nearest" });
+    showRow(main.current, key, placeOf.current);
   }, [order, chosen, view, state.reveal]);
 
   const handleItemKey = (event: KeyboardEvent) => {
@@ -956,6 +968,7 @@ function ResourceExplorer<R extends Resource>({
     foldedGroups,
     toggleGroup,
     carried,
+    placeOf,
   });
 
   // The kinds the filter offers, each with the icon of its first resource, if the app gives one.

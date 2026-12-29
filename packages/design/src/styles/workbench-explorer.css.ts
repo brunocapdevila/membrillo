@@ -389,6 +389,9 @@ export const grid = style({
   gap: 0,
 });
 export const tile = style({
+  // Every tile of a line is as tall as its tallest.
+  height: "100%",
+  boxSizing: "border-box",
   // Light, an item as every view of the explorer lists it (a long list tires the eye less).
   fontWeight: vars.font.weight.extralight,
   position: "relative",
@@ -511,6 +514,8 @@ export const description = style({
 
 export const list = style({ width: "100%", borderCollapse: "collapse" });
 export const listHead = style({
+  height: "100%",
+  boxSizing: "border-box",
   color: vars.color.fgMuted,
   fontSize: vars.font.size.xs,
   fontWeight: vars.font.weight.semibold,
@@ -520,12 +525,15 @@ export const listHead = style({
   borderBottom: `${vars.border.thin} solid ${vars.color.border}`,
 });
 export const listRow = style({
+  // As tall as the place it is given: its cells are laid over it, and hold it open no more.
+  height: "100%",
   userSelect: "none",
   fontWeight: vars.font.weight.extralight,
   ...selectable,
 });
 /** A kind's heading in a grouped list: a quiet label that folds its rows. */
 export const groupRow = style({
+  height: "100%",
   userSelect: "none",
   cursor: "default",
   outline: "none",
@@ -559,11 +567,14 @@ export const groupCount = style({
 export const cell = style({
   position: "relative",
   paddingInline: vars.space["2"],
-  height: "1.75rem",
+  // Placed by the explorer, not by a table: what it holds is middled in the row by itself.
+  minHeight: "1.75rem",
+  height: "100%",
+  boxSizing: "border-box",
+  alignContent: "center",
   whiteSpace: "nowrap",
   overflow: "hidden",
   textOverflow: "ellipsis",
-  maxWidth: "16rem",
 });
 export const thumb = style({
   // A grid, so an initial or a folder sits in its middle.
