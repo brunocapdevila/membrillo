@@ -111,7 +111,9 @@ for (const [what, filter, clear] of [
       else model.filterKinds([]);
       await until(() => inSight(host, "Crate"), "the chosen in sight");
       expect(model.snapshot().chosen).toBe("Crate");
-      expect(row(host, "Crate")?.getAttribute("aria-selected")).toBe("true");
+      await until(() => row(host, "Crate")?.getAttribute("aria-selected") === "true", "it chosen");
+      await until(() => row(host, "Scene 00") !== null || view === "grid", "all of them again");
+      expect(inSight(host, "Crate")).toBe(true);
     });
 
 it("keeps the kinds ticked in its menu, as chips each let go by its cross", async () => {

@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, type RefObject } from "react";
 import {
   Button as AriaButton,
   ButtonContext,
@@ -18,6 +18,7 @@ import {
   useDragAndDrop,
 } from "react-aria-components";
 import { type ItemActionGroup, menuHost } from "../actions/item-menu.tsx";
+import { ExplorerRows, type RowPlace } from "./explorer-rows.tsx";
 import { FoldChevron } from "./icons.tsx";
 import {
   carriedRows,
@@ -68,6 +69,8 @@ interface ExplorerDrawing<R extends Resource> {
   toggleGroup: (kind: string) => void;
   /** What each resource carries (`Resource.within`), by its key. */
   carried: ReadonlyMap<string, readonly R[]>;
+  /** Given where each entry is, drawn or not. */
+  placeOf: RefObject<RowPlace | undefined>;
 }
 /**
  * What a row draws a resource with. The same object from one drawing of the
@@ -349,23 +352,25 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     ...node.resources.map(resourceRow),
   ];
   return (
-    <Tree
-      {...collection}
-      dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
-      className={css.tree}
-      expandedKeys={expanded}
-      onExpandedChange={(keys) => {
-        if (filter.trim()) {
-          const next = new Set(searchCollapsed);
-          for (const key of expanded) if (!keys.has(key)) next.add(key);
-          for (const key of keys) next.delete(key);
-          setSearchCollapsed(next);
-        } else setOpen(new Set(keys));
-      }}
-      onAction={act}
-    >
-      {items(tree!)}
-    </Tree>
+    <ExplorerRows key="tree" view="tree" placeOf={drawing.placeOf}>
+      <Tree
+        {...collection}
+        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+        className={css.tree}
+        expandedKeys={expanded}
+        onExpandedChange={(keys) => {
+          if (filter.trim()) {
+            const next = new Set(searchCollapsed);
+            for (const key of expanded) if (!keys.has(key)) next.add(key);
+            for (const key of keys) next.delete(key);
+            setSearchCollapsed(next);
+          } else setOpen(new Set(keys));
+        }}
+        onAction={act}
+      >
+        {items(tree!)}
+      </Tree>
+    </ExplorerRows>
   );
 }
 /** A kind's heading row in a grouped list: across every column, its chevron, name and count. */
@@ -464,6 +469,9 @@ function ListResourceRowView<R extends Resource>({
 }
 const ListResourceRow = memo(ListResourceRowView) as typeof ListResourceRowView;
 
+/** The narrowest each of the list's columns goes, in px. */
+const columnMin = { picture: 44, name: 256, kind: 80, where: 160, modified: 170 };
+
 function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const {
     entries,
@@ -488,6 +496,13 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   // Grouped, the headings say each row's kind: no column for it.
   const kinded = !grouped;
   const columns = (pictured ? 1 : 0) + (kinded ? 1 : 0) + (filtered ? 1 : 0) + 2;
+  // As wide as its columns at their narrowest: what is in sight is told from the table's own width.
+  const minWidth =
+    (pictured ? columnMin.picture : 0) +
+    columnMin.name +
+    (kinded ? columnMin.kind : 0) +
+    (filtered ? columnMin.where : 0) +
+    columnMin.modified;
   const { picture, keyboardDrag } = parts;
   const folderRow = (entry: Entry<R>) => (
     <Row
@@ -525,32 +540,52 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
       />
     );
   return (
-    <Table
-      {...collection}
-      // A heading folds its kind: it is never selected.
-      disabledKeys={headings}
-      disabledBehavior="selection"
-      dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
-      className={css.list}
-      onRowAction={(key) =>
-        isGroupKey(key) ? toggleGroup(String(key).slice(groupPrefix.length)) : act(key)
-      }
-    >
-      <TableHeader>
-        {pictured ? <Column className={css.listHead} aria-label="Picture" /> : null}
-        <Column isRowHeader className={css.listHead}>
-          Name
-        </Column>
-        {kinded ? <Column className={css.listHead}>Kind</Column> : null}
-        {filtered ? <Column className={css.listHead}>Where</Column> : null}
-        <Column className={css.listHead}>Modified</Column>
-      </TableHeader>
-      <TableBody>
-        {rows.map((entry) =>
-          entry.kind === "group" ? groupHeadingRow(entry, columns) : entryRow(entry),
-        )}
-      </TableBody>
-    </Table>
+    <ExplorerRows key="list" view="list" placeOf={drawing.placeOf}>
+      <Table
+        {...collection}
+        // A heading folds its kind: it is never selected.
+        disabledKeys={headings}
+        disabledBehavior="selection"
+        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+        className={css.list}
+        style={{ minWidth }}
+        onRowAction={(key) =>
+          isGroupKey(key) ? toggleGroup(String(key).slice(groupPrefix.length)) : act(key)
+        }
+      >
+        <TableHeader>
+          {pictured ? (
+            <Column
+              className={css.listHead}
+              aria-label="Picture"
+              width={columnMin.picture}
+              minWidth={columnMin.picture}
+            />
+          ) : null}
+          <Column isRowHeader className={css.listHead} width="3fr" minWidth={columnMin.name}>
+            Name
+          </Column>
+          {kinded ? (
+            <Column className={css.listHead} width="1fr">
+              Kind
+            </Column>
+          ) : null}
+          {filtered ? (
+            <Column className={css.listHead} width="2fr" minWidth={columnMin.where}>
+              Where
+            </Column>
+          ) : null}
+          <Column className={css.listHead} width={columnMin.modified}>
+            Modified
+          </Column>
+        </TableHeader>
+        <TableBody>
+          {rows.map((entry) =>
+            entry.kind === "group" ? groupHeadingRow(entry, columns) : entryRow(entry),
+          )}
+        </TableBody>
+      </Table>
+    </ExplorerRows>
   );
 }
 function gridTile<R extends Resource>({
@@ -647,42 +682,44 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
   } = drawing;
   const { picture, keyboardDrag } = parts;
   return (
-    <GridList
-      {...collection}
-      dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
-      layout="grid"
-      className={css.grid}
-      onAction={act}
-    >
-      {entries.map((entry) =>
-        entry.kind === "folder" ? (
-          <GridListItem
-            key={entryKey(entry)}
-            id={entryKey(entry)}
-            textValue={nameOf(entry)}
-            className={css.tile}
-          >
-            {picture(entry, css.picture)}
-            <div className={css.tileFoot}>
-              {keyboardDrag()}
-              <span className={css.name} title={nameOf(entry)}>
-                {nameOf(entry)}
-              </span>
-            </div>
-          </GridListItem>
-        ) : (
-          <GridResourceTile
-            key={entry.resource.key}
-            resource={entry.resource}
-            parts={parts}
-            starred={starred(entry.resource)}
-            selection={selectionFor(entry.resource)}
-            where={filtered ? whereOf(entry.resource, locations) : undefined}
-            {...carriage(entry.resource, filtered ? new Map() : carried, expanded)}
-          />
-        ),
-      )}
-    </GridList>
+    <ExplorerRows key="grid" view="grid" placeOf={drawing.placeOf}>
+      <GridList
+        {...collection}
+        dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
+        layout="grid"
+        className={css.grid}
+        onAction={act}
+      >
+        {entries.map((entry) =>
+          entry.kind === "folder" ? (
+            <GridListItem
+              key={entryKey(entry)}
+              id={entryKey(entry)}
+              textValue={nameOf(entry)}
+              className={css.tile}
+            >
+              {picture(entry, css.picture)}
+              <div className={css.tileFoot}>
+                {keyboardDrag()}
+                <span className={css.name} title={nameOf(entry)}>
+                  {nameOf(entry)}
+                </span>
+              </div>
+            </GridListItem>
+          ) : (
+            <GridResourceTile
+              key={entry.resource.key}
+              resource={entry.resource}
+              parts={parts}
+              starred={starred(entry.resource)}
+              selection={selectionFor(entry.resource)}
+              where={filtered ? whereOf(entry.resource, locations) : undefined}
+              {...carriage(entry.resource, filtered ? new Map() : carried, expanded)}
+            />
+          ),
+        )}
+      </GridList>
+    </ExplorerRows>
   );
 }
 export function renderExplorerBody<R extends Resource>(drawing: ExplorerDrawing<R>): ReactNode {

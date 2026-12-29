@@ -30,7 +30,6 @@ import {
   useDragAndDrop,
 } from "react-aria-components";
 import {
-  useSyncExternalStore,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
@@ -49,6 +48,7 @@ import {
   type RowHandlers,
   type RowParts,
 } from "./explorer-drawings.tsx";
+import { type RowPlace, showRow } from "./explorer-rows.tsx";
 import * as css from "@membrillo/design/styles/workbench-explorer";
 import { FoldChevron, FolderIcon } from "./icons.tsx";
 import {
@@ -78,6 +78,7 @@ import {
 } from "./explorer.ts";
 
 import { createExplorerModel, type ExplorerModel } from "./explorer-model.ts";
+import { useExplorerState } from "./explorer-state.ts";
 import { useDialogDrag } from "./dialog-drag.ts";
 
 export { useExplorer, type ExplorerContextValue } from "./explorer-context.ts";
@@ -327,6 +328,9 @@ function rowParts<R extends Resource>(given: {
   };
 }
 
+/** What a person scrolls with. */
+const ownScroll = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
+
 function useNarrowExplorer() {
   const [narrow, setNarrow] = useState(
     () => typeof matchMedia === "function" && matchMedia("(max-width: 40rem)").matches,
@@ -397,7 +401,7 @@ function ResourceExplorer<R extends Resource>({
       : { kind: "favorites" });
   const [ownedModel] = useState(() => createExplorerModel({ start: first, resume }));
   const model = suppliedModel ?? ownedModel;
-  const state = useSyncExternalStore(model.subscribe, model.snapshot, model.snapshot);
+  const state = useExplorerState(model);
   const travels = state.travels;
   const setTravels = (travels: Travels) => model.update({ travels });
   const ownView = state.view;
@@ -421,7 +425,8 @@ function ResourceExplorer<R extends Resource>({
     // Reveal their folder in flat views without treating a layout change as a new choice.
     if (
       next !== "tree" &&
-      !filtering &&
+      // As typed, drawn yet or not.
+      !filtersBy(model.snapshot().filter, kinds) &&
       chosenEntry?.kind === "resource" &&
       place.kind === "folder"
     ) {
@@ -466,6 +471,11 @@ function ResourceExplorer<R extends Resource>({
     }
   };
   const main = useRef<HTMLDivElement>(null);
+  const placeOf = useRef<RowPlace>(undefined);
+  /** Whether it is still to be scrolled to where it was left: once, as it opens. */
+  const returning = useRef(state.scrollTop > 0);
+  /** Lets go of the scroll while it is held where it was left. */
+  const letGo = useRef<() => void>(undefined);
   const place = here(travels);
   /** The tree's unfolded folders and the resources whose carried ones are shown, by their keys. */
   const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
@@ -666,10 +676,36 @@ function ResourceExplorer<R extends Resource>({
   };
 
   useLayoutEffect(() => {
-    if (main.current) main.current.scrollTop = scrollTop;
-    markScrolled(main.current);
+    const content = main.current;
+    // The model's own: a scroll since the last drawing was told to nobody.
+    const { scrollTop } = model.snapshot();
     // Collections arrive asynchronously; restore again when their rows become available.
     // The scroll handler owns changes made by the person (noted in the model as they come).
+    if (content) content.scrollTop = scrollTop;
+    markScrolled(content);
+    if (!content || !returning.current || order.length === 0) return;
+    // The entries' heights are guessed till some are measured, a few frames: held there till then,
+    // and what the browser made of it meanwhile is not taken for the person's own scroll.
+    let left = 6;
+    let next = 0;
+    const hold = () => {
+      content.scrollTop = scrollTop;
+      if (--left > 0) next = requestAnimationFrame(hold);
+      else done();
+    };
+    const release = () => {
+      cancelAnimationFrame(next);
+      letGo.current = undefined;
+      for (const kind of ownScroll) content.removeEventListener(kind, done);
+    };
+    const done = () => {
+      returning.current = false;
+      release();
+    };
+    letGo.current = done;
+    for (const kind of ownScroll) content.addEventListener(kind, done, { passive: true });
+    next = requestAnimationFrame(hold);
+    return release;
   }, [order, view, scrollTop]);
   useEffect(() => {
     const session: ExplorerSession = {
@@ -679,7 +715,7 @@ function ResourceExplorer<R extends Resource>({
       filter,
       kinds,
       expanded: [...open].map(String),
-      scrollTop,
+      scrollTop: model.snapshot().scrollTop,
       selection: state.selection,
       viewState: state.viewState,
     };
@@ -698,6 +734,17 @@ function ResourceExplorer<R extends Resource>({
     onSessionChange,
   ]);
 
+  // Closed before what the last words find was drawn: they are told all the same.
+  useEffect(
+    () => () => {
+      const last = lastSession.current;
+      const { filter, scrollTop } = model.snapshot();
+      if (last && last.session.filter !== filter)
+        last.tell?.({ ...last.session, filter, scrollTop });
+    },
+    [model],
+  );
+
   /**
    * Goes somewhere: what was chosen and the filter are the place left's.
    * Going nowhere (the place it is, Back at the first) changes nothing.
@@ -705,16 +752,17 @@ function ResourceExplorer<R extends Resource>({
   const travel = (move: (travels: Travels) => Travels, fromEntries = false) => {
     const next = move(travels);
     if (next === travels) return;
-    setTravels(next);
-    if (samePlace(here(next), place)) return;
+    if (samePlace(here(next), place)) {
+      setTravels(next);
+      return;
+    }
+    // In one: the new place is never drawn with the words that were a search of the place left. The
+    // kinds chosen stay, a standing choice.
+    model.update({ travels: next, chosen: undefined, selection: [], filter: "" });
     onPlaceChange?.(here(next));
     // From the entries (a folder opened, or a key pressed on them), focus follows to the new ones.
     refocus.current = fromEntries || (main.current?.contains(document.activeElement) ?? false);
-    setChosen(undefined);
-    setChosenKeys(new Set());
     tell(undefined);
-    // The words were a search of the place left; the kinds chosen stay, a standing choice.
-    model.update({ filter: "" });
     setScrollTop(0);
   };
   const goTo = (next: Place, fromEntries = false) =>
@@ -730,11 +778,17 @@ function ResourceExplorer<R extends Resource>({
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    (
-      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
-      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected]') ??
-      main.current
-    )?.focus();
+    const first = order[0];
+    const key = chosen !== undefined && byKey.has(chosen) ? chosen : first && entryKey(first);
+    // Not the first row drawn: those are of where the place left was scrolled to.
+    if (key === undefined) main.current?.focus();
+    else
+      showRow(
+        main.current,
+        key,
+        (one) => placeOf.current?.(one),
+        (row) => row.focus({ preventScroll: true }),
+      );
   }, [travels]);
 
   // `selected`, controlled: while it differs from the choice, the explorer goes to it and chooses it.
@@ -815,10 +869,12 @@ function ResourceExplorer<R extends Resource>({
   // The resource `selected` went to scrolls into sight once it is drawn.
   useEffect(() => {
     if (reveal.current === undefined) return;
-    const row = main.current?.querySelector(`[data-key="${CSS.escape(reveal.current)}"]`);
-    if (!row) return;
+    const key = reveal.current;
+    const row = main.current?.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    if (!row && !placeOf.current?.(key)) return;
     reveal.current = undefined;
-    row.scrollIntoView({ block: "nearest" });
+    letGo.current?.();
+    showRow(main.current, key, placeOf.current);
   }, [order, chosen, view, state.reveal]);
 
   const handleItemKey = (event: KeyboardEvent) => {
@@ -956,6 +1012,7 @@ function ResourceExplorer<R extends Resource>({
     foldedGroups,
     toggleGroup,
     carried,
+    placeOf,
   });
 
   // The kinds the filter offers, each with the icon of its first resource, if the app gives one.
@@ -977,7 +1034,7 @@ function ResourceExplorer<R extends Resource>({
     travel,
     view,
     setView,
-    filter,
+    model,
     autoFocusFilter,
     onMove,
     resources,
@@ -996,8 +1053,6 @@ function ResourceExplorer<R extends Resource>({
     enter,
     openLabel,
     views: state.views,
-    // Filtering keeps what was chosen: shown again once nothing filters.
-    onFilterChange: model.filter,
     kinds,
     kindChoices,
     onKindsChange: model.filterKinds,
@@ -1069,7 +1124,9 @@ function ResourceExplorer<R extends Resource>({
       ref: main,
       onScroll: (event) => {
         markScrolled(event.currentTarget);
-        setScrollTop(event.currentTarget.scrollTop);
+        // Still the rows of the words before: what the ones typed find starts at its top.
+        const words = model.snapshot().filter;
+        if (!letGo.current && words === filter) setScrollTop(event.currentTarget.scrollTop);
       },
     },
     ...chrome,

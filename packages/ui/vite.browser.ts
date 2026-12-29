@@ -17,6 +17,8 @@ const named = process.env.BROWSERS?.split(",").map((name) => name.trim());
 const browsers = named ? known.filter((name) => named.includes(name)) : [...known];
 
 export default defineConfig({
+  // react-aria draws every entry of a virtualized collection under test, unless told to be as in an app.
+  define: { "process.env.VIRT_ON": "true" },
   plugins: [
     babel({ presets: [reactCompilerPreset()] }),
     react(),

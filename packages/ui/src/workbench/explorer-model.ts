@@ -50,6 +50,23 @@ export interface ExplorerModel {
   resources(this: void, records: readonly Resource[]): void;
 }
 
+/** What the words of the filter leave as it was (they start the scroll and the folds of a search anew). */
+const besideWords = [
+  "travels",
+  "view",
+  "kinds",
+  "chosen",
+  "reveal",
+  "selection",
+  "expanded",
+  "viewState",
+  "views",
+] as const;
+
+/** Whether the words of the filter are all that changed between two states: someone is typing. */
+export const wordsAlone = (before: ExplorerState, after: ExplorerState) =>
+  before.filter !== after.filter && besideWords.every((part) => before[part] === after[part]);
+
 function immutable<T>(value: T): T {
   if (value !== null && typeof value === "object") {
     for (const child of Object.values(value)) immutable(child);
