@@ -1,4 +1,5 @@
 import { createVar, style } from "@vanilla-extract/css";
+import { layers } from "./layers.ts";
 import { nestedRadius } from "./radius.ts";
 
 /**
@@ -12,5 +13,5 @@ export const outerInset = createVar();
 
 /** A child whose corners follow the enclosing `radiusScope`. */
 export const concentric = style({
-  borderRadius: nestedRadius(outerRadius, outerInset),
+  "@layer": { [layers.utilities]: { borderRadius: nestedRadius(outerRadius, outerInset) } },
 });

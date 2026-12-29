@@ -1,6 +1,6 @@
 {
   "name": "@membrillo/design",
-  "version": "0.14.2",
+  "version": "0.15.1",
   "description": "The membrillo design system without a framework: themeable tokens, recipes and sprinkles, as class names and CSS variables.",
   "keywords": [
     "css",
@@ -53,7 +53,8 @@
     "./appearance": "./src/appearance/appearance.ts",
     "./appearance/head": "./src/appearance/head.ts",
     "./native": "./src/native.ts",
-    "./vite": "./src/vite.ts"
+    "./vite": "./src/vite.ts",
+    "./css-layers": "./css-layers.ts"
   },
   "publishConfig": {
     "exports": {

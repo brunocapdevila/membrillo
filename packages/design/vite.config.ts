@@ -1,10 +1,11 @@
 /**
  * The published build (`vp pack`, into `dist/`): every entry of `exports`, its styles compiled by
- * vanilla-extract into CSS beside it. In the workspace the exports stay the source.
+ * vanilla-extract into CSS beside it, in its cascade layer. In the workspace the exports stay the source.
  */
 import { readdirSync } from "node:fs";
 import { vanillaExtractPlugin } from "@vanilla-extract/rollup-plugin";
 import { defineConfig } from "vite-plus";
+import { packedCssLayers } from "./css-layers.ts";
 
 const styles = Object.fromEntries(
   readdirSync(new URL("src/styles/", import.meta.url))
@@ -33,7 +34,7 @@ export default defineConfig({
       native: "src/native.ts",
       vite: "src/vite.ts",
     },
-    plugins: [vanillaExtractPlugin({ extract: false })],
+    plugins: [vanillaExtractPlugin({ extract: false }), packedCssLayers()],
     dts: { generator: "tsgo" },
     exports: false,
   },

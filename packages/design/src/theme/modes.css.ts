@@ -1,21 +1,22 @@
 import { createVar, fallbackVar, styleVariants } from "@vanilla-extract/css";
 import { densityScale, vars } from "./contract.css.ts";
+import { inThemeLayer } from "./layers.ts";
 
 /**
  * Colour mode of a subtree: every colour token is a `light-dark()`, so the mode
  * is only `color-scheme`, and modes nest (a dark panel in a light page).
  */
 export const colorMode = styleVariants({
-  system: { colorScheme: "light dark" },
-  light: { colorScheme: "light" },
-  dark: { colorScheme: "dark" },
+  system: inThemeLayer({ colorScheme: "light dark" }),
+  light: inThemeLayer({ colorScheme: "light" }),
+  dark: inThemeLayer({ colorScheme: "dark" }),
 });
 
 /** Density of a subtree: scales spacing and control sizes, never type or radius. */
 export const density = styleVariants({
-  compact: { vars: { [densityScale]: "0.8" } },
-  regular: { vars: { [densityScale]: "1" } },
-  comfortable: { vars: { [densityScale]: "1.25" } },
+  compact: inThemeLayer({ vars: { [densityScale]: "0.8" } }),
+  regular: inThemeLayer({ vars: { [densityScale]: "1" } }),
+  comfortable: inThemeLayer({ vars: { [densityScale]: "1.25" } }),
 });
 
 /**
@@ -41,8 +42,8 @@ const statusText = createVar();
 export const structure = styleVariants({
   // Chosen, lines are drawn: between panels and under bars and headers, whatever the theme's
   // separator (none in stock, where tones part the regions of a page left to itself).
-  lines: { vars: { [between]: vars.color.border, [rule]: vars.color.border } },
-  tiles: {
+  lines: inThemeLayer({ vars: { [between]: vars.color.border, [rule]: vars.color.border } }),
+  tiles: inThemeLayer({
     vars: {
       [gap]: vars.space["1"],
       [radius]: vars.radius.lg,
@@ -53,7 +54,7 @@ export const structure = styleVariants({
       [status]: "transparent",
       [statusText]: vars.color.fgMuted,
     },
-  },
+  }),
 });
 
 /**
