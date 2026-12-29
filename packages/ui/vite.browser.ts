@@ -10,13 +10,19 @@ import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
+import { cssLayers } from "@membrillo/design/css-layers";
 
 const known = ["chromium", "firefox", "webkit"] as const;
 const named = process.env.BROWSERS?.split(",").map((name) => name.trim());
 const browsers = named ? known.filter((name) => named.includes(name)) : [...known];
 
 export default defineConfig({
-  plugins: [babel({ presets: [reactCompilerPreset()] }), react(), vanillaExtractPlugin()],
+  plugins: [
+    babel({ presets: [reactCompilerPreset()] }),
+    react(),
+    vanillaExtractPlugin(),
+    cssLayers(),
+  ],
   optimizeDeps: {
     include: ["@membrillo/design > @vanilla-extract/recipes/createRuntimeFn"],
   },

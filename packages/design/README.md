@@ -6,6 +6,20 @@ The membrillo design system without a framework: themeable tokens, recipes and s
 
 Import a recipe by its own file (`@membrillo/design/styles/button`), not the `./styles` barrel: with vanilla-extract every imported `.css.ts` ships its CSS. `./presets` is data only; `./presets/themes` builds every theme class at once, `./presets/lazy` loads only the one picked. An app's look, theme, mode and density are `./appearance`'s `createAppearance`.
 
+## Cascade layers
+
+Every style is in a cascade layer, so your own wins without `!important`, a doubled selector or an import order: a plain class (`style({ width: "auto" })`) beats a component's recipe, its hovered and selected states too. Lowest first: `membrillo.theme` (themes, `createDesignSystem`'s included, colour modes, densities), `membrillo.base` (`./base`), `membrillo.components` (the recipes) and `membrillo.utilities` (sprinkles, `concentric`).
+
+A style in no layer beats every layered one, so rules for bare elements (`button { … }`, a reset, another library's) must go in a layer under membrillo's, or they restyle its components. Say the order once, before any stylesheet:
+
+```html
+<style>
+  @layer reset, membrillo, app;
+</style>
+```
+
+`app` is optional: styles in no layer already win. Two rules win from their layer on purpose, being `!important`: `[hidden]` is hidden, and a control focus only landed on draws no ring. One is in no layer: `html body` is visible again once the styles load, for a page that hides it until then.
+
 ## Corners
 
 Every rounded corner is drawn in the theme's `corner.shape` (CSS `corner-shape`: stock `squircle`; `round`, `bevel`, any `superellipse(…)`), on every element, where the browser draws it; `corner.scale` multiplies every radius there (stock 1.5, as a squircle's corner reads smaller than a circle's). A theme sets them as any token (`createDesignSystem({ corner: { shape: "round" } })`); one setting `shape` alone gets scale 1, or 1.5 for `squircle`. Circles and capsules (`radius.full`, `50%`) stay round through `roundCorners(radius)`; an app's own does the same. Without `corner-shape`, round corners at the radius given.

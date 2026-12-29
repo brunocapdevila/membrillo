@@ -30,6 +30,9 @@ Read this before building an interface with membrillo or changing it.
   each imported `.css.ts` ships its CSS.
 - A theme of the app's own is `createDesignSystem({ seeds, ...tokens })` in a `.css.ts` file. Prefer seeds
   (`accentHue`, `neutralHue`, `accentChroma`…) over setting colours one by one: the palette stays consistent and AA.
+- membrillo's styles are in cascade layers, so a class of yours always wins: no `!important`, no `&&`. For the same
+  reason a rule for a bare element (`button`, `a`, a reset) goes in a layer under it (`@layer reset, membrillo, app;`
+  first in the page), or it restyles the components.
 - Labels belong on the field (`label`, `description`, `errorMessage`), not in separate text: that is what screen
   readers announce.
 - An editor's shell is `@membrillo/ui/workbench` (`Workbench`, `DockView`, `MenuBar`, `CommandPalette`…). Its menus,
@@ -41,6 +44,8 @@ Read this before building an interface with membrillo or changing it.
 
 - `packages/design`: tokens, themes, and every component's recipe. `packages/ui`: the components. A component's look
   is its recipe in design; ui keeps no styles of its own (a `.css.ts` in ui would compile a second theme contract).
+- Styles are in the cascade layers of `packages/design/src/theme/layers.ts`: a recipe in `src/styles` is put in
+  `membrillo.components` by the build (`packages/design/css-layers.ts`); a style in `src/theme` says its layer itself.
 - A new component: its recipe in `packages/design/src/styles/<name>.css.ts` (and its entry in design's
   `vite.config.ts` pack list comes from that folder), the component in its family's folder of `packages/ui/src` (`actions`, `inputs`, `collections`, `navigation`,
   `layout`, `overlays`, `feedback`, `icons`; `look` the helpers every component shares; `workbench` the editor shell,
