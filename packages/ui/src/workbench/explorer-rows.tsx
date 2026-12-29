@@ -30,7 +30,9 @@ class Estimate {
     this.height = height;
   }
   measured(entry: Key, height: number) {
-    if (!this.#settled) this.#heights.set(entry, Math.max(height, this.#heights.get(entry) ?? 0));
+    // Measured while hidden (a closed panel), it is 0 tall, which says nothing.
+    if (!this.#settled && height > 0)
+      this.#heights.set(entry, Math.max(height, this.#heights.get(entry) ?? 0));
   }
   /** Taken from what was measured since it was `renewed`, when something was. */
   settle(renewed: boolean) {
