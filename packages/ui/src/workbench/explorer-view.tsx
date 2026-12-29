@@ -328,6 +328,9 @@ function rowParts<R extends Resource>(given: {
   };
 }
 
+/** What a person scrolls with. */
+const ownScroll = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
+
 function useNarrowExplorer() {
   const [narrow, setNarrow] = useState(
     () => typeof matchMedia === "function" && matchMedia("(max-width: 40rem)").matches,
@@ -468,6 +471,10 @@ function ResourceExplorer<R extends Resource>({
   };
   const main = useRef<HTMLDivElement>(null);
   const placeOf = useRef<RowPlace>(undefined);
+  /** Whether it is still to be scrolled to where it was left: once, as it opens. */
+  const returning = useRef(state.scrollTop > 0);
+  /** Lets go of the scroll while it is held where it was left. */
+  const letGo = useRef<() => void>(undefined);
   const place = here(travels);
   /** The tree's unfolded folders and the resources whose carried ones are shown, by their keys. */
   const open = useMemo(() => new Set<Key>(state.expanded), [state.expanded]);
@@ -668,10 +675,34 @@ function ResourceExplorer<R extends Resource>({
   };
 
   useLayoutEffect(() => {
-    if (main.current) main.current.scrollTop = scrollTop;
-    markScrolled(main.current);
+    const content = main.current;
     // Collections arrive asynchronously; restore again when their rows become available.
     // The scroll handler owns changes made by the person (noted in the model as they come).
+    if (content) content.scrollTop = scrollTop;
+    markScrolled(content);
+    if (!content || !returning.current || order.length === 0) return;
+    // The entries' heights are guessed till some are measured, a few frames: held there till then,
+    // and what the browser made of it meanwhile is not taken for the person's own scroll.
+    let left = 6;
+    let next = 0;
+    const hold = () => {
+      content.scrollTop = scrollTop;
+      if (--left > 0) next = requestAnimationFrame(hold);
+      else done();
+    };
+    const release = () => {
+      cancelAnimationFrame(next);
+      letGo.current = undefined;
+      for (const kind of ownScroll) content.removeEventListener(kind, done);
+    };
+    const done = () => {
+      returning.current = false;
+      release();
+    };
+    letGo.current = done;
+    for (const kind of ownScroll) content.addEventListener(kind, done, { passive: true });
+    next = requestAnimationFrame(hold);
+    return release;
   }, [order, view, scrollTop]);
   useEffect(() => {
     const session: ExplorerSession = {
@@ -732,20 +763,17 @@ function ResourceExplorer<R extends Resource>({
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    // The chosen one, far down, is not drawn yet: gone to, then given the focus.
-    if (
-      chosen !== undefined &&
-      placeOf.current?.(chosen) &&
-      !main.current?.querySelector(`[data-key="${CSS.escape(chosen)}"]`)
-    ) {
-      showRow(main.current, chosen, placeOf.current, (row) => row.focus({ preventScroll: true }));
-      return;
-    }
-    (
-      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
-      main.current?.querySelector<HTMLElement>('[role="row"][aria-selected]') ??
-      main.current
-    )?.focus();
+    const first = order[0];
+    const key = chosen !== undefined && byKey.has(chosen) ? chosen : first && entryKey(first);
+    // Not the first row drawn: those are of where the place left was scrolled to.
+    if (key === undefined) main.current?.focus();
+    else
+      showRow(
+        main.current,
+        key,
+        (one) => placeOf.current?.(one),
+        (row) => row.focus({ preventScroll: true }),
+      );
   }, [travels]);
 
   // `selected`, controlled: while it differs from the choice, the explorer goes to it and chooses it.
@@ -830,6 +858,7 @@ function ResourceExplorer<R extends Resource>({
     const row = main.current?.querySelector(`[data-key="${CSS.escape(key)}"]`);
     if (!row && !placeOf.current?.(key)) return;
     reveal.current = undefined;
+    letGo.current?.();
     showRow(main.current, key, placeOf.current);
   }, [order, chosen, view, state.reveal]);
 
@@ -1082,7 +1111,7 @@ function ResourceExplorer<R extends Resource>({
       ref: main,
       onScroll: (event) => {
         markScrolled(event.currentTarget);
-        setScrollTop(event.currentTarget.scrollTop);
+        if (!letGo.current) setScrollTop(event.currentTarget.scrollTop);
       },
     },
     ...chrome,

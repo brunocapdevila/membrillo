@@ -12,14 +12,77 @@ import {
   Size,
   TableLayout,
   Virtualizer,
-  type VirtualizerProps,
 } from "react-aria-components";
 
 /** Where an entry is among the entries, drawn or not; nothing when it is not among them. */
 export type RowPlace = (key: Key) => { top: number; bottom: number } | undefined;
 
-/** The list's header scrolls away with its rows, as a table's does; the layout would keep it. */
+/**
+ * How tall an entry not drawn yet is taken to be: as the first ones measured are, on average. Settled
+ * by them, not by each one after: what is above the place scrolled to is mostly not measured, and
+ * would move under the person at every change. Asked again of other entries, or in another width.
+ */
+class Estimate {
+  height: number;
+  #heights = new Map<Key, number>();
+  #settled = false;
+  constructor(height: number) {
+    this.height = height;
+  }
+  measured(entry: Key, height: number) {
+    if (!this.#settled) this.#heights.set(entry, Math.max(height, this.#heights.get(entry) ?? 0));
+  }
+  /** Taken from what was measured since it was `renewed`, when something was. */
+  settle(renewed: boolean) {
+    if (this.#heights.size > 0) {
+      const all = [...this.#heights.values()];
+      this.height = all.reduce((sum, one) => sum + one, 0) / all.length;
+      this.#heights.clear();
+      this.#settled = true;
+    }
+    if (renewed) this.#settled = false;
+    return this.height;
+  }
+}
+
+/** A tree's rows are one height, the density's: 22 px in the stock theme. */
+class TreeRowsLayout extends ListLayout<object> {
+  #estimate = new Estimate(22);
+  #of: unknown;
+  override updateItemSize(key: Key, size: Size) {
+    this.#estimate.measured(key, size.height);
+    return super.updateItemSize(key, size);
+  }
+  override update(context: Parameters<ListLayout<object>["update"]>[0]) {
+    const { collection } = this.virtualizer!;
+    this.estimatedRowSize = this.#estimate.settle(
+      context.sizeChanged === true || this.#of !== collection,
+    );
+    this.#of = collection;
+    super.update(context);
+  }
+}
+
+/** A list's rows: 28 px, taller with a description. */
 class ListRowsLayout extends TableLayout<object> {
+  #estimate = new Estimate(28);
+  #of: unknown;
+  override updateItemSize(key: Key, size: Size) {
+    const cell = this.virtualizer?.collection.getItem(key);
+    // A row is as tall as its tallest cell; a kind's heading, one cell across, is no row.
+    if (cell?.type === "cell" && cell.parentKey != null && (cell.props?.colSpan ?? 1) === 1)
+      this.#estimate.measured(cell.parentKey, size.height);
+    return super.updateItemSize(key, size);
+  }
+  override update(context: Parameters<TableLayout<object>["update"]>[0]) {
+    const { collection } = this.virtualizer!;
+    this.estimatedRowSize = this.#estimate.settle(
+      context.sizeChanged === true || this.#of !== collection,
+    );
+    this.#of = collection;
+    super.update(context);
+  }
+  /** The header scrolls away with its rows, as a table's does; the layout would keep it. */
   protected override buildTableHeader() {
     const header = super.buildTableHeader();
     header.layoutInfo.isSticky = false;
@@ -30,27 +93,20 @@ class ListRowsLayout extends TableLayout<object> {
 /** As narrow as a tile goes (4.5rem), and as tall as one is then, till one is measured. */
 const tile = new Size(72, 86);
 
-/** A tree's rows are one height, the density's: the last measured stands for those not drawn yet. */
-class TreeRowsLayout extends ListLayout<object> {
-  override updateItemSize(key: Key, size: Size) {
-    this.estimatedRowSize = size.height;
-    return super.updateItemSize(key, size);
-  }
-}
-
-/**
- * Tiles are as tall as their width and their words make them: the last measured stands for those
- * not drawn yet, so a jump far down (End, one revealed) lands where the tile is.
- */
+/** Tiles are as tall as their width and their words make them. */
 class TilesLayout extends GridLayout<object> {
-  #height = tile.height;
+  #estimate = new Estimate(tile.height);
+  #of: unknown;
   override updateItemSize(key: Key, size: Size) {
-    this.#height = size.height;
+    this.#estimate.measured(key, size.height);
     return super.updateItemSize(key, size);
   }
   override update(context: Parameters<GridLayout<object>["update"]>[0]) {
-    const height = this.#height;
-    for (const key of this.virtualizer?.collection.getKeys() ?? []) {
+    const { collection } = this.virtualizer!;
+    const height = this.#estimate.settle(context.sizeChanged === true || this.#of !== collection);
+    this.#of = collection;
+    // The layout keeps what it once took a tile for: told again for those not measured.
+    for (const key of collection.getKeys()) {
       const info = this.getLayoutInfo(key);
       if (info?.estimatedSize) info.rect.height = height;
     }
@@ -65,36 +121,26 @@ class TilesLayout extends GridLayout<object> {
   }
 }
 
-// Heights are what a row is until it is drawn and measured: the stock theme's.
-interface Kind<O> {
-  make: () => Exclude<VirtualizerProps<O>["layout"], new () => unknown>;
-  options: O;
-}
-const kindOf = <O,>(kind: Kind<O>) => kind as Kind<object>;
-const kinds = {
-  tree: kindOf({ make: () => new TreeRowsLayout(), options: { estimatedRowHeight: 22 } }),
-  list: kindOf({
-    make: () => new ListRowsLayout(),
-    options: { estimatedRowHeight: 28, estimatedHeadingHeight: 24 },
-  }),
-  grid: kindOf({
-    make: () => new TilesLayout(),
-    options: {},
-  }),
+const layouts: Record<
+  "tree" | "list" | "grid",
+  () => TreeRowsLayout | ListRowsLayout | TilesLayout
+> = {
+  tree: () => new TreeRowsLayout(),
+  list: () => new ListRowsLayout({ estimatedHeadingHeight: 24 }),
+  grid: () => new TilesLayout(),
 };
 
-/** A view's collection (its `children`), only what is in sight of it drawn; `placeOf` is given where each entry is. */
+/** A view's collection (its `children`), only what is in sight of it drawn (another view is another one: give it a `key`); `placeOf` is given where each entry is. */
 export function ExplorerRows({
   view,
   placeOf,
   children,
 }: {
-  view: keyof typeof kinds;
+  view: keyof typeof layouts;
   placeOf: RefObject<RowPlace | undefined>;
   children: ReactNode;
 }) {
-  const { make, options } = kinds[view];
-  const [layout] = useState(make);
+  const [layout] = useState<TreeRowsLayout | ListRowsLayout | TilesLayout>(layouts[view]);
   useLayoutEffect(() => {
     placeOf.current = (key) => {
       const rect = layout.getLayoutInfo(key)?.rect;
@@ -104,11 +150,7 @@ export function ExplorerRows({
       placeOf.current = undefined;
     };
   }, [layout, placeOf]);
-  return (
-    <Virtualizer layout={layout} layoutOptions={options}>
-      {children}
-    </Virtualizer>
-  );
+  return <Virtualizer layout={layout}>{children}</Virtualizer>;
 }
 
 /** How many frames an entry far off is looked for: each brings what is around it closer to measured. */
@@ -133,7 +175,12 @@ export function showRow(
     return;
   }
   const place = placeOf?.(key);
-  if (!place || left === 0) return;
+  if (left === 0) return;
+  // No place yet: its entries come a draw later.
+  if (!place) {
+    requestAnimationFrame(() => showRow(content, key, placeOf, then, left - 1));
+    return;
+  }
   if (place.top < content.scrollTop) content.scrollTop = place.top;
   else content.scrollTop = place.bottom - content.clientHeight / 2;
   requestAnimationFrame(() => showRow(content, key, placeOf, then, left - 1));

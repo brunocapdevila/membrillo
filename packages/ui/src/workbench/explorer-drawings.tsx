@@ -352,7 +352,7 @@ function renderTree<R extends Resource>(drawing: ExplorerDrawing<R>) {
     ...node.resources.map(resourceRow),
   ];
   return (
-    <ExplorerRows view="tree" placeOf={drawing.placeOf}>
+    <ExplorerRows key="tree" view="tree" placeOf={drawing.placeOf}>
       <Tree
         {...collection}
         dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
@@ -469,6 +469,9 @@ function ListResourceRowView<R extends Resource>({
 }
 const ListResourceRow = memo(ListResourceRowView) as typeof ListResourceRowView;
 
+/** The narrowest each of the list's columns goes, in px. */
+const columnMin = { picture: 44, name: 256, kind: 80, where: 160, modified: 170 };
+
 function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   const {
     entries,
@@ -493,6 +496,13 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
   // Grouped, the headings say each row's kind: no column for it.
   const kinded = !grouped;
   const columns = (pictured ? 1 : 0) + (kinded ? 1 : 0) + (filtered ? 1 : 0) + 2;
+  // As wide as its columns at their narrowest: what is in sight is told from the table's own width.
+  const minWidth =
+    (pictured ? columnMin.picture : 0) +
+    columnMin.name +
+    (kinded ? columnMin.kind : 0) +
+    (filtered ? columnMin.where : 0) +
+    columnMin.modified;
   const { picture, keyboardDrag } = parts;
   const folderRow = (entry: Entry<R>) => (
     <Row
@@ -530,7 +540,7 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
       />
     );
   return (
-    <ExplorerRows view="list" placeOf={drawing.placeOf}>
+    <ExplorerRows key="list" view="list" placeOf={drawing.placeOf}>
       <Table
         {...collection}
         // A heading folds its kind: it is never selected.
@@ -538,15 +548,21 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
         disabledBehavior="selection"
         dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
         className={css.list}
+        style={{ minWidth }}
         onRowAction={(key) =>
           isGroupKey(key) ? toggleGroup(String(key).slice(groupPrefix.length)) : act(key)
         }
       >
         <TableHeader>
           {pictured ? (
-            <Column className={css.listHead} aria-label="Picture" width={44} minWidth={44} />
+            <Column
+              className={css.listHead}
+              aria-label="Picture"
+              width={columnMin.picture}
+              minWidth={columnMin.picture}
+            />
           ) : null}
-          <Column isRowHeader className={css.listHead} width="3fr" minWidth={256}>
+          <Column isRowHeader className={css.listHead} width="3fr" minWidth={columnMin.name}>
             Name
           </Column>
           {kinded ? (
@@ -555,11 +571,11 @@ function renderList<R extends Resource>(drawing: ExplorerDrawing<R>) {
             </Column>
           ) : null}
           {filtered ? (
-            <Column className={css.listHead} width="2fr" minWidth={160}>
+            <Column className={css.listHead} width="2fr" minWidth={columnMin.where}>
               Where
             </Column>
           ) : null}
-          <Column className={css.listHead} width={170}>
+          <Column className={css.listHead} width={columnMin.modified}>
             Modified
           </Column>
         </TableHeader>
@@ -666,7 +682,7 @@ function renderGrid<R extends Resource>(drawing: ExplorerDrawing<R>) {
   } = drawing;
   const { picture, keyboardDrag } = parts;
   return (
-    <ExplorerRows view="grid" placeOf={drawing.placeOf}>
+    <ExplorerRows key="grid" view="grid" placeOf={drawing.placeOf}>
       <GridList
         {...collection}
         dragAndDropHooks={onMove ? dragAndDropHooks : undefined}
