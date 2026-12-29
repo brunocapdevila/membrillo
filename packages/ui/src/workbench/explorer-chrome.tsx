@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import {
   Button,
   ChevronIcon,
@@ -38,7 +38,7 @@ import {
   type KindChoice,
   type ShelfState,
 } from "./explorer.ts";
-import type { ExplorerViewDefinition } from "./explorer-model.ts";
+import type { ExplorerModel, ExplorerViewDefinition } from "./explorer-model.ts";
 import { ExplorerEdge, sideKey, usePanelWidth } from "./explorer-edge.tsx";
 import * as css from "@membrillo/design/styles/workbench-explorer";
 const dragType = "application/x-milundo-resource";
@@ -54,9 +54,8 @@ interface ChromeProps<R extends Resource> {
   view: string;
   views: readonly ExplorerViewDefinition[];
   setView: (id: string) => void;
-  filter: string;
+  model: ExplorerModel;
   autoFocusFilter: boolean;
-  onFilterChange: (value: string) => void;
   /** The kinds the filter keeps, every kind when none. */
   kinds: readonly string[];
   /** The kinds there are, each with its count and the icon the app gives it. */
@@ -274,7 +273,13 @@ function ViewPicker<R extends Resource>(props: ChromeProps<R>) {
   );
 }
 function Search<R extends Resource>(props: ChromeProps<R>) {
-  const { filter, autoFocusFilter, onFilterChange } = props;
+  const { model, autoFocusFilter } = props;
+  // The model's own words, not those drawn: a letter shows as it is typed, what it finds after.
+  const filter = useSyncExternalStore(
+    model.subscribe,
+    () => model.snapshot().filter,
+    () => model.snapshot().filter,
+  );
   return (
     <>
       <SearchField
@@ -283,7 +288,8 @@ function Search<R extends Resource>(props: ChromeProps<R>) {
         aria-label="Filter"
         placeholder="Filter"
         value={filter}
-        onChange={onFilterChange}
+        // Filtering keeps what was chosen: shown again once nothing filters.
+        onChange={model.filter}
       />
       <KindFilter {...props} />
     </>

@@ -30,7 +30,6 @@ import {
   useDragAndDrop,
 } from "react-aria-components";
 import {
-  useSyncExternalStore,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
@@ -79,6 +78,7 @@ import {
 } from "./explorer.ts";
 
 import { createExplorerModel, type ExplorerModel } from "./explorer-model.ts";
+import { useExplorerState } from "./explorer-state.ts";
 import { useDialogDrag } from "./dialog-drag.ts";
 
 export { useExplorer, type ExplorerContextValue } from "./explorer-context.ts";
@@ -401,7 +401,7 @@ function ResourceExplorer<R extends Resource>({
       : { kind: "favorites" });
   const [ownedModel] = useState(() => createExplorerModel({ start: first, resume }));
   const model = suppliedModel ?? ownedModel;
-  const state = useSyncExternalStore(model.subscribe, model.snapshot, model.snapshot);
+  const state = useExplorerState(model);
   const travels = state.travels;
   const setTravels = (travels: Travels) => model.update({ travels });
   const ownView = state.view;
@@ -676,6 +676,8 @@ function ResourceExplorer<R extends Resource>({
 
   useLayoutEffect(() => {
     const content = main.current;
+    // The model's own: a scroll since the last drawing was told to nobody.
+    const { scrollTop } = model.snapshot();
     // Collections arrive asynchronously; restore again when their rows become available.
     // The scroll handler owns changes made by the person (noted in the model as they come).
     if (content) content.scrollTop = scrollTop;
@@ -712,7 +714,7 @@ function ResourceExplorer<R extends Resource>({
       filter,
       kinds,
       expanded: [...open].map(String),
-      scrollTop,
+      scrollTop: model.snapshot().scrollTop,
       selection: state.selection,
       viewState: state.viewState,
     };
@@ -1019,7 +1021,7 @@ function ResourceExplorer<R extends Resource>({
     travel,
     view,
     setView,
-    filter,
+    model,
     autoFocusFilter,
     onMove,
     resources,
@@ -1038,8 +1040,6 @@ function ResourceExplorer<R extends Resource>({
     enter,
     openLabel,
     views: state.views,
-    // Filtering keeps what was chosen: shown again once nothing filters.
-    onFilterChange: model.filter,
     kinds,
     kindChoices,
     onKindsChange: model.filterKinds,
