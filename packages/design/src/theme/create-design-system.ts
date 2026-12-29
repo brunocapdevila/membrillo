@@ -1,9 +1,4 @@
-import {
-  assignVars,
-  createGlobalTheme,
-  createTheme,
-  globalStyle as anyLayerStyle,
-} from "@vanilla-extract/css";
+import { assignVars, createGlobalTheme, createTheme, globalStyle } from "@vanilla-extract/css";
 import type { GlobalStyleRule } from "@vanilla-extract/css";
 import { vars } from "./contract.css.ts";
 import { inThemeLayer, layers } from "./layers.ts";
@@ -22,12 +17,12 @@ import {
  */
 
 /** Every rule of a design system is in the `theme` layer, as its tokens are. */
-const globalStyle = (selector: string, rule: Omit<GlobalStyleRule, "@layer">) =>
-  anyLayerStyle(selector, inThemeLayer(rule));
+const themeStyle = (selector: string, rule: Omit<GlobalStyleRule, "@layer">) =>
+  globalStyle(selector, inThemeLayer(rule));
 
 /** Motion stops for those who ask for less of it. */
 function reduceMotion(selector: string) {
-  globalStyle(selector, {
+  themeStyle(selector, {
     "@media": {
       "(prefers-reduced-motion: reduce)": {
         vars: assignVars(vars.motion.duration, { fast: "0ms", normal: "0ms", slow: "0ms" }),
@@ -41,7 +36,7 @@ function reduceMotion(selector: string) {
  * the control sizes say so, and every control sized by them follows.
  */
 function touchTargets(selector: string, controls: Record<"xs" | "sm" | "md" | "lg", string>) {
-  globalStyle(selector, {
+  themeStyle(selector, {
     "@media": {
       "(pointer: coarse)": {
         vars: assignVars(vars.size.control, {
@@ -63,7 +58,7 @@ function touchTargets(selector: string, controls: Record<"xs" | "sm" | "md" | "l
 function nestedDensity(selector: string, { space, size }: Tokens) {
   const classes = Object.values(density).map((name) => `.${name}`);
   const below = `:where(${selector}) :where(${classes.join(", ")})`;
-  globalStyle(below, {
+  themeStyle(below, {
     vars: {
       ...assignVars(vars.space, space),
       ...assignVars(vars.size.control, size.control),
@@ -78,12 +73,12 @@ function nestedDensity(selector: string, { space, size }: Tokens) {
  * its accent, scrollbars its quiet border on the surface they cross. Both inherit, so set once.
  */
 function nativeColours(selector: string) {
-  globalStyle(selector, {
+  themeStyle(selector, {
     accentColor: vars.color.intent.accent.solid,
     scrollbarColor: `${vars.color.borderStrong} transparent`,
   });
   // Thin (its width does not inherit), and weighing nothing: a scroller with its own wins.
-  globalStyle(`:where(${selector}, ${selector} *)`, { scrollbarWidth: "thin" });
+  themeStyle(`:where(${selector}, ${selector} *)`, { scrollbarWidth: "thin" });
 }
 
 /**
@@ -117,13 +112,13 @@ function contrastLevels(selector: string, input: DesignSystemInput) {
     // Weighing what the theme's own rule weighs, and written after it: it wins over its theme,
     // and never over another theme's rule by weight (one with surfaces of its own has no level).
     const on = `:where(.${contrastLevel[level]})`;
-    globalStyle(`${selector}${on}, ${on} ${selector}`, { vars: set });
+    themeStyle(`${selector}${on}, ${on} ${selector}`, { vars: set });
   }
   if (!soft) return;
   const anyLevel = Object.values(contrastLevel)
     .map((name) => `.${name}`)
     .join(", ");
-  globalStyle(`${selector}:where(:not(${anyLevel}, :is(${anyLevel}) *))`, {
+  themeStyle(`${selector}:where(:not(${anyLevel}, :is(${anyLevel}) *))`, {
     "@media": { "(prefers-contrast: less)": { vars: soft } },
   });
 }
@@ -151,7 +146,7 @@ export function createGlobalDesignSystem(
 ) {
   const tokens = resolveTokens(input, themeRefs);
   createGlobalTheme(selector, vars, { "@layer": layers.theme, ...tokens });
-  globalStyle(selector, { colorScheme: "light dark" });
+  themeStyle(selector, { colorScheme: "light dark" });
   reduceMotion(selector);
   touchTargets(selector, tokens.size.control);
   nestedDensity(selector, tokens);
