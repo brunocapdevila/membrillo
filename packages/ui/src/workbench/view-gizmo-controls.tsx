@@ -8,12 +8,12 @@ export interface ViewGizmoControlsProps {
   deep: boolean;
   /** Whether the camera is orthographic (shown as a box), else perspective (a frustum). */
   orthographic: boolean;
-  /** Whether the floor's grid is shown. */
-  floor: boolean;
+  /** Whether the floor's grid is shown, where the row has its button (`onFloor`). */
+  floor?: boolean;
   /** Asked to switch the projection: orthographic when `on`. */
   onProjection: (on: boolean) => void;
-  /** Asked to show the floor or not. */
-  onFloor: (on: boolean) => void;
+  /** Asked to show the floor or not. No floor button unless given: a host may offer it elsewhere. */
+  onFloor?: (on: boolean) => void;
   /** What the floor button's tooltip says it is; "Floor · a grid on the ground" unless said. */
   floorTitle?: string;
   /** What the projection button's tooltip says when the view is flat; "A flat view is seen orthographic" unless said. */
@@ -145,7 +145,7 @@ export function FlyButton({
 export function ViewGizmoControls({
   deep,
   orthographic,
-  floor,
+  floor = false,
   onProjection,
   onFloor,
   floorTitle = "Floor · a grid on the ground",
@@ -168,19 +168,21 @@ export function ViewGizmoControls({
         flatTitle={flatTitle}
         onProjection={onProjection}
       />
-      <TooltipTrigger delay={300}>
-        <Button
-          size="sm"
-          iconOnly
-          aria-label="Floor"
-          aria-pressed={deep && floor}
-          isDisabled={!deep}
-          onPress={() => onFloor(!floor)}
-        >
-          <Drawn path="m3 7 7-4 7 4v6l-7 4-7-4zM3 7l7 4 7-4M10 11v6M6.5 5l7 4v6M13.5 5l-7 4v6M3 10l7 4 7-4" />
-        </Button>
-        <Tooltip>{floorTitle}</Tooltip>
-      </TooltipTrigger>
+      {onFloor && (
+        <TooltipTrigger delay={300}>
+          <Button
+            size="sm"
+            iconOnly
+            aria-label="Floor"
+            aria-pressed={deep && floor}
+            isDisabled={!deep}
+            onPress={() => onFloor(!floor)}
+          >
+            <Drawn path="m3 7 7-4 7 4v6l-7 4-7-4zM3 7l7 4 7-4M10 11v6M6.5 5l7 4v6M13.5 5l-7 4v6M3 10l7 4 7-4" />
+          </Button>
+          <Tooltip>{floorTitle}</Tooltip>
+        </TooltipTrigger>
+      )}
       {fly && <FlyButton {...fly} />}
       {children}
     </div>
