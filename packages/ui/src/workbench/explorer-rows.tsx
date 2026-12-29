@@ -83,7 +83,7 @@ class ListRowsLayout extends TableLayout<object> {
     super.update(context);
   }
   /** The header scrolls away with its rows, as a table's does; the layout would keep it. */
-  protected override buildTableHeader() {
+  protected override buildTableHeader(): ReturnType<TableLayout<object>["buildTableHeader"]> {
     const header = super.buildTableHeader();
     header.layoutInfo.isSticky = false;
     return header;
