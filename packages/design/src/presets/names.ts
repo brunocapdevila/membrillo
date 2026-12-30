@@ -16,6 +16,7 @@ export const presetTitles = {
   blueprint: "Blueprint",
   arcade: "Arcade",
   dusk: "Dusk",
+  amarila: "Amarila",
   oneDark: "One Dark",
   dracula: "Dracula",
   github: "GitHub",

@@ -83,7 +83,7 @@ bundler (`@vanilla-extract/vite-plugin` for Vite). Or skip the code: open **Cust
 live, and **Copy as code**.
 
 Presets ship ready-made: Workbench, Pro, Glyph, Quince, Field guide, Liquid, High contrast, Hardware, Blueprint,
-Arcade, Dusk, and editor classics (One Dark, Dracula, GitHub, Night Owl, Tokyo Night, Catppuccin, Ayu, Nord, Gruvbox,
+Arcade, Dusk, Amarila, and editor classics (One Dark, Dracula, GitHub, Night Owl, Tokyo Night, Catppuccin, Ayu, Nord, Gruvbox,
 Solarized, Rider, Zed). `@membrillo/design/presets/lazy` loads only the one picked.
 
 ## Feature set

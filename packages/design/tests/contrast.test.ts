@@ -109,6 +109,14 @@ describe("contrast", () => {
     expect(sidesOf("oklch(1 0 0)")).toEqual(["oklch(1 0 0)", "oklch(1 0 0)"]);
   });
 
+  it("keeps every text level at AA on amarila's selected rows", () => {
+    const { color } = resolveTokens(presets.amarila);
+    const selected = sidesOf(color.intent.accent.surface);
+    for (const text of [color.fg, color.fgMuted, color.fgSubtle, color.intent.accent.text])
+      for (const side of [0, 1] as const)
+        expect(contrastRatio(sidesOf(text)[side], selected[side])).toBeGreaterThanOrEqual(4.5);
+  });
+
   // The stock system and two others: the guarantees hold for any seeds.
   const systems: [string, DesignSystemInput][] = [
     ["stock", {}],

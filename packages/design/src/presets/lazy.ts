@@ -14,6 +14,7 @@ const loaders: ThemeLoaders<PresetName> = {
   blueprint: () => import("./themes/blueprint.css.ts"),
   arcade: () => import("./themes/arcade.css.ts"),
   dusk: () => import("./themes/dusk.css.ts"),
+  amarila: () => import("./themes/amarila.css.ts"),
   oneDark: () => import("./themes/one-dark.css.ts"),
   dracula: () => import("./themes/dracula.css.ts"),
   github: () => import("./themes/github.css.ts"),
