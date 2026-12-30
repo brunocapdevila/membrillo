@@ -1,3 +1,4 @@
+import { mix } from "../theme/contrast.ts";
 import { lightDark } from "../theme/palette.ts";
 import { elevations, layeredShadow } from "../theme/shadows.ts";
 import type { DesignSystemInput } from "../theme/tokens.ts";
@@ -252,16 +253,27 @@ export const dusk: DesignSystemInput = {
 };
 
 /**
- * Warm cream paper and deep blue ink by day, a blue night by night, and one sunny yellow: the
- * highlight behind blue text in light mode, the accent itself in dark. The status colours are
- * roof-tile red, sun orange, leaf green and teal.
+ * Sunny cream paper and deep blue ink by day, a blue night by night, and one yellow: the
+ * highlight behind blue text in light mode, the accent itself in dark, over a dusky violet where
+ * something is selected. The status colours are roof-tile red, sun orange, leaf green and sky
+ * blue, each one's quiet surface mixed from the paper or the night it lies on.
  */
 const nightInk = "oklch(0.208 0.072 271.7)";
 const doorBlue = "oklch(0.448 0.134 264.9)";
 const lampYellow = "oklch(0.892 0.135 89.3)";
-const sunken = lightDark("oklch(0.935 0.041 85.3)", nightInk);
-const sheet = lightDark("oklch(0.969 0.027 85.7)", "oklch(0.240 0.078 271.9)");
-const lifted = lightDark("oklch(0.989 0.013 86.8)", "oklch(0.275 0.085 272.1)");
+const daySheet = "oklch(0.976 0.024 90)";
+const nightSheet = "oklch(0.240 0.078 271.9)";
+const sunken = lightDark("oklch(0.955 0.038 91)", nightInk);
+const sheet = lightDark(daySheet, nightSheet);
+const lifted = lightDark("oklch(0.987 0.015 90)", "oklch(0.275 0.085 272.1)");
+/** A status colour laid thin on the sheet, day and night: its quiet surface and that one's edge. */
+const washOf = (pigment: string) => ({
+  surface: lightDark(mix(daySheet, pigment, 0.16), mix(nightSheet, pigment, 0.24)),
+  border: lightDark(mix(daySheet, pigment, 0.4), mix(nightSheet, pigment, 0.5)),
+});
+/** Hovered, pressed and held: a warm brown over the paper (blue ink over cream is a grey). */
+const stateOf = (share: number) =>
+  `color-mix(in oklch, ${lightDark("oklch(0.480 0.100 78)", "oklch(0.822 0.047 275.9)")} ${share}%, transparent)`;
 export const amarila: DesignSystemInput = {
   seeds: {
     neutralHue: 272,
@@ -271,29 +283,30 @@ export const amarila: DesignSystemInput = {
     dangerHue: 30,
     warningHue: 60,
     successHue: 146,
-    infoHue: 190,
+    infoHue: 238,
   },
   color: {
     surface: {
       "0": sunken,
       "1": sheet,
       "2": lifted,
-      "3": lightDark("oklch(0.952 0.034 85.5)", "oklch(0.300 0.085 272.1)"),
-      "4": lightDark("oklch(0.938 0.040 85.3)", "oklch(0.325 0.085 272.1)"),
-      "5": lightDark("oklch(0.924 0.045 85.3)", "oklch(0.350 0.085 272.1)"),
+      "3": lightDark("oklch(0.964 0.031 90.5)", "oklch(0.300 0.085 272.1)"),
+      "4": lightDark("oklch(0.951 0.038 91)", "oklch(0.325 0.085 272.1)"),
+      "5": lightDark("oklch(0.938 0.044 91)", "oklch(0.350 0.085 272.1)"),
     },
     role: {
-      canvas: lightDark("oklch(0.910 0.050 85.3)", "oklch(0.172 0.056 271.8)"),
+      canvas: lightDark("oklch(0.930 0.048 91)", "oklch(0.172 0.056 271.8)"),
       well: sunken,
       panel: sheet,
       raised: lifted,
     },
-    overlay: lightDark("oklch(0.998 0.004 87)", "oklch(0.375 0.085 272.1)"),
+    state: { hover: stateOf(10), pressed: stateOf(17), held: stateOf(24) },
+    overlay: lightDark("oklch(0.993 0.012 90)", "oklch(0.375 0.085 272.1)"),
     fg: lightDark("oklch(0.292 0.086 270.4)", "oklch(0.957 0.028 86.6)"),
-    fgMuted: lightDark("oklch(0.450 0.070 273.2)", "oklch(0.822 0.047 275.9)"),
-    fgSubtle: lightDark("oklch(0.510 0.065 273.2)", "oklch(0.745 0.055 275.9)"),
-    border: lightDark("oklch(0.865 0.045 85.3)", "oklch(0.375 0.080 272.1)"),
-    borderStrong: lightDark("oklch(0.780 0.055 85.3)", "oklch(0.460 0.080 272.1)"),
+    fgMuted: lightDark("oklch(0.440 0.070 273.2)", "oklch(0.840 0.047 275.9)"),
+    fgSubtle: lightDark("oklch(0.490 0.065 273.2)", "oklch(0.785 0.050 275.9)"),
+    border: lightDark("oklch(0.880 0.050 89)", "oklch(0.375 0.080 272.1)"),
+    borderStrong: lightDark("oklch(0.790 0.065 87)", "oklch(0.460 0.080 272.1)"),
     focusRing: lightDark("oklch(0.585 0.127 251.2)", lampYellow),
     intent: {
       accent: {
@@ -302,9 +315,13 @@ export const amarila: DesignSystemInput = {
         solidHover: lightDark("oklch(0.408 0.130 265.5)", "oklch(0.925 0.105 90)"),
         solidActive: lightDark("oklch(0.368 0.122 266.5)", "oklch(0.833 0.153 89.1)"),
         onSolid: lightDark("oklch(0.989 0.013 86.8)", nightInk),
-        surface: lightDark("oklch(0.915 0.100 91)", "oklch(0.400 0.120 270)"),
-        border: lightDark("oklch(0.833 0.153 89.1)", "oklch(0.560 0.090 89)"),
+        surface: lightDark("oklch(0.890 0.135 90)", "oklch(0.390 0.110 303)"),
+        border: lightDark("oklch(0.800 0.150 86)", "oklch(0.560 0.120 303)"),
       },
+      danger: washOf("oklch(0.602 0.186 33.2)"),
+      warning: washOf("oklch(0.754 0.165 62.8)"),
+      success: washOf("oklch(0.637 0.155 146)"),
+      info: washOf("oklch(0.660 0.130 238)"),
     },
   },
   radius: { sm: "4px", md: "8px", lg: "12px", xl: "18px" },
