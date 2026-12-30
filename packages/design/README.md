@@ -30,7 +30,7 @@ import { buttonFill } from "@membrillo/design/theme";
 export const pill = style({ vars: buttonFill({ ground: "#1b1a17", ink: "#fffdf8" }) });
 ```
 
-On an element around several, it fills all the solid ones in it.
+Hovered and pressed, the fill gets a little darker, as the theme's do, or lighter where it is near black. Light text that holds 4.5:1 at rest holds it in both; start dark text on a middling fill from 7:1. On an element around several buttons, it fills all the solid ones in it.
 
 ## Corners
 

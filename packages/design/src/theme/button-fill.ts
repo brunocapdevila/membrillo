@@ -12,21 +12,28 @@ export const buttonFillVars = {
   ink: "--membrillo-button-ink",
 } as const;
 
-/** How far towards its text a fill goes as the button is hovered, and pressed. */
-const towardsInk = { hovered: "12%", pressed: "20%" };
+/** The lightness (OKLCH) under which a fill gets lighter, darker being hard to see. */
+const nearBlack = 0.35;
+
+/** `ground` moved by `step` of lightness: darker, as the theme's fills, or lighter from near black. */
+const moved = (ground: string, step: number) =>
+  `oklch(from ${ground} calc(l + clamp(${-step}, (${nearBlack} - l) * 1000, ${step})) c h)`;
 
 /**
  * The `vars` of a style (or a `style` attribute) that fills the solid buttons in it, or the one it
- * is on, with `ground` under text of `ink`: `style({ vars: buttonFill({ ground, ink }) })`. The
- * contrast of the two is the app's to keep: hovered and pressed, the fill goes a little towards
- * the text, so start from more than 4.5:1.
+ * is on, with `ground` under text of `ink`: `style({ vars: buttonFill({ ground, ink }) })`.
+ * Hovered and pressed, light text keeps its 4.5:1 where the fill has it at rest; dark text on a
+ * fill of middle lightness loses a little, so start it from 7:1.
  */
-export const buttonFill = ({ ground, ink }: { ground: string; ink: string }) => {
-  const mixed = (share: string) => `color-mix(in oklab, ${ground}, ${ink} ${share})`;
-  return {
-    [buttonFillVars.ground]: ground,
-    [buttonFillVars.hovered]: mixed(towardsInk.hovered),
-    [buttonFillVars.pressed]: mixed(towardsInk.pressed),
-    [buttonFillVars.ink]: ink,
-  };
-};
+export const buttonFill = ({
+  ground,
+  ink,
+}: {
+  ground: string;
+  ink: string;
+}): Record<string, string> => ({
+  [buttonFillVars.ground]: ground,
+  [buttonFillVars.hovered]: moved(ground, 0.06),
+  [buttonFillVars.pressed]: moved(ground, 0.1),
+  [buttonFillVars.ink]: ink,
+});

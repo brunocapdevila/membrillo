@@ -86,7 +86,7 @@ export function ButtonsPage() {
       </Example>
       <Example
         title="A colour of your own"
-        note="buttonFill gives a solid button its fill and its text: hovered and pressed follow from them."
+        note="buttonFill gives a solid button its fill and its text: hovered and pressed follow."
       >
         <Button intent="primary" className={css.inkButton}>
           Sign in
