@@ -1,4 +1,4 @@
-import { memo, type ReactNode, type RefObject } from "react";
+import { memo, type PointerEvent, type ReactNode, type RefObject } from "react";
 import {
   Button as AriaButton,
   ButtonContext,
@@ -35,6 +35,20 @@ import * as css from "@membrillo/design/styles/workbench-explorer";
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const nameOf = (entry: Entry) => (entry.kind === "folder" ? entry.name : entry.resource.name);
 const ownDoubleClick = (event: { stopPropagation(): void }) => event.stopPropagation();
+/**
+ * A press on a list's row leaves the focus on the row. The browser would focus the cell, react-aria
+ * then the first button in it, and Chrome drops the drag the press was the start of when the focus
+ * moves: a resource could not be dragged by its name.
+ */
+const focusStaysOnRow = (event: PointerEvent) => {
+  const cell = (event.target as Element).closest('[role="rowheader"], [role="gridcell"]');
+  const tabIndex = cell?.getAttribute("tabindex");
+  if (!cell || tabIndex == null) return;
+  cell.removeAttribute("tabindex");
+  requestAnimationFrame(() => {
+    if (!cell.hasAttribute("tabindex")) cell.setAttribute("tabindex", tabIndex);
+  });
+};
 interface ExplorerDrawing<R extends Resource> {
   order: readonly Entry<R>[];
   entries: readonly Entry<R>[];
@@ -450,7 +464,13 @@ function ListResourceRowView<R extends Resource>({
 }) {
   const piece = { resource, parts, starred, selection, carrying, unfolded, carried };
   return (
-    <Row id={resource.key} textValue={resource.name} className={css.listRow} {...menuHost}>
+    <Row
+      id={resource.key}
+      textValue={resource.name}
+      className={css.listRow}
+      onPointerDown={focusStaysOnRow}
+      {...menuHost}
+    >
       {pictured ? (
         <Cell className={css.cell}>
           <RowPiece draw={listPicture} {...piece} />

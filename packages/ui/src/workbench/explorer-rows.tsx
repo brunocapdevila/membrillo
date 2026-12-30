@@ -6,9 +6,12 @@
  */
 import { type ReactNode, type RefObject, useLayoutEffect, useState } from "react";
 import {
+  type DropTarget,
   GridLayout,
   type Key,
+  type Layout,
   ListLayout,
+  Rect,
   Size,
   TableLayout,
   Virtualizer,
@@ -47,6 +50,19 @@ class Estimate {
   }
 }
 
+/**
+ * What a drop at a place of the entries' own box is on: the entry there, whole. Theirs to say, not
+ * the layouts': those add how far the box is scrolled, which the place holds already (it is the
+ * explorer that scrolls, round the box), and look between entries, where nothing is dropped here.
+ */
+function entryAt(layout: Layout<object>, x: number, y: number): DropTarget {
+  const point = new Rect(x, y, 1, 1);
+  const entry = layout
+    .getVisibleLayoutInfos(point)
+    .find(({ type, rect }) => (type === "item" || type === "row") && rect.intersects(point));
+  return entry ? { type: "item", key: entry.key, dropPosition: "on" } : { type: "root" };
+}
+
 /** A tree's rows are one height, the density's: 22 px in the stock theme. */
 class TreeRowsLayout extends ListLayout<object> {
   #estimate = new Estimate(22);
@@ -62,6 +78,9 @@ class TreeRowsLayout extends ListLayout<object> {
     );
     this.#of = collection;
     super.update(context);
+  }
+  override getDropTargetFromPoint(x: number, y: number): DropTarget {
+    return entryAt(this, x, y);
   }
 }
 
@@ -83,6 +102,9 @@ class ListRowsLayout extends TableLayout<object> {
     );
     this.#of = collection;
     super.update(context);
+  }
+  override getDropTargetFromPoint(x: number, y: number): DropTarget {
+    return entryAt(this, x, y);
   }
   /** The header scrolls away with its rows, as a table's does; the layout would keep it. */
   protected override buildTableHeader(): ReturnType<TableLayout<object>["buildTableHeader"]> {
@@ -120,6 +142,10 @@ class TilesLayout extends GridLayout<object> {
         minSpace: new Size(0, 0),
       },
     });
+  }
+  override getDropTargetFromPoint(x: number, y: number): DropTarget {
+    const mirrored = this.direction === "rtl" && this.numColumns > 1;
+    return entryAt(this, mirrored ? this.getContentSize().width - x : x, y);
   }
 }
 
