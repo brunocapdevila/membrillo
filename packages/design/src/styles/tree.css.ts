@@ -44,6 +44,22 @@ const marked = `:is(${under("layout", "threaded")}, ${under("layout", "markers")
 const lined = `[data-layout]:not([data-layout="flat"])`;
 const guided = `${tree}${lined}`;
 
+/** A row's icon in its mark's place (`TreeItem`'s `icon`): the guide line stops short of it. */
+export const treeMark = style({
+  position: "relative",
+  display: "grid",
+  placeItems: "center",
+  flexShrink: 0,
+  width: markWidth,
+  height: markWidth,
+  padding: 0,
+  color: "inherit",
+  background: "transparent",
+  border: "none",
+});
+/** Half of what an icon, as tall as the text, takes out of the line it is on: a little more than itself. */
+const cut = `calc(0.5em + ${vars.space["0.5"]})`;
+
 /** One row; React Aria sets `--tree-item-level`, so rows indent by depth. */
 export const treeItem = style([
   forcedSelected("&[data-selected], &[aria-pressed=true]"),
@@ -79,6 +95,14 @@ export const treeItem = style([
         width: `calc(${lines} * ${step})`,
         backgroundImage: `repeating-linear-gradient(to right, ${vars.color.border} 0 ${vars.border.thin}, transparent ${vars.border.thin} ${step})`,
         pointerEvents: "none",
+      },
+      // Threaded, an icon is on the last of these lines, which is cut there: no ground painted
+      // behind the icon, that would have to match whatever the tree lies on.
+      [`${under("layout", "threaded")} &:has(${treeMark})::before`]: {
+        maskImage: `linear-gradient(#000, #000), linear-gradient(#000 calc(50% - ${cut}), transparent 0 calc(50% + ${cut}), #000 0)`,
+        maskSize: `calc(100% - ${step}) 100%, ${step} 100%`,
+        maskPosition: "left, right",
+        maskRepeat: "no-repeat",
       },
       // Hover: the lines only while the pointer is over the tree.
       [`${under("guide", "hover")}:not(:hover) &::before`]: { content: "none" },
