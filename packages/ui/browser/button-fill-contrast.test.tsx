@@ -52,14 +52,18 @@ it.each([
   { ground: "#1d4ed8", ink: "#ffffff" },
   { ground: "#767676", ink: "#ffffff" },
   // Either side of where a fill turns from lighter to darker.
-  { ground: "oklch(0.349 0.05 260)", ink: "#ffffff" },
-  { ground: "oklch(0.351 0.05 260)", ink: "#ffffff" },
+  { ground: "oklch(0.249 0.05 260)", ink: "#ffffff" },
+  { ground: "oklch(0.251 0.05 260)", ink: "#ffffff" },
   { ground: "#1b1a17", ink: "#fffdf8" },
   { ground: "#fffdf8", ink: "#1b1a17" },
   { ground: "light-dark(#1b1a17, #fffdf8)", ink: "light-dark(#fffdf8, #1b1a17)" },
   { ground: "#f59e0b", ink: "#1b1a17" },
-  // Black at 7:1, the least said for dark text.
+  // At 7:1, the least said for dark text and for text on near black.
+  { ground: "#000000", ink: "#959595" },
+  { ground: "oklch(0.249 0 0)", ink: "#aeaeae" },
   { ground: "#959595", ink: "#000000" },
+  // Light text that is not white, on a dark fill.
+  { ground: "#333333", ink: "#a0a0a0" },
 ])("keeps $ink on $ground at 4.5:1 or more, hovered and pressed", async (colors) => {
   const button = await drawButton(buttonFill(colors));
   const rest = contrast(button);
@@ -76,4 +80,27 @@ it.each([
   expect(rest, measured).toBeGreaterThanOrEqual(4.5);
   expect.soft(hovered, measured).toBeGreaterThanOrEqual(4.5);
   expect.soft(pressed, measured).toBeGreaterThanOrEqual(4.5);
+});
+
+/** A computed colour as the sRGB bytes a canvas paints it in. */
+function bytes(color: string) {
+  const context = document.createElement("canvas").getContext("2d", { colorSpace: "srgb" })!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+
+it("moves a black fill enough to be seen, hovered and pressed", async () => {
+  const button = await drawButton(buttonFill({ ground: "#000000", ink: "#ffffff" }));
+  const rest = bytes(getComputedStyle(button).backgroundColor);
+  button.setAttribute("data-hovered", "true");
+  const hovered = bytes(getComputedStyle(button).backgroundColor);
+  button.removeAttribute("data-hovered");
+  button.setAttribute("data-pressed", "true");
+  const pressed = bytes(getComputedStyle(button).backgroundColor);
+  const apart = (a: number[], b: number[]) =>
+    Math.max(...a.map((byte, channel) => Math.abs(byte - b[channel]!)));
+  const measured = [rest, hovered, pressed].join(" / ");
+  expect.soft(apart(rest, hovered), measured).toBeGreaterThanOrEqual(8);
+  expect.soft(apart(hovered, pressed), measured).toBeGreaterThanOrEqual(8);
 });

@@ -12,18 +12,24 @@ export const buttonFillVars = {
   ink: "--membrillo-button-ink",
 } as const;
 
-/** The lightness (OKLCH) under which a fill gets lighter, darker being hard to see. */
-const nearBlack = 0.35;
+/** The lightness (OKLCH) under which a fill gets lighter: darker would not show. */
+const nearBlack = 0.25;
 
-/** `ground` moved by `step` of lightness: darker, as the theme's fills, or lighter from near black. */
-const moved = (ground: string, step: number) =>
-  `oklch(from ${ground} calc(l + clamp(${-step}, (${nearBlack} - l) * 1000, ${step})) c h)`;
+/**
+ * `ground` moved by `step` of lightness: darker, as the theme's fills, or lighter from near black,
+ * to `least` at least, since a step up from black itself is not seen.
+ */
+const moved = (ground: string, step: number, least: number) => {
+  const dark = `clamp(0, (${nearBlack} - l) * 1000, 1)`;
+  const lighter = `max(l + ${step}, ${least})`;
+  return `oklch(from ${ground} calc(l - ${step} + ${dark} * (${lighter} - l + ${step})) c h)`;
+};
 
 /**
  * The `vars` of a style (or a `style` attribute) that fills the solid buttons in it, or the one it
  * is on, with `ground` under text of `ink`: `style({ vars: buttonFill({ ground, ink }) })`.
- * Hovered and pressed, light text keeps its 4.5:1 where the fill has it at rest; dark text on a
- * fill of middle lightness loses a little, so start it from 7:1.
+ * Start the two from 7:1 and they hold 4.5:1 hovered and pressed; light text on a fill that is not
+ * near black can start from 4.5:1, its fill only getting darker.
  */
 export const buttonFill = ({
   ground,
@@ -33,7 +39,7 @@ export const buttonFill = ({
   ink: string;
 }): Record<string, string> => ({
   [buttonFillVars.ground]: ground,
-  [buttonFillVars.hovered]: moved(ground, 0.06),
-  [buttonFillVars.pressed]: moved(ground, 0.1),
+  [buttonFillVars.hovered]: moved(ground, 0.06, 0.2),
+  [buttonFillVars.pressed]: moved(ground, 0.1, 0.27),
   [buttonFillVars.ink]: ink,
 });
