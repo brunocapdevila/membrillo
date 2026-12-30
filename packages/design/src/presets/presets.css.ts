@@ -9,6 +9,7 @@ import hardware from "./themes/hardware.css.ts";
 import blueprint from "./themes/blueprint.css.ts";
 import arcade from "./themes/arcade.css.ts";
 import dusk from "./themes/dusk.css.ts";
+import amarila from "./themes/amarila.css.ts";
 import oneDark from "./themes/one-dark.css.ts";
 import dracula from "./themes/dracula.css.ts";
 import github from "./themes/github.css.ts";
@@ -38,6 +39,7 @@ export const presetThemes = {
   blueprint,
   arcade,
   dusk,
+  amarila,
   oneDark,
   dracula,
   github,

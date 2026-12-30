@@ -251,6 +251,65 @@ export const dusk: DesignSystemInput = {
   font: { family: { prose: 'Charter, "Iowan Old Style", Georgia, serif' } },
 };
 
+/**
+ * Warm cream paper and deep blue ink by day, a blue night by night, and one sunny yellow: the
+ * highlight behind blue text in light mode, the accent itself in dark. The status colours are
+ * roof-tile red, sun orange, leaf green and teal.
+ */
+const nightInk = "oklch(0.208 0.072 271.7)";
+const doorBlue = "oklch(0.448 0.134 264.9)";
+const lampYellow = "oklch(0.892 0.135 89.3)";
+const sunken = lightDark("oklch(0.935 0.041 85.3)", nightInk);
+const sheet = lightDark("oklch(0.969 0.027 85.7)", "oklch(0.240 0.078 271.9)");
+const lifted = lightDark("oklch(0.989 0.013 86.8)", "oklch(0.275 0.085 272.1)");
+export const amarila: DesignSystemInput = {
+  seeds: {
+    neutralHue: 272,
+    neutralChroma: 0.04,
+    accentHue: 89,
+    accentChroma: 0.15,
+    dangerHue: 30,
+    warningHue: 60,
+    successHue: 146,
+    infoHue: 190,
+  },
+  color: {
+    surface: {
+      "0": sunken,
+      "1": sheet,
+      "2": lifted,
+      "3": lightDark("oklch(0.952 0.034 85.5)", "oklch(0.300 0.085 272.1)"),
+      "4": lightDark("oklch(0.938 0.040 85.3)", "oklch(0.325 0.085 272.1)"),
+      "5": lightDark("oklch(0.924 0.045 85.3)", "oklch(0.350 0.085 272.1)"),
+    },
+    role: {
+      canvas: lightDark("oklch(0.910 0.050 85.3)", "oklch(0.172 0.056 271.8)"),
+      well: sunken,
+      panel: sheet,
+      raised: lifted,
+    },
+    overlay: lightDark("oklch(0.998 0.004 87)", "oklch(0.375 0.085 272.1)"),
+    fg: lightDark("oklch(0.292 0.086 270.4)", "oklch(0.957 0.028 86.6)"),
+    fgMuted: lightDark("oklch(0.450 0.070 273.2)", "oklch(0.822 0.047 275.9)"),
+    fgSubtle: lightDark("oklch(0.510 0.065 273.2)", "oklch(0.745 0.055 275.9)"),
+    border: lightDark("oklch(0.865 0.045 85.3)", "oklch(0.375 0.080 272.1)"),
+    borderStrong: lightDark("oklch(0.780 0.055 85.3)", "oklch(0.460 0.080 272.1)"),
+    focusRing: lightDark("oklch(0.585 0.127 251.2)", lampYellow),
+    intent: {
+      accent: {
+        text: lightDark(doorBlue, lampYellow),
+        solid: lightDark(doorBlue, lampYellow),
+        solidHover: lightDark("oklch(0.408 0.130 265.5)", "oklch(0.925 0.105 90)"),
+        solidActive: lightDark("oklch(0.368 0.122 266.5)", "oklch(0.833 0.153 89.1)"),
+        onSolid: lightDark("oklch(0.989 0.013 86.8)", nightInk),
+        surface: lightDark("oklch(0.915 0.100 91)", "oklch(0.400 0.120 270)"),
+        border: lightDark("oklch(0.833 0.153 89.1)", "oklch(0.560 0.090 89)"),
+      },
+    },
+  },
+  radius: { sm: "4px", md: "8px", lg: "12px", xl: "18px" },
+};
+
 /** Editor themes' palettes, by name, under membrillo's contrast rules: see `editor-themes.ts`. */
 export const oneDark: DesignSystemInput = fromEditorTheme(editorThemes.oneDark);
 export const dracula: DesignSystemInput = fromEditorTheme(editorThemes.dracula);
@@ -277,6 +336,7 @@ export const presets: Record<PresetName, DesignSystemInput> = {
   blueprint,
   arcade,
   dusk,
+  amarila,
   oneDark,
   dracula,
   github,
