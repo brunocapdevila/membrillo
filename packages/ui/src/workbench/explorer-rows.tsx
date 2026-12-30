@@ -6,9 +6,11 @@
  */
 import { type ReactNode, type RefObject, useLayoutEffect, useState } from "react";
 import {
+  type DropTarget,
   GridLayout,
   type Key,
   ListLayout,
+  Rect,
   Size,
   TableLayout,
   Virtualizer,
@@ -120,6 +122,23 @@ class TilesLayout extends GridLayout<object> {
         minSpace: new Size(0, 0),
       },
     });
+  }
+  /**
+   * The tile under the pointer. The layout's own looks between tiles, in the room they leave, and
+   * finds none where they leave none; nothing is dropped between tiles here, only on one.
+   */
+  override getDropTargetFromPoint(x: number, y: number): DropTarget {
+    const seen = this.virtualizer!.visibleRect;
+    const across = x + seen.x;
+    const mirrored = this.direction === "rtl" && this.numColumns > 1;
+    const point = new Rect(
+      mirrored ? this.getContentSize().width - across : across,
+      y + seen.y,
+      1,
+      1,
+    );
+    const under = this.getVisibleLayoutInfos(point).find((info) => info.rect.intersects(point));
+    return under ? { type: "item", key: under.key, dropPosition: "on" } : { type: "root" };
   }
 }
 
