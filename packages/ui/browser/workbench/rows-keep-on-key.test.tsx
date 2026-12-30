@@ -43,7 +43,7 @@ async function shown(kind: "tree" | "list") {
     return (
       <Tree aria-label="Rows" selectionMode="multiple" dragAndDropHooks={dragAndDropHooks}>
         {ids.map((id) => (
-          <TreeItem key={id} id={id} title={id} icon={<Button slot="drag">≡</Button>} />
+          <TreeItem key={id} id={id} title={id} label={<Button slot="drag">{id}</Button>} />
         ))}
       </Tree>
     );

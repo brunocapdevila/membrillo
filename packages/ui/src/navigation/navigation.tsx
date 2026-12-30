@@ -13,7 +13,7 @@ import {
   toolbar,
 } from "@membrillo/design/styles/toolbar";
 import { useInspectorLook } from "../look/look.ts";
-import { tree, treeChevron, treeItem, treeTrailing } from "@membrillo/design/styles/tree";
+import { tree, treeChevron, treeItem, treeMark, treeTrailing } from "@membrillo/design/styles/tree";
 import {
   createContext,
   useContext,
@@ -219,6 +219,8 @@ const noButtonContext = {};
  * says at its end (`trailing`: a count, a time), pushed right; nest
  * TreeItems inside. `label` stands in the title's place (a field renaming
  * the row), the title still its text for typing ahead and assistive tech.
+ * `icon`, a drawing alone, is the row's mark: in the place of its fold's disc or a leaf's dot, never
+ * beside it, and it folds the row; where the look folds by chevrons it stands after one.
  */
 export function TreeItem({
   title,
@@ -236,19 +238,22 @@ export function TreeItem({
   children?: ReactNode;
 }) {
   const chevron = useInspectorLook().node === "chevron";
+  const marked = icon !== undefined && !chevron;
   return (
     <AriaTreeItem {...props} textValue={title} className={withClass(treeItem, className)}>
       <TreeItemContent>
         {({ hasChildItems }) => (
           <>
             {hasChildItems ? (
-              <AriaButton slot="chevron" className={treeChevron}>
-                {chevron && <ChevronIcon />}
+              <AriaButton slot="chevron" className={marked ? treeMark : treeChevron}>
+                {chevron ? <ChevronIcon /> : icon}
               </AriaButton>
             ) : (
-              <span className={treeChevron} aria-hidden />
+              <span className={marked ? treeMark : treeChevron} aria-hidden>
+                {marked && icon}
+              </span>
             )}
-            {icon}
+            {chevron && icon}
             {label ?? <span>{title}</span>}
             {trailing !== undefined && (
               <ButtonContext.Provider value={noButtonContext}>
