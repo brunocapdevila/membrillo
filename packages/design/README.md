@@ -20,6 +20,18 @@ A style in no layer beats every layered one, so rules for bare elements (`button
 
 `app` is optional: styles in no layer already win. Two rules win from their layer on purpose, being `!important`: `[hidden]` is hidden, and a control focus only landed on draws no ring. One is in no layer: `html body` is visible again once the styles load, for a page that hides it until then.
 
+## A button of your own colour
+
+An app's plain `background` on a button wins over its hovered and pressed ones too, so the button stops answering the pointer. Give a solid button (`primary`, `danger`) its fill instead, and every state follows from it:
+
+```ts
+import { buttonFill } from "@membrillo/design/theme";
+
+export const pill = style({ vars: buttonFill({ ground: "#1b1a17", ink: "#fffdf8" }) });
+```
+
+Hovered and pressed, the fill gets a little darker, as the theme's do, or lighter where it is near black. Start the two colours from a contrast of 7:1 and they hold 4.5:1 in both; light text on a fill that is not near black can start from 4.5:1. On an element around several buttons, it fills all the solid ones in it.
+
 ## Corners
 
 Every rounded corner is drawn in the theme's `corner.shape` (CSS `corner-shape`: stock `squircle`; `round`, `bevel`, any `superellipse(…)`), on every element, where the browser draws it; `corner.scale` multiplies every radius there (stock 1.5, as a squircle's corner reads smaller than a circle's). A theme sets them as any token (`createDesignSystem({ corner: { shape: "round" } })`); one setting `shape` alone gets scale 1, or 1.5 for `squircle`. Circles and capsules (`radius.full`, `50%`) stay round through `roundCorners(radius)`; an app's own does the same. Without `corner-shape`, round corners at the radius given.
