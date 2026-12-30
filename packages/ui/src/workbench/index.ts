@@ -117,12 +117,6 @@ export {
   type WindowState,
 } from "./windows.ts";
 export { Viewport, type ViewportProps } from "./viewport-view.tsx";
-export {
-  FlyButton,
-  type FlyButtonProps,
-  ViewGizmoControls,
-  type ViewGizmoControlsProps,
-} from "./view-gizmo-controls.tsx";
 export { SnapControls, type SnapControlsProps } from "./snap-controls.tsx";
 export {
   CursorMark,

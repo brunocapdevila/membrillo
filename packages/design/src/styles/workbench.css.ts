@@ -792,17 +792,6 @@ export const viewportControls = style({
   fontVariantNumeric: "tabular-nums",
 });
 
-/** The projection and floor buttons beside a 3D view's axes gizmo (`ViewGizmoControls`): the host places the row. */
-export const viewGizmoControls = style({
-  display: "flex",
-  alignItems: "center",
-  gap: "4px",
-});
-// Over a view, whatever is drawn in it: a button there has its own opaque ground, not a tint.
-globalStyle(`${viewGizmoControls} button:not([data-selected], [aria-pressed="true"])`, {
-  background: `linear-gradient(${vars.color.state.hover}, ${vars.color.state.hover}), ${vars.color.role.raised}`,
-});
-
 /** Snapping (`SnapControls`): its magnet and the chevron opening its panel, side by side. */
 export const snapGroup = style({ display: "inline-flex", alignItems: "center" });
 

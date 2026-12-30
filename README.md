@@ -107,7 +107,7 @@ tokens · 23 presets, lazily loaded · an appearance store that keeps a user's t
 **The workbench** (`@membrillo/ui/workbench`, [its guide](packages/ui/docs/workbench.md)): an editor's frame with a
 menu bar, a command palette and keyboard shortcuts over your app's own command registry · dockable panels in tab
 groups that split, dock along edges, float, fold and maximise, their layout saved and restored · floating windows ·
-a pan-and-zoom viewport with gizmo controls · an inspector · a resource explorer (list, grid and columns, places,
+a pan-and-zoom viewport · an inspector · a resource explorer (list, grid and columns, places,
 search, drag and drop) · panel error boundaries and an errors indicator.
 
 Everything else React Aria offers (`Virtualizer`, `Autocomplete`, `useListData`…) is re-exported, so an app reaches it
