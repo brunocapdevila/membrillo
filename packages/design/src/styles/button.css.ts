@@ -1,20 +1,28 @@
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
+import { buttonFillVars } from "../theme/button-fill.ts";
 import { vars } from "../theme/contract.css.ts";
 import { focusRing } from "./focus.ts";
 import { disabled, focusVisible, hovered, pressed, selected } from "./states.ts";
 
 const { intent } = vars.color;
 
-/** A solid fill of one intent, darker as it is hovered and pressed. */
-const solid = (colors: typeof intent.accent) => ({
-  background: colors.solid,
-  borderColor: colors.solid,
-  color: colors.onSolid,
-  selectors: {
-    [hovered]: { background: colors.solidHover, borderColor: colors.solidHover },
-    [pressed]: { background: colors.solidActive, borderColor: colors.solidActive },
-  },
-});
+const own = buttonFillVars;
+
+/** A solid fill of one intent, or the app's own (`buttonFill`), moving as it is hovered and pressed. */
+const solid = (colors: typeof intent.accent) => {
+  const fill = (name: string, theme: string) => {
+    const color = `var(${name}, ${theme})`;
+    return { background: color, borderColor: color };
+  };
+  return {
+    ...fill(own.ground, colors.solid),
+    color: `var(${own.ink}, ${colors.onSolid})`,
+    selectors: {
+      [hovered]: fill(own.hovered, colors.solidHover),
+      [pressed]: fill(own.pressed, colors.solidActive),
+    },
+  };
+};
 
 export const button = recipe({
   base: {

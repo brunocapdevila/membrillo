@@ -1,6 +1,12 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 import "@membrillo/design/base";
-import { concentric, createGlobalDesignSystem, radiusScope, vars } from "@membrillo/design/theme";
+import {
+  buttonFill,
+  concentric,
+  createGlobalDesignSystem,
+  radiusScope,
+  vars,
+} from "@membrillo/design/theme";
 
 // The stock design system on the page; the theme editor overrides it inline.
 createGlobalDesignSystem();
@@ -429,4 +435,9 @@ export const paneText = style({
   padding: vars.space["3"],
   fontSize: vars.font.size.sm,
   color: vars.color.fgMuted,
+});
+
+/** A solid button in the page's ink, not the accent. */
+export const inkButton = style({
+  vars: buttonFill({ ground: vars.color.fg, ink: vars.color.surface["0"] }),
 });

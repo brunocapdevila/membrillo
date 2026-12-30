@@ -1,6 +1,7 @@
 /** Cascade layers: an app's plain class wins over a recipe, a reset in a lower layer does not. */
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
+import { buttonFill } from "@membrillo/design/theme";
 import { Button } from "../src/index.ts";
 
 const cleanups: (() => void)[] = [];
@@ -16,7 +17,7 @@ function firstSheet(css: string) {
   cleanups.push(() => sheet.remove());
 }
 
-async function drawButton() {
+async function drawButton(style?: Record<string, string>) {
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   cleanups.push(() => {
@@ -24,7 +25,7 @@ async function drawButton() {
     host.remove();
   });
   root.render(
-    <Button intent="primary" className="mine">
+    <Button intent="primary" className="mine" style={style}>
       Save
     </Button>,
   );
@@ -39,6 +40,24 @@ it("lets an app's class win over a recipe's own look and its states", async () =
   expect(getComputedStyle(button).backgroundColor).toBe("rgb(1, 2, 3)");
   button.setAttribute("data-pressed", "true");
   expect(getComputedStyle(button).backgroundColor).toBe("rgb(1, 2, 3)");
+});
+
+it("fills a solid button with an app's own colour, its hovered and pressed states too", async () => {
+  firstSheet(".mine { transition: none; }");
+  const stock = await drawButton();
+  const own = await drawButton(buttonFill({ ground: "rgb(0, 0, 0)", ink: "rgb(255, 255, 255)" }));
+  const fills = (button: Element) =>
+    [null, "data-hovered", "data-pressed"].map((state) => {
+      if (state) button.setAttribute(state, "true");
+      const { backgroundColor, borderColor } = getComputedStyle(button);
+      if (state) button.removeAttribute(state);
+      expect(borderColor).toBe(backgroundColor);
+      return backgroundColor;
+    });
+  expect(getComputedStyle(own).color).toBe("rgb(255, 255, 255)");
+  expect(fills(own)[0]).toBe("rgb(0, 0, 0)");
+  // Three fills each, none of them the theme's.
+  expect(new Set([...fills(own), ...fills(stock)]).size).toBe(6);
 });
 
 it("keeps a reset of bare elements, in a layer under it, off the components", async () => {

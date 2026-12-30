@@ -33,6 +33,8 @@ Read this before building an interface with membrillo or changing it.
 - membrillo's styles are in cascade layers, so a class of yours always wins: no `!important`, no `&&`. For the same
   reason a rule for a bare element (`button`, `a`, a reset) goes in a layer under it (`@layer reset, membrillo, app;`
   first in the page), or it restyles the components.
+- A solid button in a colour of the app's own is `buttonFill({ ground, ink })` as a style's `vars`, not a
+  `background`: an app's `background` wins over the hovered and pressed ones too, and the button stops answering.
 - Labels belong on the field (`label`, `description`, `errorMessage`), not in separate text: that is what screen
   readers announce.
 - An editor's shell is `@membrillo/ui/workbench` (`Workbench`, `DockView`, `MenuBar`, `CommandPalette`…). Its menus,

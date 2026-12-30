@@ -85,6 +85,14 @@ export function ButtonsPage() {
         ))}
       </Example>
       <Example
+        title="A colour of your own"
+        note="buttonFill gives a solid button its fill and its text: hovered and pressed follow from them."
+      >
+        <Button intent="primary" className={css.inkButton}>
+          Sign in
+        </Button>
+      </Example>
+      <Example
         title="Icon only, disabled, pressed"
         note="An icon-only button needs an aria-label; a ghost button with aria-pressed is a toggle."
       >
