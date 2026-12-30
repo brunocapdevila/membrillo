@@ -1,4 +1,4 @@
-import { createVar, fallbackVar, style } from "@vanilla-extract/css";
+import { createVar, fallbackVar, globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "../theme/contract.css.ts";
 import { disabled, focusVisible, forcedSelected, hovered, selected } from "./states.ts";
 import { roundCorners } from "../theme/radius.ts";
@@ -209,6 +209,11 @@ export const treeChevron = style({
     [`${guided}[data-layout="threaded"][data-guide="elbow"] ${treeItem}:not([data-has-child-items]) &::before`]:
       { insetInlineStart: "50%" },
   },
+});
+
+// Folded, an icon is drawn heavier: more is under it, as the explorer draws what carries others.
+globalStyle(`${treeItem}[data-has-child-items]:not([data-expanded]) ${treeMark} svg`, {
+  strokeWidth: `calc(${vars.icon.stroke} * 2)`,
 });
 
 /** What a row says at its end (a count, a time): pushed right, muted, its digits aligned. */

@@ -58,6 +58,12 @@ it("folds by the icon", async () => {
   window.focus();
   row("group").focus();
   await expect.poll(() => document.hasFocus()).toBe(true);
+  const stroke = (key: string) =>
+    Number.parseFloat(getComputedStyle(row(key).querySelector("[data-icon]")!).strokeWidth);
+  const open = stroke("group");
+  expect(open).toBe(stroke("marked"));
   await userEvent.click(row("group").querySelector("[data-icon]")!);
   await expect.poll(() => row("marked")).toBeNull();
+  // Folded, it is told from a row with nothing under it: drawn heavier.
+  expect(stroke("group")).toBeGreaterThan(open);
 });
