@@ -29,6 +29,9 @@ export const toggleGroup = style({
   borderRadius: vars.radius.md,
 });
 
+/** One with more toggles than its room may hold: on as many lines as they need, never past its edge. */
+export const toggleGroupWrap = style({ flexWrap: "wrap", maxWidth: "100%" });
+
 /** A disclosure: a heading button that folds a section, as an inspector's foldouts. */
 export const disclosure = style({ display: "grid", minWidth: 0 });
 

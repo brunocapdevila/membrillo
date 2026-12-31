@@ -10,6 +10,7 @@ import {
   kbd,
   separator,
   toggleGroup,
+  toggleGroupWrap,
   toolbar,
 } from "@membrillo/design/styles/toolbar";
 import { useInspectorLook } from "../look/look.ts";
@@ -134,9 +135,15 @@ export function Separator({ orientation, className, ...props }: SeparatorProps) 
   );
 }
 
+export interface ToggleGroupProps extends ToggleButtonGroupProps {
+  /** On more lines where one has no room for them all, as in a narrow panel. Off, for a bar: it keeps its height. */
+  wrap?: boolean;
+}
+
 /** Toggles joined as a segmented control: one choice of several, or several of several. */
-export function ToggleGroup({ className, ...props }: ToggleButtonGroupProps) {
-  return <AriaToggleButtonGroup {...props} className={withClass(toggleGroup, className)} />;
+export function ToggleGroup({ className, wrap = false, ...props }: ToggleGroupProps) {
+  const own = wrap ? `${toggleGroup} ${toggleGroupWrap}` : toggleGroup;
+  return <AriaToggleButtonGroup {...props} className={withClass(own, className)} />;
 }
 
 /** A ghost button that stays pressed while selected: tool choices, view toggles. */
