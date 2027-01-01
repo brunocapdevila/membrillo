@@ -78,6 +78,7 @@ export {
   Tabs,
   Toggle,
   ToggleGroup,
+  type ToggleGroupProps,
   Toolbar,
   Tree,
   TreeItem,

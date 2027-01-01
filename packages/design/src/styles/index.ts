@@ -133,6 +133,7 @@ export {
   kbd,
   separator,
   toggleGroup,
+  toggleGroupWrap,
   toolbar,
 } from "./toolbar.css.ts";
 export { tree, treeChevron, treeItem, treeMark, treeTrailing } from "./tree.css.ts";
